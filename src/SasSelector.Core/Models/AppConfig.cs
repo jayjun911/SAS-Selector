@@ -1,0 +1,201 @@
+namespace SasSelector.Core.Models;
+
+public enum AppTheme
+{
+    HiFiMidnight,
+    WindowsDark,
+    WindowsLight,
+    McIntoshBlue,
+    TubeAmber,
+    EmeraldStudio,
+    CrimsonBurgundy
+}
+
+public enum NotificationStyle
+{
+    WindowsDefault,
+    CustomTopLeft,
+    CustomTopRight
+}
+
+public sealed class NotificationOptions
+{
+    public bool Enabled { get; set; } = true;
+    public NotificationStyle Style { get; set; } = NotificationStyle.CustomTopRight;
+    public int DurationMs { get; set; } = 2500;
+    public bool NotifyOnUiAction { get; set; }
+    public bool NotifyOnShortcut { get; set; } = true;
+    public bool NotifyOnConnectionOrDiscovery { get; set; } = true;
+    public bool NotifyOnAutomationOrProfile { get; set; } = true;
+
+    // Customizable fields shown in Chain Status notifications / preview
+    public bool ShowPlaybackInStatus { get; set; } = true;
+    public bool ShowProfileInStatus { get; set; } = true;
+    public bool ShowSourceInStatus { get; set; } = true;
+    public bool ShowAmpInStatus { get; set; } = true;
+    public bool ShowSpeakerInStatus { get; set; } = true;
+    public bool ShowSubwooferInStatus { get; set; } = true;
+    public bool ShowDisplayInStatus { get; set; } = true;
+
+    public NotificationOptions Clone() => new()
+    {
+        Enabled = Enabled,
+        Style = Style,
+        DurationMs = DurationMs,
+        NotifyOnUiAction = NotifyOnUiAction,
+        NotifyOnShortcut = NotifyOnShortcut,
+        NotifyOnConnectionOrDiscovery = NotifyOnConnectionOrDiscovery,
+        NotifyOnAutomationOrProfile = NotifyOnAutomationOrProfile,
+        ShowPlaybackInStatus = ShowPlaybackInStatus,
+        ShowProfileInStatus = ShowProfileInStatus,
+        ShowSourceInStatus = ShowSourceInStatus,
+        ShowAmpInStatus = ShowAmpInStatus,
+        ShowSpeakerInStatus = ShowSpeakerInStatus,
+        ShowSubwooferInStatus = ShowSubwooferInStatus,
+        ShowDisplayInStatus = ShowDisplayInStatus
+    };
+}
+
+public sealed class AppConfig
+{
+    public int ConfigVersion { get; set; } = 2;
+
+    // Device & Discovery (blank until user configures in Initial Setup or Settings)
+    public bool HasCompletedInitialSetup { get; set; }
+    public string DeviceHost { get; set; } = string.Empty;
+    public int DevicePort { get; set; } = 80;
+    public string DeviceMac { get; set; } = string.Empty;
+    public string ManualSubnetCidr { get; set; } = string.Empty;
+    public bool AutoDiscoverByMac { get; set; } = true;
+    public int RequestTimeoutMs { get; set; } = 2500;
+    public int ActivePollIntervalMs { get; set; } = 750;
+    public int TrayPollIntervalMs { get; set; } = 2500;
+
+    public bool IsDeviceConfigured => !string.IsNullOrWhiteSpace(DeviceHost);
+
+    // App Lifecycle & Startup
+    public AppTheme Theme { get; set; } = AppTheme.HiFiMidnight;
+    public bool LaunchOnWindowsStartup { get; set; }
+    public bool StartMinimizedToTray { get; set; }
+    public bool MinimizeToTrayOnClose { get; set; } = true;
+
+    // Shortcut Behavior
+    public bool AutoPowerOnViaShortcut { get; set; } = true;
+
+    // Aliases & Notifications
+    public PortAliases PortAliases { get; set; } = new();
+    public NotificationOptions Notifications { get; set; } = new();
+
+    // Only user-added / assigned shortcuts are kept in this list
+    public List<ShortcutBinding> Shortcuts { get; set; } = [];
+
+    // Phase 5: Unified Sound Chain Profiles, Event Triggers & Auto Power
+    public List<SoundChainProfile> Profiles { get; set; } = [];
+    public List<EventTriggerRule> EventTriggers { get; set; } = [];
+    public AutoPowerConfig AutoPower { get; set; } = new();
+
+    public string BuildBaseUri()
+    {
+        var host = DeviceHost?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(host))
+            return string.Empty;
+
+        if (host.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+            host.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            return host.TrimEnd('/');
+        }
+
+        return DevicePort == 80 ? $"http://{host}" : $"http://{host}:{DevicePort}";
+    }
+
+    public void Normalize()
+    {
+        DeviceHost = DeviceHost?.Trim() ?? string.Empty;
+        if (DevicePort <= 0 || DevicePort > 65535) DevicePort = 80;
+        RequestTimeoutMs = Math.Clamp(RequestTimeoutMs, 500, 15000);
+        ActivePollIntervalMs = Math.Clamp(ActivePollIntervalMs, 250, 10000);
+        TrayPollIntervalMs = Math.Clamp(TrayPollIntervalMs, 500, 30000);
+
+        if (!Enum.IsDefined(typeof(AppTheme), Theme)) Theme = AppTheme.HiFiMidnight;
+
+        Notifications ??= new NotificationOptions();
+        Notifications.DurationMs = Math.Clamp(Notifications.DurationMs, 1000, 10000);
+
+        PortAliases ??= new PortAliases();
+        PortAliases.Normalize();
+
+        Profiles ??= [];
+        var validProfileIds = Profiles.Select(p => p.Id).ToHashSet();
+
+        Shortcuts ??= [];
+        Shortcuts = Shortcuts
+            .Where(s => s is not null && s.VirtualKey != 0)
+            .Where(s => s.Action != ShortcutAction.ApplyProfile || (s.ProfileId is Guid pid && validProfileIds.Contains(pid)))
+            .Select(s =>
+            {
+                if (s.Id == Guid.Empty) s.Id = Guid.NewGuid();
+                return s;
+            })
+            .ToList();
+
+        EventTriggers ??= [];
+        foreach (var rule in EventTriggers)
+        {
+            if (rule.Id == Guid.Empty) rule.Id = Guid.NewGuid();
+            rule.Actions ??= [];
+        }
+
+        AutoPower ??= new AutoPowerConfig();
+        AutoPower.Normalize();
+    }
+
+    public AppConfig Clone()
+    {
+        var copy = new AppConfig
+        {
+            ConfigVersion = ConfigVersion,
+            HasCompletedInitialSetup = HasCompletedInitialSetup,
+            DeviceHost = DeviceHost,
+            DevicePort = DevicePort,
+            DeviceMac = DeviceMac,
+            ManualSubnetCidr = ManualSubnetCidr,
+            AutoDiscoverByMac = AutoDiscoverByMac,
+            RequestTimeoutMs = RequestTimeoutMs,
+            ActivePollIntervalMs = ActivePollIntervalMs,
+            TrayPollIntervalMs = TrayPollIntervalMs,
+            LaunchOnWindowsStartup = LaunchOnWindowsStartup,
+            Theme = Theme,
+            StartMinimizedToTray = StartMinimizedToTray,
+            MinimizeToTrayOnClose = MinimizeToTrayOnClose,
+            AutoPowerOnViaShortcut = AutoPowerOnViaShortcut,
+            PortAliases = PortAliases.Clone(),
+            Notifications = Notifications.Clone(),
+            Shortcuts = Shortcuts.Select(s => s.Clone()).ToList(),
+            Profiles = Profiles.Select(p => p.Clone()).ToList(),
+            EventTriggers = EventTriggers.Select(r => r.Clone()).ToList(),
+            AutoPower = AutoPower.Clone()
+        };
+        copy.Normalize();
+        return copy;
+    }
+
+    /// <summary>
+    /// Returns the explicit set of SAS Source indices (0..2) excluded from Auto Power switching
+    /// (e.g., external LP / CDP sources that should never be turned OFF when PC audio is idle).
+    /// </summary>
+    public HashSet<int> GetExcludedSasSourceIndices()
+    {
+        var set = new HashSet<int>();
+        for (int i = 0; i < PortAliases.SlotCount; i++)
+        {
+            if (AutoPower.ExcludedSasSources is not null &&
+                i < AutoPower.ExcludedSasSources.Length &&
+                AutoPower.ExcludedSasSources[i])
+            {
+                set.Add(i);
+            }
+        }
+        return set;
+    }
+}

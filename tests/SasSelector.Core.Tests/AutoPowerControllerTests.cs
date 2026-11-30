@@ -1,0 +1,99 @@
+using SasSelector.Core.Models;
+using SasSelector.Core.Services;
+using Xunit;
+
+namespace SasSelector.Core.Tests;
+
+public sealed class AutoPowerControllerTests
+{
+    private static DeviceState StateWith(bool powerOn, int sourceIndex, bool menuLocked = false) => new()
+    {
+        IsPoweredOn = powerOn,
+        SourceIndex = sourceIndex,
+        IsHardwareMenuLocked = menuLocked
+    };
+
+    [Fact]
+    public void Evaluate_SuspendsWhenCurrentSasSourceIsExcluded()
+    {
+        var now = new DateTime(2026, 11, 30, 12, 0, 0, DateTimeKind.Utc);
+        var ctrl = new AutoPowerController(() => now);
+        var cfg = new AutoPowerConfig
+        {
+            Enabled = true,
+            SilenceTimeoutSeconds = 10,
+            PlaybackDebounceSeconds = 1
+        };
+        var excludedSources = new HashSet<int> { 1 }; // Source 2 (LP) is excluded
+
+        // Listening to Source 2 (LP, index 1) while PC is silent for 60s -> MUST NOT turn off!
+        var eval1 = ctrl.Evaluate(cfg, StateWith(true, sourceIndex: 1), isOnline: true, isAudioPlaying: false, excludedSources);
+        Assert.Equal(AutoPowerStatus.SuspendedExcludedSource, eval1.Status);
+        Assert.Equal(AutoPowerCommand.None, eval1.Command);
+
+        now = now.AddSeconds(60);
+        var eval2 = ctrl.Evaluate(cfg, StateWith(true, sourceIndex: 1), isOnline: true, isAudioPlaying: false, excludedSources);
+        Assert.Equal(AutoPowerStatus.SuspendedExcludedSource, eval2.Status);
+        Assert.Equal(AutoPowerCommand.None, eval2.Command);
+
+        // Device OFF on excluded source while PC plays sound -> MUST NOT turn on!
+        var eval3 = ctrl.Evaluate(cfg, StateWith(false, sourceIndex: 1), isOnline: true, isAudioPlaying: true, excludedSources);
+        Assert.Equal(AutoPowerStatus.SuspendedExcludedSource, eval3.Status);
+        Assert.Equal(AutoPowerCommand.None, eval3.Command);
+    }
+
+    [Fact]
+    public void Evaluate_TurnsOnAfterDebounceAndTurnsOffAfterNSecSilence_OnNonExcludedSource()
+    {
+        var now = new DateTime(2026, 11, 30, 12, 0, 0, DateTimeKind.Utc);
+        var ctrl = new AutoPowerController(() => now);
+        var cfg = new AutoPowerConfig
+        {
+            Enabled = true,
+            SilenceTimeoutSeconds = 30,
+            PlaybackDebounceSeconds = 2
+        };
+        var excludedSources = new HashSet<int> { 1 }; // Source 2 excluded; Source 1 active
+
+        // Audio starts while OFF on Source 1 (index 0) -> waits 2s debounce
+        Assert.Equal(AutoPowerCommand.None, ctrl.Evaluate(cfg, StateWith(false, 0), true, true, excludedSources).Command);
+        now = now.AddSeconds(1);
+        Assert.Equal(AutoPowerCommand.None, ctrl.Evaluate(cfg, StateWith(false, 0), true, true, excludedSources).Command);
+        now = now.AddSeconds(1);
+        Assert.Equal(AutoPowerCommand.TurnOn, ctrl.Evaluate(cfg, StateWith(false, 0), true, true, excludedSources).Command);
+
+        // Audio stops while ON -> counts down 30s
+        var counting = ctrl.Evaluate(cfg, StateWith(true, 0), true, false, excludedSources);
+        Assert.Equal(AutoPowerCommand.None, counting.Command);
+        Assert.Equal(30, counting.RemainingSilenceSeconds);
+
+        now = now.AddSeconds(29);
+        Assert.Equal(1, ctrl.Evaluate(cfg, StateWith(true, 0), true, false, excludedSources).RemainingSilenceSeconds);
+
+        now = now.AddSeconds(1);
+        Assert.Equal(AutoPowerCommand.TurnOff, ctrl.Evaluate(cfg, StateWith(true, 0), true, false, excludedSources).Command);
+    }
+
+    [Fact]
+    public void NotifyManualPowerOff_SuppressesImmediateTurnOnWhileAudioStillPlays()
+    {
+        var now = new DateTime(2026, 11, 30, 12, 0, 0, DateTimeKind.Utc);
+        var ctrl = new AutoPowerController(() => now);
+        var cfg = new AutoPowerConfig { Enabled = true, PlaybackDebounceSeconds = 1, ManualOffCooldownSeconds = 30 };
+        var excludedSources = new HashSet<int>();
+
+        ctrl.NotifyManualPowerOff(cfg);
+
+        // Even past cooldown, remains paused until silence resets latch
+        now = now.AddSeconds(45);
+        var eval = ctrl.Evaluate(cfg, StateWith(false, 0), true, isAudioPlaying: true, excludedSources);
+        Assert.Equal(AutoPowerStatus.ManualOffCooldown, eval.Status);
+        Assert.Equal(AutoPowerCommand.None, eval.Command);
+
+        // Silence clears latch, then new playback triggers TurnOn
+        ctrl.Evaluate(cfg, StateWith(false, 0), true, isAudioPlaying: false, excludedSources);
+        ctrl.Evaluate(cfg, StateWith(false, 0), true, isAudioPlaying: true, excludedSources);
+        now = now.AddSeconds(2);
+        Assert.Equal(AutoPowerCommand.TurnOn, ctrl.Evaluate(cfg, StateWith(false, 0), true, isAudioPlaying: true, excludedSources).Command);
+    }
+}

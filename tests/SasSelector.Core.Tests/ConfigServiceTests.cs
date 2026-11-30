@@ -1,0 +1,93 @@
+using SasSelector.Core.Models;
+using SasSelector.Core.Services;
+using Xunit;
+
+namespace SasSelector.Core.Tests;
+
+public sealed class ConfigServiceTests
+{
+    [Fact]
+    public void SaveAndLoad_RoundTripsAliasesShortcutsProfilesAndEventTriggers()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"sas-cfg-{Guid.NewGuid():N}");
+        var path = Path.Combine(tempDir, "config.json");
+
+        try
+        {
+            var profileId = Guid.NewGuid();
+            var svc = new ConfigService(path);
+            Assert.False(svc.Current.IsDeviceConfigured);
+            Assert.Equal(string.Empty, svc.Current.BuildBaseUri());
+
+            svc.Update(c =>
+            {
+                c.HasCompletedInitialSetup = true;
+                c.DeviceHost = "192.0.2.50";
+                c.DeviceMac = "AA:BB:CC:DD:EE:FF";
+                c.Theme = AppTheme.TubeAmber;
+                c.PortAliases.Sources[0] = "LAiV DAC";
+                c.PortAliases.Amps[1] = "HA 300 MK3";
+                c.PortAliases.Speakers[0] = "B&W 805 D4";
+                c.Notifications.Style = NotificationStyle.CustomTopLeft;
+                c.Notifications.ShowDisplayInStatus = false;
+                c.Notifications.ShowPlaybackInStatus = true;
+                c.Notifications.ShowProfileInStatus = true;
+                c.AutoPower.ExcludedSasSources = [false, true, false];
+
+                c.Profiles.Add(new SoundChainProfile
+                {
+                    Id = profileId,
+                    Name = "LAiV",
+                    PlaybackDeviceId = "dev-laiv",
+                    PlaybackDeviceName = "Speakers (LAiV Audio USB Digital Converter)",
+                    SasSourceIndex = 0,
+                    SasAmpIndex = 1,
+                    SasSpeakerIndex = 0
+                });
+
+                c.Shortcuts.Add(new ShortcutBinding
+                {
+                    Action = ShortcutAction.ApplyProfile,
+                    ProfileId = profileId,
+                    Modifiers = KeyModifiers.Control | KeyModifiers.Win,
+                    VirtualKey = 0x7A, // F11
+                    Enabled = true
+                });
+
+                c.EventTriggers.Add(new EventTriggerRule
+                {
+                    Name = "Spotify",
+                    TriggerKind = EventTriggerKind.AppLaunched,
+                    AppExecutable = "Spotify.exe",
+                    Actions = [new EventActionItem { Kind = EventActionKind.ApplyProfile, ProfileId = profileId }]
+                });
+            });
+
+            var reloaded = new ConfigService(path).Current;
+            Assert.Equal("192.0.2.50", reloaded.DeviceHost);
+            Assert.Equal(AppTheme.TubeAmber, reloaded.Theme);
+            Assert.Equal("LAiV DAC", reloaded.PortAliases.Sources[0]);
+            Assert.Equal("HA 300 MK3", reloaded.PortAliases.Amps[1]);
+            Assert.Equal("B&W 805 D4", reloaded.PortAliases.Speakers[0]);
+
+            var bound = Assert.Single(reloaded.Shortcuts);
+            Assert.Equal(ShortcutAction.ApplyProfile, bound.Action);
+            Assert.Equal(profileId, bound.ProfileId);
+            Assert.Equal("Ctrl + Win + F11", bound.FormatKeyCombo());
+
+            var rule = Assert.Single(reloaded.EventTriggers);
+            Assert.Equal("Spotify.exe", rule.AppExecutable);
+            Assert.Single(rule.Actions);
+            Assert.Contains(1, reloaded.GetExcludedSasSourceIndices());
+            Assert.DoesNotContain(0, reloaded.GetExcludedSasSourceIndices());
+            Assert.False(reloaded.Notifications.ShowDisplayInStatus);
+            Assert.True(reloaded.Notifications.ShowPlaybackInStatus);
+            Assert.True(reloaded.Notifications.ShowProfileInStatus);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, recursive: true);
+        }
+    }
+}

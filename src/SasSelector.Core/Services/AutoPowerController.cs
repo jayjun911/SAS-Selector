@@ -1,0 +1,148 @@
+using SasSelector.Core.Models;
+
+namespace SasSelector.Core.Services;
+
+public enum AutoPowerStatus
+{
+    Disabled,
+    OfflineOrLocked,
+    SuspendedExcludedSource,
+    ManualOffCooldown,
+    WaitingPlaybackDebounce,
+    ActivePlaying,
+    IdleCountingDown
+}
+
+public enum AutoPowerCommand
+{
+    None,
+    TurnOn,
+    TurnOff
+}
+
+public sealed record AutoPowerEvaluation(
+    AutoPowerStatus Status,
+    AutoPowerCommand Command,
+    int RemainingSilenceSeconds,
+    string StatusMessage);
+
+public sealed class AutoPowerController
+{
+    private readonly Func<DateTime> _utcNow;
+
+    private DateTime? _playbackDetectedSinceUtc;
+    private DateTime? _silenceStartedUtc;
+    private DateTime _manualOffCooldownUntilUtc = DateTime.MinValue;
+    private bool _waitingForSilenceAfterManualOff;
+
+    public AutoPowerController(Func<DateTime>? utcNow = null)
+    {
+        _utcNow = utcNow ?? (() => DateTime.UtcNow);
+    }
+
+    public void NotifyManualPowerOff(AutoPowerConfig config)
+    {
+        var now = _utcNow();
+        _manualOffCooldownUntilUtc = now.AddSeconds(Math.Max(0, config.ManualOffCooldownSeconds));
+        _waitingForSilenceAfterManualOff = true;
+        _playbackDetectedSinceUtc = null;
+        _silenceStartedUtc = null;
+    }
+
+    public void ResetTimers()
+    {
+        _playbackDetectedSinceUtc = null;
+        _silenceStartedUtc = null;
+    }
+
+    public AutoPowerEvaluation Evaluate(
+        AutoPowerConfig config,
+        DeviceState? deviceState,
+        bool isOnline,
+        bool isAudioPlaying,
+        IReadOnlySet<int> excludedSasSources,
+        PortAliases? aliases = null)
+    {
+        if (!config.Enabled)
+        {
+            ResetTimers();
+            return new AutoPowerEvaluation(AutoPowerStatus.Disabled, AutoPowerCommand.None, 0, "자동 전원 비활성");
+        }
+
+        if (!isOnline || deviceState is null || deviceState.IsHardwareMenuLocked)
+        {
+            ResetTimers();
+            return new AutoPowerEvaluation(AutoPowerStatus.OfflineOrLocked, AutoPowerCommand.None, 0, "기기 오프라인 또는 본체 잠금");
+        }
+
+        // Core Protection: If current SAS source is marked as Excluded (e.g. external LP/CDP), never auto-switch power.
+        if (excludedSasSources.Contains(deviceState.SourceIndex))
+        {
+            ResetTimers();
+            var srcLabel = aliases is null
+                ? PortAliasHelper.GetRoleName(PortKind.Source, deviceState.SourceIndex)
+                : PortAliasHelper.FormatDisplay(aliases, PortKind.Source, deviceState.SourceIndex);
+            return new AutoPowerEvaluation(
+                AutoPowerStatus.SuspendedExcludedSource,
+                AutoPowerCommand.None,
+                0,
+                $"자동 전원 제외 중: {srcLabel} 사용 중");
+        }
+
+        var now = _utcNow();
+
+        if (!isAudioPlaying)
+        {
+            _waitingForSilenceAfterManualOff = false;
+            _playbackDetectedSinceUtc = null;
+
+            if (!deviceState.IsPoweredOn)
+            {
+                _silenceStartedUtc = null;
+                return new AutoPowerEvaluation(AutoPowerStatus.IdleCountingDown, AutoPowerCommand.None, 0, "대기 중 (전원 꺼짐)");
+            }
+
+            _silenceStartedUtc ??= now;
+            double silentSec = (now - _silenceStartedUtc.Value).TotalSeconds;
+            int remaining = Math.Max(0, (int)Math.Ceiling(config.SilenceTimeoutSeconds - silentSec));
+
+            if (silentSec >= config.SilenceTimeoutSeconds)
+            {
+                _silenceStartedUtc = null;
+                return new AutoPowerEvaluation(AutoPowerStatus.IdleCountingDown, AutoPowerCommand.TurnOff, 0, "무음 시간 경과 → 전원 끄기 실행");
+            }
+
+            return new AutoPowerEvaluation(
+                AutoPowerStatus.IdleCountingDown,
+                AutoPowerCommand.None,
+                remaining,
+                $"무음 감지: {remaining}초 후 자동 전원 끄기");
+        }
+
+        // Audio IS playing
+        _silenceStartedUtc = null;
+
+        if (deviceState.IsPoweredOn)
+        {
+            _playbackDetectedSinceUtc = null;
+            _waitingForSilenceAfterManualOff = false;
+            return new AutoPowerEvaluation(AutoPowerStatus.ActivePlaying, AutoPowerCommand.None, 0, "PC 사운드 재생 감지 중 (전원 ON 유지)");
+        }
+
+        // Device is OFF while audio is playing: respect manual-off cooldown/silence latch
+        if (_waitingForSilenceAfterManualOff || now < _manualOffCooldownUntilUtc)
+        {
+            _playbackDetectedSinceUtc = null;
+            return new AutoPowerEvaluation(AutoPowerStatus.ManualOffCooldown, AutoPowerCommand.None, 0, "수동 전원 끄기 보호 대기 중");
+        }
+
+        _playbackDetectedSinceUtc ??= now;
+        if ((now - _playbackDetectedSinceUtc.Value).TotalSeconds >= config.PlaybackDebounceSeconds)
+        {
+            _playbackDetectedSinceUtc = null;
+            return new AutoPowerEvaluation(AutoPowerStatus.WaitingPlaybackDebounce, AutoPowerCommand.TurnOn, 0, "사운드 감지 → 자동 전원 켜기");
+        }
+
+        return new AutoPowerEvaluation(AutoPowerStatus.WaitingPlaybackDebounce, AutoPowerCommand.None, 0, "사운드 재생 확인 중...");
+    }
+}

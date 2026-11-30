@@ -1,0 +1,148 @@
+<Window x:Class="SasSelector.App.Views.ProfileEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Sound Chain Profile 편집"
+        Icon="pack://application:,,,/Assets/app.ico"
+        Width="560"
+        SizeToContent="Height"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextBrush}">
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
+            <!-- Profile Name & Notification -->
+            <Border Style="{StaticResource HiFiCardStyle}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="프로필 기본 정보" Style="{StaticResource SectionLabelStyle}" />
+                    <TextBlock Text="프로필 이름 (예: LAiV, Audeze, Kiwi)" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                    <TextBox x:Name="NameBox" Style="{StaticResource DarkTextBoxStyle}" Margin="0,0,0,10" />
+                    <CheckBox x:Name="NotifyCheck"
+                              Foreground="{DynamicResource TextBrush}"
+                              Content="프로필 전환 시 화면 알림 표시 (Notify when triggered)" />
+                </StackPanel>
+            </Border>
+
+            <!-- Windows Audio Devices (SoundSwitch style) -->
+            <Border Style="{StaticResource HiFiCardStyle}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="WINDOWS AUDIO DEVICES" Style="{StaticResource SectionLabelStyle}" />
+
+                    <TextBlock Text="Playback (기본 재생 장치)" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="PlaybackCombo" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="DisplayName" />
+                        <Button Grid.Column="1" Style="{StaticResource HeaderButtonStyle}" Width="34" Margin="6,0,0,0"
+                                Click="ClearPlayback_Click" ToolTip="변경 안 함으로 초기화">
+                            <TextBlock Text="⊘" Foreground="{DynamicResource DangerTextBrush}" />
+                        </Button>
+                    </Grid>
+
+                    <TextBlock Text="Recording (기본 녹음 장치)" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="RecordingCombo" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="DisplayName" />
+                        <Button Grid.Column="1" Style="{StaticResource HeaderButtonStyle}" Width="34" Margin="6,0,0,0"
+                                Click="ClearRecording_Click" ToolTip="변경 안 함으로 초기화">
+                            <TextBlock Text="⊘" Foreground="{DynamicResource DangerTextBrush}" />
+                        </Button>
+                    </Grid>
+
+                    <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,2,0,10" />
+                    <TextBlock Text="DEFAULT COMMUNICATION DEVICE" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,6" />
+
+                    <TextBlock Text="Communication Playback (통신용 재생 장치)" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="CommPlaybackCombo" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="DisplayName" />
+                        <Button Grid.Column="1" Style="{StaticResource HeaderButtonStyle}" Width="34" Margin="6,0,0,0"
+                                Click="ClearCommPlayback_Click" ToolTip="변경 안 함으로 초기화">
+                            <TextBlock Text="⊘" Foreground="{DynamicResource DangerTextBrush}" />
+                        </Button>
+                    </Grid>
+
+                    <TextBlock Text="Communication Recording (통신용 녹음 장치)" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ComboBox x:Name="CommRecordingCombo" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="DisplayName" />
+                        <Button Grid.Column="1" Style="{StaticResource HeaderButtonStyle}" Width="34" Margin="6,0,0,0"
+                                Click="ClearCommRecording_Click" ToolTip="변경 안 함으로 초기화">
+                            <TextBlock Text="⊘" Foreground="{DynamicResource DangerTextBrush}" />
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- S.A.S Selector Hardware Chain (No Power setting; Subwoofer-aware Amp 3 / Spk C gating) -->
+            <Border Style="{StaticResource HiFiCardStyle}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="S.A.S SELECTOR SOUND CHAIN" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,4" />
+                    <TextBlock x:Name="ChainSubHint"
+                               FontSize="11"
+                               Foreground="{DynamicResource AccentSoftTextBrush}"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,8" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,0,8">
+                            <TextBlock Text="Source (1 · 2 · 3 전체 선택 가능)" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="SourceCombo" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="DisplayName" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,0,8">
+                            <TextBlock Text="Subwoofer" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="SubwooferCombo" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="DisplayName" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1" Grid.Column="0">
+                            <TextBlock Text="Amp" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="AmpCombo" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="DisplayName" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Row="1" Grid.Column="2">
+                            <TextBlock Text="Speaker" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,4" />
+                            <ComboBox x:Name="SpeakerCombo" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="DisplayName" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <!-- Footer -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Style="{StaticResource HeaderButtonStyle}" Width="86" Margin="0,0,8,0" Click="Cancel_Click">
+                <TextBlock Text="취소" FontWeight="SemiBold" />
+            </Button>
+            <Button Style="{StaticResource SelectableTileButtonStyle}" Width="110" Height="34" Tag="True" Click="Save_Click">
+                <TextBlock Text="확인" FontWeight="Bold" />
+            </Button>
+        </StackPanel>
+    </Grid>
+</Window>

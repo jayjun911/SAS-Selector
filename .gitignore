@@ -1,0 +1,18 @@
+# Build results
+bin/
+obj/
+out/
+publish/
+*.user
+*.suo
+.vs/
+.vscode/
+.idea/
+TestResults/
+*.log
+*.tmp
+
+# Windows shortcuts & OS metadata
+*.lnk
+Thumbs.db
+desktop.ini
