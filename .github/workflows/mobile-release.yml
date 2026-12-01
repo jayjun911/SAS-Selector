@@ -66,14 +66,18 @@ jobs:
       - name: Build unsigned iOS app bundle
         run: >
           dotnet build src/SasSelector.Mobile/SasSelector.Mobile.csproj
-          -p:TargetFrameworks=net10.0-ios
+          -p:MobileTargetFrameworks=net10.0-ios
           -f net10.0-ios -c Release -r ios-arm64
           -p:EnableCodeSigning=false
 
       - name: Package unsigned IPA for Sideloadly / AltStore
         run: |
           mkdir -p artifacts/ios/Payload
-          APP_PATH=$(find src/SasSelector.Mobile/bin/Release/net10.0-ios/ios-arm64 -maxdepth 2 -name "*.app" | head -n 1)
+          APP_PATH=$(find src/SasSelector.Mobile/bin/Release/net10.0-ios -maxdepth 3 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            find src/SasSelector.Mobile/bin/Release -maxdepth 4
+            exit 1
+          fi
           cp -R "$APP_PATH" artifacts/ios/Payload/
           cd artifacts/ios
           zip -r SAS-Selector-iOS-sideload.ipa Payload
