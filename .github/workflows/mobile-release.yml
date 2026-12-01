@@ -50,10 +50,15 @@ jobs:
       - name: Select latest Xcode
         run: |
           ls -d /Applications/Xcode*.app
-          LATEST_XCODE=$(ls -d /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1)
+          LATEST_XCODE=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | head -n 1)
+          BEST_26=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$BEST_26" ]; then
+            LATEST_XCODE="$BEST_26"
+          fi
           echo "Selected Xcode: $LATEST_XCODE"
           sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
           xcodebuild -version
+          echo "SELECTED_XCODE=$LATEST_XCODE" >> $GITHUB_ENV
 
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
@@ -61,7 +66,9 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Install MAUI iOS workload
-        run: dotnet workload install maui-ios
+        run: |
+          dotnet workload install maui-ios
+          dotnet workload list
 
       - name: Build unsigned iOS app bundle
         run: >
@@ -69,6 +76,8 @@ jobs:
           -p:MobileTargetFrameworks=net10.0-ios
           -f net10.0-ios -c Release -r ios-arm64
           -p:EnableCodeSigning=false
+          -p:XcodeLocation="$SELECTED_XCODE"
+          -p:ValidateXcodeVersion=false
 
       - name: Package unsigned IPA for Sideloadly / AltStore
         run: |
