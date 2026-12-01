@@ -47,27 +47,29 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select latest Xcode
+      - name: Select Xcode 26.2 (matching workload 10.204.0 / iOS 26.2 SDK)
         run: |
           ls -d /Applications/Xcode*.app
-          LATEST_XCODE=$(ls -d /Applications/Xcode_26*.app /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | head -n 1)
-          BEST_26=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)
-          if [ -n "$BEST_26" ]; then
-            LATEST_XCODE="$BEST_26"
+          if [ -d "/Applications/Xcode_26.2.app" ]; then
+            SELECTED_XCODE="/Applications/Xcode_26.2.app"
+          else
+            SELECTED_XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)
           fi
-          echo "Selected Xcode: $LATEST_XCODE"
-          sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          echo "Selected Xcode: $SELECTED_XCODE"
+          sudo xcode-select -s "$SELECTED_XCODE/Contents/Developer"
           xcodebuild -version
-          echo "SELECTED_XCODE=$LATEST_XCODE" >> $GITHUB_ENV
+          echo "SELECTED_XCODE=$SELECTED_XCODE" >> $GITHUB_ENV
 
-      - name: Setup .NET 10
+      - name: Setup .NET 10.0.203 (iOS 26.2 band)
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '10.0.203'
 
-      - name: Install MAUI iOS workload
+      - name: Pin .NET 10.0.203 and install MAUI iOS workload 10.0.204 (iOS 26.2 SDK)
         run: |
-          dotnet workload install maui-ios
+          echo '{"sdk":{"version":"10.0.203","rollForward":"latestPatch"}}' > global.json
+          dotnet --version
+          dotnet workload install maui-ios --version 10.0.204
           dotnet workload list
 
       - name: Build unsigned iOS app bundle
