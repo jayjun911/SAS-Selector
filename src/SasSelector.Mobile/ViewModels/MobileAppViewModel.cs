@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SasSelector.Core.Models;
 using SasSelector.Core.Network;
+using SasSelector.Core.Services;
 using SasSelector.Mobile.Models;
 using SasSelector.Mobile.Services;
 
@@ -399,28 +400,44 @@ public sealed partial class MobileAppViewModel : ObservableObject
     [RelayCommand]
     private async Task ImportPresetsFromClipboardAsync()
     {
-        var json = await Clipboard.Default.GetTextAsync();
-        if (string.IsNullOrWhiteSpace(json))
+        var raw = await Clipboard.Default.GetTextAsync();
+        if (string.IsNullOrWhiteSpace(raw))
         {
-            StatusMessage = "클립보드에 JSON 텍스트가 없습니다.";
+            StatusMessage = "클립보드에 설정 텍스트가 없습니다.";
             return;
         }
 
-        if (!_configService.TryImportSharedPresetJson(json, out var importedAliases, out var importedProfiles))
+        if (!_configService.TryImportSharedPayload(raw, out var payload) || payload is null)
         {
-            StatusMessage = "올바른 S.A.S 별칭/프로파일 JSON 형식이 아닙니다.";
+            StatusMessage = "올바른 S.A.S 설정 텍스트(JSON/QR) 형식이 아닙니다.";
             return;
         }
 
-        if (importedAliases is not null)
+        await ApplyImportedPayloadAsync(payload, "클립보드에서 설정을 가져왔습니다.");
+    }
+
+    public async Task ApplyImportedPayloadAsync(QrSyncPayload payload, string sourceLabel)
+    {
+        bool hostUpdated = false;
+        if (!string.IsNullOrWhiteSpace(payload.Host))
         {
-            _config.Aliases = importedAliases;
+            _config.Host = payload.Host.Trim();
+            _config.Port = payload.Port is >= 1 and <= 65535 ? payload.Port : 80;
+            Host = _config.Host;
+            PortText = _config.Port.ToString();
+            ConfigureClientFromFields();
+            hostUpdated = true;
+        }
+
+        if (payload.Aliases is not null)
+        {
+            _config.Aliases = payload.Aliases.Clone();
             LoadAliasFieldsFromConfig();
         }
 
-        if (importedProfiles is not null)
+        if (payload.Profiles.Count > 0)
         {
-            _config.Profiles = importedProfiles;
+            _config.Profiles = payload.Profiles.Select(p => p.Clone()).ToList();
         }
 
         await _configService.SaveAsync(_config);
@@ -429,7 +446,10 @@ public sealed partial class MobileAppViewModel : ObservableObject
         if (CurrentState is not null)
             UpdateChainSummary(CurrentState);
 
-        StatusMessage = "클립보드에서 별칭·프로파일을 가져왔습니다.";
+        StatusMessage = sourceLabel;
+
+        if (hostUpdated)
+            await RefreshStateAsync(allowAutoTrack: false);
     }
 
     private async Task ExecuteCommandAsync(Func<Task> action, string? successMessage = null)

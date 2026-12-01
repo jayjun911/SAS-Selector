@@ -41,4 +41,26 @@ public partial class ProfilesPage : ContentPage
             await _vm.DeleteProfileCommand.ExecuteAsync(item);
         }
     }
+
+    private async void OnScanQrClicked(object? sender, EventArgs e)
+    {
+        var status = await Permissions.CheckStatusAsync<Permissions.Camera>();
+        if (status != PermissionStatus.Granted)
+        {
+            status = await Permissions.RequestAsync<Permissions.Camera>();
+        }
+
+        if (status != PermissionStatus.Granted)
+        {
+            await DisplayAlertAsync("카메라 권한 필요", "QR 코드를 스캔하려면 카메라 접근 권한을 허용해 주세요.", "확인");
+            return;
+        }
+
+        var page = new QrScannerPage(async payload =>
+        {
+            await _vm.ApplyImportedPayloadAsync(payload, "QR 스캔으로 설정을 가져왔습니다.");
+        });
+
+        await Navigation.PushModalAsync(new NavigationPage(page));
+    }
 }

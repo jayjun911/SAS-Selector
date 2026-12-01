@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:zxing="clr-namespace:ZXing.Net.Maui.Controls;assembly=ZXing.Net.Maui.Controls"
+             x:Class="SasSelector.Mobile.Pages.QrScannerPage"
+             Title="QR 코드 스캔">
+
+    <Grid RowDefinitions="*,Auto">
+        <zxing:CameraBarcodeReaderView
+            x:Name="BarcodeView"
+            Grid.Row="0"
+            IsDetecting="True"
+            BarcodesDetected="BarcodeView_OnBarcodesDetected" />
+
+        <Border Grid.Row="0"
+                HorizontalOptions="Center"
+                VerticalOptions="Center"
+                WidthRequest="240"
+                HeightRequest="240"
+                BackgroundColor="Transparent"
+                Stroke="{StaticResource AccentBlue}"
+                StrokeThickness="3"
+                StrokeShape="RoundRectangle 18"
+                InputTransparent="True" />
+
+        <VerticalStackLayout Grid.Row="1"
+                             Padding="16,14,16,24"
+                             Spacing="10"
+                             BackgroundColor="{StaticResource BgCard}">
+            <Label x:Name="HintLabel"
+                   Text="PC S.A.S Selector의 [설정 → 사운드 체인 프로파일 → 모바일 QR 내보내기] 화면의 QR을 비춰주세요."
+                   FontSize="12"
+                   TextColor="{StaticResource TextPrimary}"
+                   HorizontalTextAlignment="Center" />
+            <Button Text="취소"
+                    Style="{StaticResource SecondaryButtonStyle}"
+                    Clicked="Cancel_OnClicked" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>

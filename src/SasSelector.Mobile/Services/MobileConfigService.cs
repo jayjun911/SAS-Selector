@@ -1,5 +1,7 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using SasSelector.Core.Models;
+using SasSelector.Core.Services;
 using SasSelector.Mobile.Models;
 
 namespace SasSelector.Mobile.Services;
@@ -9,7 +11,8 @@ public sealed class MobileConfigService
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
-        PropertyNameCaseInsensitive = true
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
     };
 
     private readonly string _configPath;
@@ -50,65 +53,16 @@ public sealed class MobileConfigService
 
     public string ExportSharedPresetJson(MobileConfig config)
     {
-        var payload = new SharedPresetPayload
+        var payload = new
         {
-            Aliases = config.Aliases.Clone(),
+            DeviceHost = string.IsNullOrWhiteSpace(config.Host) ? null : config.Host.Trim(),
+            DevicePort = config.Port,
+            PortAliases = config.Aliases.Clone(),
             Profiles = config.Profiles.Select(p => p.Clone()).ToList()
         };
         return JsonSerializer.Serialize(payload, JsonOptions);
     }
 
-    public bool TryImportSharedPresetJson(
-        string json,
-        out PortAliases? aliases,
-        out List<SoundChainProfile>? profiles)
-    {
-        aliases = null;
-        profiles = null;
-
-        if (string.IsNullOrWhiteSpace(json))
-            return false;
-
-        try
-        {
-            var payload = JsonSerializer.Deserialize<SharedPresetPayload>(json, JsonOptions);
-            if (payload is null)
-                return false;
-
-            if (payload.Aliases is null && (payload.Profiles is null || payload.Profiles.Count == 0))
-                return false;
-
-            if (payload.Aliases is not null)
-            {
-                payload.Aliases.Normalize();
-                aliases = payload.Aliases;
-            }
-
-            if (payload.Profiles is not null)
-            {
-                profiles = payload.Profiles
-                    .Where(p => !string.IsNullOrWhiteSpace(p.Name))
-                    .Select(p =>
-                    {
-                        var clone = p.Clone();
-                        if (clone.Id == Guid.Empty)
-                            clone.Id = Guid.NewGuid();
-                        return clone;
-                    })
-                    .ToList();
-            }
-
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    private sealed class SharedPresetPayload
-    {
-        public PortAliases? Aliases { get; set; }
-        public List<SoundChainProfile>? Profiles { get; set; }
-    }
+    public bool TryImportSharedPayload(string rawText, out QrSyncPayload? payload)
+        => QrSyncCodec.TryDecode(rawText, out payload);
 }

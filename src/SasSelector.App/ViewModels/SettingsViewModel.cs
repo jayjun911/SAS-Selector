@@ -260,6 +260,18 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     public Func<SoundChainProfile?, IReadOnlyList<AudioEndpointInfo>, IReadOnlyList<AudioEndpointInfo>, PortAliases, bool, SoundChainProfile?>? OpenProfileEditorDialog { get; set; }
     public Func<EventTriggerRule?, IReadOnlyList<SoundChainProfile>, IReadOnlyList<AudioEndpointInfo>, PortAliases, bool, EventTriggerRule?>? OpenEventRuleEditorDialog { get; set; }
+    public Action<string, string>? OpenQrExportDialog { get; set; }
+
+    [RelayCommand]
+    private void ExportMobileQr()
+    {
+        var aliases = BuildPortAliases();
+        var profileModels = Profiles.Select(p => p.Model.Clone()).ToList();
+        var payload = QrSyncCodec.Encode(DeviceHost, DevicePort, aliases, profileModels);
+        var hostLabel = string.IsNullOrWhiteSpace(DeviceHost) ? "미설정" : $"{DeviceHost}:{DevicePort}";
+        var summary = $"기기: {hostLabel} · 프로파일 {profileModels.Count}개 포함 (별칭 포함)";
+        OpenQrExportDialog?.Invoke(payload, summary);
+    }
 
     partial void OnSelectedThemeOptionChanged(ThemeOption? value)
     {

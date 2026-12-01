@@ -506,12 +506,17 @@
                     </Border>
 
                     <Grid Grid.Row="2">
-                        <Button Style="{StaticResource HeaderButtonStyle}"
-                                HorizontalAlignment="Left"
-                                Command="{Binding ApplySelectedProfileNowCommand}"
-                                IsEnabled="{Binding SelectedProfile, Converter={StaticResource NotNullToBool}}">
-                            <TextBlock Text="선택한 프로필 지금 적용" FontWeight="SemiBold" Foreground="{DynamicResource AccentSoftTextBrush}" />
-                        </Button>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                            <Button Style="{StaticResource HeaderButtonStyle}"
+                                    Command="{Binding ApplySelectedProfileNowCommand}"
+                                    IsEnabled="{Binding SelectedProfile, Converter={StaticResource NotNullToBool}}">
+                                <TextBlock Text="선택한 프로필 지금 적용" FontWeight="SemiBold" Foreground="{DynamicResource AccentSoftTextBrush}" />
+                            </Button>
+                            <Button Style="{StaticResource HeaderButtonStyle}" Margin="8,0,0,0"
+                                    Command="{Binding ExportMobileQrCommand}">
+                                <TextBlock Text="모바일 QR 내보내기" FontWeight="SemiBold" />
+                            </Button>
+                        </StackPanel>
 
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                             <Button Style="{StaticResource SelectableTileButtonStyle}" Height="34" Padding="14,0" Tag="True" Margin="0,0,8,0"

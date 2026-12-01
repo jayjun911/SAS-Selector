@@ -29,7 +29,7 @@ Windows 데스크톱 앱은 하드웨어 제어 + Windows 오디오 장치 전�
 - **리모트 컨트롤 덱**: 모바일 화면에서 `Power`, `Mode`, `Source` (`IN 1..3`), `Amp` (`AMP 1..3`), `Speaker` (`SPK A..C`), `DISPLAY / VU METER`, `Subwoofer` 토글 및 `Sound Chain Profiles` 원탭 전환을 제공합니다.
 - **포트 별칭 (`Alias`)**: `Source 1..3`, `Amp 1..3`, `Speaker A..C`에 실제 연결된 장비 이름을 지정할 수 있습니다.
 - **Wi-Fi 기반 IP 자동 탐색 & 추적**: 현재 Wi-Fi `/24` 대역을 병렬 HTTP `/api/state` 스캔해 기기를 찾으며, 연결이 끊기면(DHCP IP 변경 등) 현재 Wi-Fi 대역에서 기기를 자동 재탐색합니다.
-- **사운드 체인 프로파일 & PC 설정 공유**: S.A.S 하드웨어 체인 프리셋(`Source · Amp · Speaker · Subwoofer`)을 추가·편집·실행하고, 클립보드 JSON 복사/붙여넣기로 Windows 앱의 별칭·프로파일 구성을 그대로 가져올 수 있습니다.
+- **사운드 체인 프로파일 & 오프라인 QR 설정 가져오기**: S.A.S 하드웨어 체인 프리셋(`Source · Amp · Speaker · Subwoofer`)을 추가·편집·실행하고, PC 앱의 **`모바일 QR 내보내기`** QR 코드를 카메라로 스캔하거나(카메라 권한 필요, 같은 Wi-Fi/서브넷 불필요) 텍스트 복사/붙여넣기로 기기 IP·별칭·프로파일을 한 번에 가져올 수 있습니다.
 
 ---
 

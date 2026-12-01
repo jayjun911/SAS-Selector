@@ -29,6 +29,12 @@ public partial class SettingsWindow : Window
             var dlg = new EventRuleEditorWindow(existing, profiles, pb, aliases, isSubOn) { Owner = this };
             return dlg.ShowDialog() == true ? dlg.ResultRule : null;
         };
+
+        _viewModel.OpenQrExportDialog = (payload, summary) =>
+        {
+            var dlg = new QrExportWindow(payload, summary) { Owner = this };
+            dlg.ShowDialog();
+        };
     }
 
     protected override void OnClosed(EventArgs e)
@@ -36,6 +42,7 @@ public partial class SettingsWindow : Window
         _viewModel.CloseRequested -= OnCloseRequested;
         _viewModel.OpenProfileEditorDialog = null;
         _viewModel.OpenEventRuleEditorDialog = null;
+        _viewModel.OpenQrExportDialog = null;
         _viewModel.RevertUnsavedChangesIfNotSaved();
         _viewModel.Dispose();
         base.OnClosed(e);

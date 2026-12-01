@@ -58,16 +58,18 @@
                 </BindableLayout.ItemTemplate>
             </VerticalStackLayout>
 
-            <!-- Preset JSON Backup / PC Sync -->
+            <!-- Offline QR & Text Import/Backup -->
             <Border Style="{StaticResource CardBorderStyle}">
                 <VerticalStackLayout Spacing="8">
-                    <Label Text="PC ↔ 모바일 설정 공유" Style="{StaticResource SectionTitleStyle}" />
-                    <Label Text="별칭과 프로파일 목록을 JSON으로 복사하거나 클립보드에서 가져올 수 있습니다."
+                    <Label Text="PC 설정 가져오기 (QR / 텍스트)" Style="{StaticResource SectionTitleStyle}" />
+                    <Label Text="PC 앱 [사운드 체인 프로파일 → 모바일 QR 내보내기] QR을 스캔하면 기기 IP, 포트 별칭, 프로파일을 오프라인으로 한 번에 가져옵니다."
                            FontSize="12" TextColor="{StaticResource TextMuted}" />
+                    <Button Text="QR 스캔으로 가져오기" Style="{StaticResource PrimaryButtonStyle}"
+                            FontSize="13" Clicked="OnScanQrClicked" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-                        <Button Grid.Column="0" Text="JSON 복사" Style="{StaticResource SecondaryButtonStyle}"
+                        <Button Grid.Column="0" Text="텍스트 복사" Style="{StaticResource SecondaryButtonStyle}"
                                 FontSize="12" Command="{Binding ExportPresetsToClipboardCommand}" />
-                        <Button Grid.Column="1" Text="JSON 붙여넣기" Style="{StaticResource SecondaryButtonStyle}"
+                        <Button Grid.Column="1" Text="텍스트 붙여넣기" Style="{StaticResource SecondaryButtonStyle}"
                                 FontSize="12" Command="{Binding ImportPresetsFromClipboardCommand}" />
                     </Grid>
                     <Label Text="{Binding StatusMessage}" FontSize="11" TextColor="{StaticResource TextMuted}" />
