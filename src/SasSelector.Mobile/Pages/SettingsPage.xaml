@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SasSelector.Mobile.ViewModels"
+             x:Class="SasSelector.Mobile.Pages.SettingsPage"
+             x:DataType="vm:MobileAppViewModel"
+             Title="별칭 · 연결">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="14,12,14,28" Spacing="14">
+
+            <!-- Network & Auto IP Discovery -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="기기 연결 &amp; IP 자동 추적" Style="{StaticResource SectionTitleStyle}" />
+
+                    <Grid ColumnDefinitions="*,90" ColumnSpacing="8">
+                        <VerticalStackLayout Grid.Column="0" Spacing="4">
+                            <Label Text="호스트명 또는 IP 주소" FontSize="11" TextColor="{StaticResource TextMuted}" />
+                            <Entry Text="{Binding Host}" Style="{StaticResource DarkEntryStyle}"
+                                   Placeholder="예: 192.168.0.50" Keyboard="Url" />
+                        </VerticalStackLayout>
+                        <VerticalStackLayout Grid.Column="1" Spacing="4">
+                            <Label Text="HTTP 포트" FontSize="11" TextColor="{StaticResource TextMuted}" />
+                            <Entry Text="{Binding PortText}" Style="{StaticResource DarkEntryStyle}"
+                                   Keyboard="Numeric" />
+                        </VerticalStackLayout>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button Grid.Column="0" Text="연결 및 저장" Style="{StaticResource SecondaryButtonStyle}"
+                                FontSize="12" Command="{Binding SaveConnectionSettingsCommand}" />
+                        <Button Grid.Column="1" Text="Wi-Fi 자동 탐색" Style="{StaticResource PrimaryButtonStyle}"
+                                FontSize="12" Command="{Binding DiscoverDeviceCommand}" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10" Margin="0,4,0,0">
+                        <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                            <Label Text="연결 끊김 시 IP 자동 추적" FontSize="13" FontAttributes="Bold"
+                                   TextColor="{StaticResource TextPrimary}" />
+                            <Label Text="DHCP로 IP가 변경되면 현재 Wi-Fi 대역에서 기기를 자동 재탐색합니다."
+                                   FontSize="11" TextColor="{StaticResource TextMuted}" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1" IsToggled="{Binding AutoTrackIpOnDisconnect}"
+                                OnColor="{StaticResource AccentBlue}" />
+                    </Grid>
+
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="수동 서브넷 CIDR (선택, 비우면 자동 감지)" FontSize="11" TextColor="{StaticResource TextMuted}" />
+                        <Entry Text="{Binding ManualSubnetCidr}" Style="{StaticResource DarkEntryStyle}"
+                               Placeholder="예: 192.168.0.0/24" />
+                    </VerticalStackLayout>
+
+                    <Label Text="{Binding StatusMessage}" FontSize="12" TextColor="{StaticResource AccentBlue}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Read-only Device Info -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="기기 WI-FI 상태" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="4" ColumnSpacing="12">
+                        <Label Grid.Row="0" Grid.Column="0" Text="Network SSID" FontSize="12" TextColor="{StaticResource TextMuted}" />
+                        <Label Grid.Row="0" Grid.Column="1" Text="{Binding DeviceSsid}" FontSize="12" HorizontalTextAlignment="End" TextColor="{StaticResource TextPrimary}" />
+                        <Label Grid.Row="1" Grid.Column="0" Text="Device IP" FontSize="12" TextColor="{StaticResource TextMuted}" />
+                        <Label Grid.Row="1" Grid.Column="1" Text="{Binding DeviceIp}" FontSize="12" HorizontalTextAlignment="End" TextColor="{StaticResource TextPrimary}" />
+                        <Label Grid.Row="2" Grid.Column="0" Text="Hardware Model" FontSize="12" TextColor="{StaticResource TextMuted}" />
+                        <Label Grid.Row="2" Grid.Column="1" Text="{Binding DeviceModelLabel}" FontSize="12" FontAttributes="Bold" HorizontalTextAlignment="End" TextColor="{StaticResource TextPrimary}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Port Aliases -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="포트 별칭 (ALIAS)" Style="{StaticResource SectionTitleStyle}" />
+
+                    <Label Text="SOURCE (IN 1 ~ 3)" FontSize="11" FontAttributes="Bold" TextColor="{StaticResource TextMuted}" />
+                    <Entry Text="{Binding Source1Alias}" Style="{StaticResource DarkEntryStyle}" Placeholder="Source 1 (예: PC DAC)" />
+                    <Entry Text="{Binding Source2Alias}" Style="{StaticResource DarkEntryStyle}" Placeholder="Source 2 (예: LP / Streamer)" />
+                    <Entry Text="{Binding Source3Alias}" Style="{StaticResource DarkEntryStyle}" Placeholder="Source 3" />
+
+                    <Label Text="AMP (AMP 1 ~ 3)" FontSize="11" FontAttributes="Bold" TextColor="{StaticResource TextMuted}" Margin="0,4,0,0" />
+                    <Entry Text="{Binding Amp1Alias}" Style="{StaticResource DarkEntryStyle}" Placeholder="Amp 1" />
+                    <Entry Text="{Binding Amp2Alias}" Style="{StaticResource DarkEntryStyle}" Placeholder="Amp 2" />
+                    <Entry Text="{Binding Amp3Alias}" Style="{StaticResource DarkEntryStyle}" Placeholder="Amp 3" />
+
+                    <Label Text="SPEAKER (SPK A ~ C)" FontSize="11" FontAttributes="Bold" TextColor="{StaticResource TextMuted}" Margin="0,4,0,0" />
+                    <Entry Text="{Binding SpeakerAAlias}" Style="{StaticResource DarkEntryStyle}" Placeholder="Speaker A" />
+                    <Entry Text="{Binding SpeakerBAlias}" Style="{StaticResource DarkEntryStyle}" Placeholder="Speaker B" />
+                    <Entry Text="{Binding SpeakerCAlias}" Style="{StaticResource DarkEntryStyle}" Placeholder="Speaker C" />
+
+                    <Button Text="별칭 저장" Style="{StaticResource PrimaryButtonStyle}"
+                            Command="{Binding SaveAliasesCommand}" />
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

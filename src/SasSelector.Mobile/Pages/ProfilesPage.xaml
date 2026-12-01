@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SasSelector.Mobile.ViewModels"
+             x:Class="SasSelector.Mobile.Pages.ProfilesPage"
+             x:DataType="vm:MobileAppViewModel"
+             Title="사운드 체인 프로파일">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="14,12,14,24" Spacing="12">
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                    <Label Text="S.A.S 체인 프리셋" FontSize="16" FontAttributes="Bold"
+                           TextColor="{StaticResource TextPrimary}" />
+                    <Label Text="Source · Amp · Speaker · Subwoofer 조합을 원탭으로 전환합니다."
+                           FontSize="12" TextColor="{StaticResource TextMuted}" />
+                </VerticalStackLayout>
+                <Button Grid.Column="1" Text="+ 추가" Style="{StaticResource PrimaryButtonStyle}"
+                        Clicked="OnAddProfileClicked" />
+            </Grid>
+
+            <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding Profiles}">
+                <BindableLayout.EmptyView>
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <Label Text="등록된 사운드 체인 프로파일이 없습니다. 우측 상단 [+ 추가]를 눌러 프리셋을 만들어보세요."
+                               FontSize="13" TextColor="{StaticResource TextMuted}" />
+                    </Border>
+                </BindableLayout.EmptyView>
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ProfileItemViewModel">
+                        <Border Style="{StaticResource CardBorderStyle}">
+                            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="10">
+                                <VerticalStackLayout Grid.Row="0" Grid.ColumnSpan="2" Spacing="3">
+                                    <Label Text="{Binding Name}" FontSize="15" FontAttributes="Bold"
+                                           TextColor="{StaticResource TextPrimary}" />
+                                    <Label Text="{Binding Summary}" FontSize="12"
+                                           TextColor="{StaticResource TextMuted}" />
+                                </VerticalStackLayout>
+                                <HorizontalStackLayout Grid.Row="1" Grid.ColumnSpan="2" Spacing="8">
+                                    <Button Text="실행" Style="{StaticResource PrimaryButtonStyle}"
+                                            Padding="14,6" FontSize="12"
+                                            Clicked="OnApplyProfileClicked"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="편집" Style="{StaticResource SecondaryButtonStyle}"
+                                            Padding="14,6" FontSize="12"
+                                            Clicked="OnEditProfileClicked"
+                                            CommandParameter="{Binding .}" />
+                                    <Button Text="삭제" Style="{StaticResource SecondaryButtonStyle}"
+                                            Padding="14,6" FontSize="12"
+                                            TextColor="{StaticResource DangerRed}"
+                                            Clicked="OnDeleteProfileClicked"
+                                            CommandParameter="{Binding .}" />
+                                </HorizontalStackLayout>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <!-- Preset JSON Backup / PC Sync -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="PC ↔ 모바일 설정 공유" Style="{StaticResource SectionTitleStyle}" />
+                    <Label Text="별칭과 프로파일 목록을 JSON으로 복사하거나 클립보드에서 가져올 수 있습니다."
+                           FontSize="12" TextColor="{StaticResource TextMuted}" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button Grid.Column="0" Text="JSON 복사" Style="{StaticResource SecondaryButtonStyle}"
+                                FontSize="12" Command="{Binding ExportPresetsToClipboardCommand}" />
+                        <Button Grid.Column="1" Text="JSON 붙여넣기" Style="{StaticResource SecondaryButtonStyle}"
+                                FontSize="12" Command="{Binding ImportPresetsFromClipboardCommand}" />
+                    </Grid>
+                    <Label Text="{Binding StatusMessage}" FontSize="11" TextColor="{StaticResource TextMuted}" />
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

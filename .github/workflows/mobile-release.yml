@@ -1,0 +1,99 @@
+name: Mobile Build & Release (Android APK & iOS Sideload IPA)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+    paths:
+      - 'src/SasSelector.Core/**'
+      - 'src/SasSelector.Mobile/**'
+      - '.github/workflows/mobile-release.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+
+      - name: Publish Android APK
+        run: >
+          dotnet publish src/SasSelector.Mobile/SasSelector.Mobile.csproj
+          -f net10.0-android -c Release -r android-arm64
+          -p:AndroidPackageFormat=apk
+          -p:AndroidKeyStore=false
+          -o artifacts/android
+
+      - name: Rename signed APK
+        run: |
+          APK=$(ls artifacts/android/*-Signed.apk | head -n 1)
+          cp "$APK" artifacts/android/SAS-Selector-Android.apk
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAS-Selector-Android-APK
+          path: artifacts/android/SAS-Selector-Android.apk
+
+  build-ios-sideload:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install MAUI iOS workload
+        run: dotnet workload install maui-ios
+
+      - name: Build unsigned iOS app bundle
+        run: >
+          dotnet build src/SasSelector.Mobile/SasSelector.Mobile.csproj
+          -f net10.0-ios -c Release -r ios-arm64
+          -p:EnableCodeSigning=false
+
+      - name: Package unsigned IPA for Sideloadly / AltStore
+        run: |
+          mkdir -p artifacts/ios/Payload
+          APP_PATH=$(find src/SasSelector.Mobile/bin/Release/net10.0-ios/ios-arm64 -maxdepth 2 -name "*.app" | head -n 1)
+          cp -R "$APP_PATH" artifacts/ios/Payload/
+          cd artifacts/ios
+          zip -r SAS-Selector-iOS-sideload.ipa Payload
+
+      - name: Upload iOS Sideload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAS-Selector-iOS-IPA
+          path: artifacts/ios/SAS-Selector-iOS-sideload.ipa
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-android, build-ios-sideload]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: RELEASE_NOTES.md
+          files: |
+            release-assets/SAS-Selector-Android-APK/SAS-Selector-Android.apk
+            release-assets/SAS-Selector-iOS-IPA/SAS-Selector-iOS-sideload.ipa

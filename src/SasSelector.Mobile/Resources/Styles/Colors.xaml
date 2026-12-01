@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<?xaml-comp compile="true" ?>
+<ResourceDictionary
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
+
+    <Color x:Key="BgDeep">#0A0F16</Color>
+    <Color x:Key="BgCard">#0F1722</Color>
+    <Color x:Key="BgSurface">#162231</Color>
+    <Color x:Key="BgInput">#0B1119</Color>
+    <Color x:Key="BorderSubtle">#233349</Color>
+    <Color x:Key="AccentBlue">#2589FF</Color>
+    <Color x:Key="PowerGreen">#22C55E</Color>
+    <Color x:Key="DangerRed">#EF4444</Color>
+    <Color x:Key="TextPrimary">#EBF4FF</Color>
+    <Color x:Key="TextMuted">#8BA2BE</Color>
+
+</ResourceDictionary>

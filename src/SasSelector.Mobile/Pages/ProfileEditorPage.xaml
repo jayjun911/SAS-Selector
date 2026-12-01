@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SasSelector.Mobile.Pages.ProfileEditorPage"
+             Title="프로파일 편집">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="16,14,16,28" Spacing="14">
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="프로파일 이름" Style="{StaticResource SectionTitleStyle}" />
+                    <Entry x:Name="NameEntry"
+                           Style="{StaticResource DarkEntryStyle}"
+                           Placeholder="예: 진공관 헤드폰 체인" />
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="12">
+                    <Label Text="S.A.S 하드웨어 체인 설정" Style="{StaticResource SectionTitleStyle}" />
+
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Source (입력)" FontSize="12" TextColor="{StaticResource TextMuted}" />
+                        <Picker x:Name="SourcePicker"
+                                TextColor="{StaticResource TextPrimary}"
+                                BackgroundColor="{StaticResource BgInput}" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Amp (앰프)" FontSize="12" TextColor="{StaticResource TextMuted}" />
+                        <Picker x:Name="AmpPicker"
+                                TextColor="{StaticResource TextPrimary}"
+                                BackgroundColor="{StaticResource BgInput}" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Speaker (스피커)" FontSize="12" TextColor="{StaticResource TextMuted}" />
+                        <Picker x:Name="SpeakerPicker"
+                                TextColor="{StaticResource TextPrimary}"
+                                BackgroundColor="{StaticResource BgInput}" />
+                    </VerticalStackLayout>
+
+                    <VerticalStackLayout Spacing="4">
+                        <Label Text="Subwoofer 모드" FontSize="12" TextColor="{StaticResource TextMuted}" />
+                        <Picker x:Name="SubwooferPicker"
+                                TextColor="{StaticResource TextPrimary}"
+                                BackgroundColor="{StaticResource BgInput}" />
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                <Button Grid.Column="0" Text="취소" Style="{StaticResource SecondaryButtonStyle}"
+                        Clicked="OnCancelClicked" />
+                <Button Grid.Column="1" Text="저장" Style="{StaticResource PrimaryButtonStyle}"
+                        Clicked="OnSaveClicked" />
+            </Grid>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

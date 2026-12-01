@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SasSelector.Mobile.ViewModels"
+             xmlns:conv="clr-namespace:SasSelector.Mobile.Converters"
+             x:Class="SasSelector.Mobile.Pages.ControlPage"
+             x:DataType="vm:MobileAppViewModel"
+             Title="S.A.S SELECTOR">
+
+    <ContentPage.Resources>
+        <conv:EqualIntToColorConverter x:Key="EqIntColor" />
+        <conv:EqualEnumToColorConverter x:Key="EqEnumColor" />
+        <conv:BoolToStatusColorConverter x:Key="StatusColor" />
+        <conv:BoolToPowerColorConverter x:Key="PowerColor" />
+    </ContentPage.Resources>
+
+    <ScrollView>
+        <VerticalStackLayout Padding="14,10,14,24" Spacing="12">
+
+            <!-- Connection Status Header -->
+            <Border Style="{StaticResource CardBorderStyle}" Padding="12,10">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                    <Ellipse WidthRequest="10" HeightRequest="10" VerticalOptions="Center"
+                             Fill="{Binding IsConnected, Converter={StaticResource StatusColor}}" />
+                    <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
+                        <Label Text="{Binding StatusMessage}" FontSize="12" FontAttributes="Bold"
+                               TextColor="{StaticResource TextPrimary}" LineBreakMode="TailTruncation" />
+                        <Label FontSize="11" TextColor="{StaticResource TextMuted}" LineBreakMode="TailTruncation">
+                            <Label.FormattedText>
+                                <FormattedString>
+                                    <Span Text="{Binding DeviceIp}" />
+                                    <Span Text="  ·  " />
+                                    <Span Text="{Binding DeviceSsid}" />
+                                </FormattedString>
+                            </Label.FormattedText>
+                        </Label>
+                    </VerticalStackLayout>
+                    <Button Grid.Column="2" Text="탐색" Style="{StaticResource SecondaryButtonStyle}"
+                            Padding="10,6" FontSize="12"
+                            Command="{Binding DiscoverDeviceCommand}" />
+                    <Button Grid.Column="3" Text="새로고침" Style="{StaticResource SecondaryButtonStyle}"
+                            Padding="10,6" FontSize="12"
+                            Command="{Binding RefreshCommand}" />
+                </Grid>
+            </Border>
+
+            <!-- Power & Active Chain Card -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                    <Button Text="⏻"
+                            WidthRequest="64" HeightRequest="64" CornerRadius="32"
+                            FontSize="24" Padding="0"
+                            BackgroundColor="{StaticResource BgSurface}"
+                            BorderColor="{Binding PowerOn, Converter={StaticResource PowerColor}}"
+                            BorderWidth="2"
+                            TextColor="{Binding PowerOn, Converter={StaticResource PowerColor}}"
+                            IsEnabled="{Binding CanTogglePower}"
+                            Command="{Binding TogglePowerCommand}" />
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="4">
+                        <Label Text="{Binding PowerButtonText}" FontSize="18" FontAttributes="Bold"
+                               TextColor="{Binding PowerOn, Converter={StaticResource PowerColor}}" />
+                        <Label Text="{Binding PowerSubText}" FontSize="12" TextColor="{StaticResource TextMuted}" />
+                        <Label Text="{Binding ActiveChainSummary}" FontSize="12" FontAttributes="Bold"
+                               TextColor="{StaticResource TextPrimary}" LineBreakMode="TailTruncation" />
+                    </VerticalStackLayout>
+                </Grid>
+            </Border>
+
+            <!-- Quick Sound Chain Profiles -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="SOUND CHAIN PROFILES" Style="{StaticResource SectionTitleStyle}" />
+                    <FlexLayout Wrap="Wrap" Direction="Row" AlignItems="Start"
+                                BindableLayout.ItemsSource="{Binding Profiles}">
+                        <BindableLayout.EmptyView>
+                            <Label Text="저장된 프로파일이 없습니다. [프로파일] 탭에서 추가하세요."
+                                   FontSize="12" TextColor="{StaticResource TextMuted}" />
+                        </BindableLayout.EmptyView>
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ProfileItemViewModel">
+                                <Button Text="{Binding Name}"
+                                        Margin="0,0,8,8"
+                                        Padding="12,8"
+                                        CornerRadius="18"
+                                        FontSize="12"
+                                        BackgroundColor="{StaticResource BgSurface}"
+                                        BorderColor="{StaticResource BorderSubtle}"
+                                        BorderWidth="1"
+                                        TextColor="{StaticResource TextPrimary}"
+                                        Clicked="OnApplyProfileClicked"
+                                        CommandParameter="{Binding .}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </FlexLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Mode -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="MODE" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                        <Button Grid.Column="0" Text="SELECT" Style="{StaticResource CompactSegmentButtonStyle}"
+                                BackgroundColor="{Binding ActiveMode, Converter={StaticResource EqEnumColor}, ConverterParameter=Select}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetModeCommand}" CommandParameter="Select" />
+                        <Button Grid.Column="1" Text="COMPARE" Style="{StaticResource CompactSegmentButtonStyle}"
+                                BackgroundColor="{Binding ActiveMode, Converter={StaticResource EqEnumColor}, ConverterParameter=Compare}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetModeCommand}" CommandParameter="Compare" />
+                        <Button Grid.Column="2" Text="TEST" Style="{StaticResource CompactSegmentButtonStyle}"
+                                BackgroundColor="{Binding ActiveMode, Converter={StaticResource EqEnumColor}, ConverterParameter=Test}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetModeCommand}" CommandParameter="Test" />
+                    </Grid>
+                    <Button Text="BYPASS" Style="{StaticResource CompactSegmentButtonStyle}"
+                            IsVisible="{Binding IsBypassVisible}"
+                            BackgroundColor="{Binding ActiveMode, Converter={StaticResource EqEnumColor}, ConverterParameter=Bypass}"
+                            IsEnabled="{Binding CanControlMatrix}"
+                            Command="{Binding SetModeCommand}" CommandParameter="Bypass" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Source -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="SOURCE" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                        <Button Grid.Column="0" Text="{Binding Source1Display}" Style="{StaticResource MatrixTileButtonStyle}"
+                                BackgroundColor="{Binding ActiveSource, Converter={StaticResource EqIntColor}, ConverterParameter=0}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetSourceCommand}" CommandParameter="0" />
+                        <Button Grid.Column="1" Text="{Binding Source2Display}" Style="{StaticResource MatrixTileButtonStyle}"
+                                BackgroundColor="{Binding ActiveSource, Converter={StaticResource EqIntColor}, ConverterParameter=1}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetSourceCommand}" CommandParameter="1" />
+                        <Button Grid.Column="2" Text="{Binding Source3Display}" Style="{StaticResource MatrixTileButtonStyle}"
+                                BackgroundColor="{Binding ActiveSource, Converter={StaticResource EqIntColor}, ConverterParameter=2}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetSourceCommand}" CommandParameter="2" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Amp -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="AMP" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                        <Button Grid.Column="0" Text="{Binding Amp1Display}" Style="{StaticResource MatrixTileButtonStyle}"
+                                BackgroundColor="{Binding ActiveAmp, Converter={StaticResource EqIntColor}, ConverterParameter=0}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetAmpCommand}" CommandParameter="0" />
+                        <Button Grid.Column="1" Text="{Binding Amp2Display}" Style="{StaticResource MatrixTileButtonStyle}"
+                                BackgroundColor="{Binding ActiveAmp, Converter={StaticResource EqIntColor}, ConverterParameter=1}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetAmpCommand}" CommandParameter="1" />
+                        <Button Grid.Column="2" Text="{Binding Amp3Display}" Style="{StaticResource MatrixTileButtonStyle}"
+                                BackgroundColor="{Binding ActiveAmp, Converter={StaticResource EqIntColor}, ConverterParameter=2}"
+                                IsEnabled="{Binding CanSelectAmp3}"
+                                Command="{Binding SetAmpCommand}" CommandParameter="2" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Speaker -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="SPEAKER" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                        <Button Grid.Column="0" Text="{Binding SpeakerADisplay}" Style="{StaticResource MatrixTileButtonStyle}"
+                                BackgroundColor="{Binding ActiveSpeaker, Converter={StaticResource EqIntColor}, ConverterParameter=0}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetSpeakerCommand}" CommandParameter="0" />
+                        <Button Grid.Column="1" Text="{Binding SpeakerBDisplay}" Style="{StaticResource MatrixTileButtonStyle}"
+                                BackgroundColor="{Binding ActiveSpeaker, Converter={StaticResource EqIntColor}, ConverterParameter=1}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetSpeakerCommand}" CommandParameter="1" />
+                        <Button Grid.Column="2" Text="{Binding SpeakerCDisplay}" Style="{StaticResource MatrixTileButtonStyle}"
+                                BackgroundColor="{Binding ActiveSpeaker, Converter={StaticResource EqIntColor}, ConverterParameter=2}"
+                                IsEnabled="{Binding CanSelectSpeakerC}"
+                                Command="{Binding SetSpeakerCommand}" CommandParameter="2" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Display / VU Meter -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="DISPLAY / VU METER" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+                        <Button Grid.Row="0" Grid.Column="0" Text="FFT" Style="{StaticResource CompactSegmentButtonStyle}"
+                                BackgroundColor="{Binding ActiveDisplay, Converter={StaticResource EqEnumColor}, ConverterParameter=Fft}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetDisplayCommand}" CommandParameter="Fft" />
+                        <Button Grid.Row="0" Grid.Column="1" Text="VU 1" Style="{StaticResource CompactSegmentButtonStyle}"
+                                BackgroundColor="{Binding ActiveDisplay, Converter={StaticResource EqEnumColor}, ConverterParameter=Vu1}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetDisplayCommand}" CommandParameter="Vu1" />
+                        <Button Grid.Row="0" Grid.Column="2" Text="VU 2" Style="{StaticResource CompactSegmentButtonStyle}"
+                                BackgroundColor="{Binding ActiveDisplay, Converter={StaticResource EqEnumColor}, ConverterParameter=Vu2}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetDisplayCommand}" CommandParameter="Vu2" />
+                        <Button Grid.Row="1" Grid.Column="0" Text="VU 3" Style="{StaticResource CompactSegmentButtonStyle}"
+                                BackgroundColor="{Binding ActiveDisplay, Converter={StaticResource EqEnumColor}, ConverterParameter=Vu3}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetDisplayCommand}" CommandParameter="Vu3" />
+                        <Button Grid.Row="1" Grid.Column="1" Text="VU 4" Style="{StaticResource CompactSegmentButtonStyle}"
+                                BackgroundColor="{Binding ActiveDisplay, Converter={StaticResource EqEnumColor}, ConverterParameter=Vu4}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetDisplayCommand}" CommandParameter="Vu4" />
+                        <Button Grid.Row="1" Grid.Column="2" Text="NONE" Style="{StaticResource CompactSegmentButtonStyle}"
+                                BackgroundColor="{Binding ActiveDisplay, Converter={StaticResource EqEnumColor}, ConverterParameter=None}"
+                                IsEnabled="{Binding CanControlMatrix}"
+                                Command="{Binding SetDisplayCommand}" CommandParameter="None" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Subwoofer Mode -->
+            <Border Style="{StaticResource CardBorderStyle}" IsVisible="{Binding IsV333}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <VerticalStackLayout Spacing="2" VerticalOptions="Center">
+                        <Label Text="Subwoofer 상시 출력" FontSize="14" FontAttributes="Bold"
+                               TextColor="{StaticResource TextPrimary}" />
+                        <Label Text="ON 시 Amp 3 · Speaker C가 [SUB]로 잠깁니다." FontSize="11"
+                               TextColor="{StaticResource TextMuted}" />
+                    </VerticalStackLayout>
+                    <Button Grid.Column="1"
+                            Text="{Binding IsSubwooferLocked, StringFormat='{0}'}"
+                            Style="{StaticResource CompactSegmentButtonStyle}"
+                            WidthRequest="84"
+                            IsEnabled="{Binding CanControlMatrix}"
+                            Command="{Binding ToggleSubwooferCommand}">
+                        <Button.Triggers>
+                            <DataTrigger TargetType="Button" Binding="{Binding IsSubwooferLocked}" Value="True">
+                                <Setter Property="Text" Value="SUB ON" />
+                                <Setter Property="BackgroundColor" Value="{StaticResource AccentBlue}" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="Button" Binding="{Binding IsSubwooferLocked}" Value="False">
+                                <Setter Property="Text" Value="SUB OFF" />
+                                <Setter Property="BackgroundColor" Value="{StaticResource BgSurface}" />
+                            </DataTrigger>
+                        </Button.Triggers>
+                    </Button>
+                </Grid>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>
