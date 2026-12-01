@@ -5,10 +5,6 @@ on:
   push:
     tags:
       - 'v*'
-    paths:
-      - 'src/SasSelector.Core/**'
-      - 'src/SasSelector.Mobile/**'
-      - '.github/workflows/mobile-release.yml'
 
 permissions:
   contents: write
@@ -47,9 +43,17 @@ jobs:
           path: artifacts/android/SAS-Selector-Android.apk
 
   build-ios-sideload:
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          LATEST_XCODE=$(ls -d /Applications/Xcode_*.app /Applications/Xcode.app 2>/dev/null | sort -V | tail -n 1)
+          echo "Selected Xcode: $LATEST_XCODE"
+          sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          xcodebuild -version
 
       - name: Setup .NET 10
         uses: actions/setup-dotnet@v4
@@ -81,7 +85,7 @@ jobs:
           path: artifacts/ios/SAS-Selector-iOS-sideload.ipa
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build-android.result == 'success'
     needs: [build-android, build-ios-sideload]
     runs-on: ubuntu-latest
     steps:
@@ -95,6 +99,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           body_path: RELEASE_NOTES.md
+          fail_on_unmatched_files: false
           files: |
             release-assets/SAS-Selector-Android-APK/SAS-Selector-Android.apk
             release-assets/SAS-Selector-iOS-IPA/SAS-Selector-iOS-sideload.ipa
