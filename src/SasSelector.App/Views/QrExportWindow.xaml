@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="모바일 설정 내보내기 (QR)"
-        Width="420" Height="510"
+        Width="440" Height="535"
         WindowStartupLocation="CenterOwner"
         ResizeMode="NoResize"
         Background="{DynamicResource AppBgBrush}"
@@ -30,7 +30,7 @@
                 Padding="16"
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center">
-            <Image x:Name="QrImage" Width="268" Height="268" Stretch="Uniform"
+            <Image x:Name="QrImage" Width="296" Height="296" Stretch="Uniform"
                    RenderOptions.BitmapScalingMode="NearestNeighbor" />
         </Border>
 

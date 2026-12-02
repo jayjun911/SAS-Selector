@@ -1,22 +1,27 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:zxing="clr-namespace:ZXing.Net.Maui.Controls;assembly=ZXing.Net.Maui.Controls"
+             xmlns:scanner="clr-namespace:BarcodeScanning;assembly=BarcodeScanning.Native.Maui"
              x:Class="SasSelector.Mobile.Pages.QrScannerPage"
              Title="QR 코드 스캔">
 
     <Grid RowDefinitions="*,Auto">
-        <zxing:CameraBarcodeReaderView
-            x:Name="BarcodeView"
+        <scanner:CameraView
+            x:Name="ScannerView"
             Grid.Row="0"
-            IsDetecting="True"
-            BarcodesDetected="BarcodeView_OnBarcodesDetected" />
+            HorizontalOptions="Fill"
+            VerticalOptions="Fill"
+            CameraFacing="Back"
+            CaptureQuality="High"
+            BarcodeSymbologies="QRCode"
+            TapToFocusEnabled="True"
+            OnDetectionFinished="ScannerView_OnDetectionFinished" />
 
         <Border Grid.Row="0"
                 HorizontalOptions="Center"
                 VerticalOptions="Center"
-                WidthRequest="240"
-                HeightRequest="240"
+                WidthRequest="250"
+                HeightRequest="250"
                 BackgroundColor="Transparent"
                 Stroke="{StaticResource AccentBlue}"
                 StrokeThickness="3"
@@ -28,7 +33,7 @@
                              Spacing="10"
                              BackgroundColor="{StaticResource BgCard}">
             <Label x:Name="HintLabel"
-                   Text="PC S.A.S Selector의 [설정 → 사운드 체인 프로파일 → 모바일 QR 내보내기] 화면의 QR을 비춰주세요."
+                   Text="PC 화면의 QR 코드를 사각형 안에 비춰주세요. 화면을 탭하면 초점을 맞춥니다."
                    FontSize="12"
                    TextColor="{StaticResource TextPrimary}"
                    HorizontalTextAlignment="Center" />

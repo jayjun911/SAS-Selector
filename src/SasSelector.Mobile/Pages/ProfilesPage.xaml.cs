@@ -61,6 +61,6 @@ public partial class ProfilesPage : ContentPage
             await _vm.ApplyImportedPayloadAsync(payload, "QR 스캔으로 설정을 가져왔습니다.");
         });
 
-        await Navigation.PushModalAsync(new NavigationPage(page));
+        await Navigation.PushModalAsync(page);
     }
 }

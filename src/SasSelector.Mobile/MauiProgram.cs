@@ -1,9 +1,9 @@
+using BarcodeScanning;
 using Microsoft.Extensions.Logging;
 using SasSelector.Core.Network;
 using SasSelector.Mobile.Pages;
 using SasSelector.Mobile.Services;
 using SasSelector.Mobile.ViewModels;
-using ZXing.Net.Maui.Controls;
 
 namespace SasSelector.Mobile;
 
@@ -14,7 +14,7 @@ public static class MauiProgram
         var builder = MauiApp.CreateBuilder();
         builder
             .UseMauiApp<App>()
-            .UseBarcodeReader()
+            .UseBarcodeScanning()
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");

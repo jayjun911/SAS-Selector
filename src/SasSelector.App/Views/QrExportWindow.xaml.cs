@@ -21,9 +21,9 @@ public partial class QrExportWindow : Window
     private static BitmapImage RenderQrBitmap(string text)
     {
         using var generator = new QRCodeGenerator();
-        using var data = generator.CreateQrCode(text, QRCodeGenerator.ECCLevel.M);
+        using var data = generator.CreateQrCode(text, QRCodeGenerator.ECCLevel.L);
         var pngQr = new PngByteQRCode(data);
-        byte[] bytes = pngQr.GetGraphic(10);
+        byte[] bytes = pngQr.GetGraphic(12);
 
         var bmp = new BitmapImage();
         using var ms = new MemoryStream(bytes);

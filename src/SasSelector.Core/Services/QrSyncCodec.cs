@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using SasSelector.Core.Models;
@@ -12,24 +11,50 @@ public sealed record QrSyncPayload(
     PortAliases? Aliases,
     List<SoundChainProfile> Profiles);
 
+internal sealed class CompactWireDto
+{
+    public int V { get; set; } = 1;
+    public string? H { get; set; }
+    public int? P { get; set; }
+    public string[]? S { get; set; }
+    public string[]? A { get; set; }
+    public string[]? K { get; set; }
+    public List<CompactProfileDto>? Pr { get; set; }
+}
+
+internal sealed class CompactProfileDto
+{
+    public string N { get; set; } = string.Empty;
+    public int? S { get; set; }
+    public int? A { get; set; }
+    public int? K { get; set; }
+    public bool? W { get; set; }
+}
+
+internal sealed class JsonFallbackDto
+{
+    public string? DeviceHost { get; set; }
+    public int? DevicePort { get; set; }
+    public PortAliases? Aliases { get; set; }
+    public PortAliases? PortAliases { get; set; }
+    public List<SoundChainProfile>? Profiles { get; set; }
+}
+
+[JsonSourceGenerationOptions(
+    PropertyNameCaseInsensitive = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
+[JsonSerializable(typeof(CompactWireDto))]
+[JsonSerializable(typeof(JsonFallbackDto))]
+internal partial class QrSyncJsonContext : JsonSerializerContext;
+
 /// <summary>
 /// Compact compressed codec ("SASQR1:...") shared between Desktop QR export
-/// and Mobile QR / JSON preset import.
+/// and Mobile QR / JSON preset import. Uses System.Text.Json source generation
+/// so Release ILLink trimming on iOS/Android never strips DTO properties.
 /// </summary>
 public static class QrSyncCodec
 {
     public const string Prefix = "SASQR1:";
-
-    private static readonly JsonSerializerOptions CompactJsonOptions = new()
-    {
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull
-    };
-
-    private static readonly JsonSerializerOptions FlexJsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-        Converters = { new JsonStringEnumConverter() }
-    };
 
     public static string Encode(
         string? host,
@@ -65,7 +90,7 @@ public static class QrSyncCodec
                 .ToList()
         };
 
-        var jsonBytes = JsonSerializer.SerializeToUtf8Bytes(wire, CompactJsonOptions);
+        var jsonBytes = JsonSerializer.SerializeToUtf8Bytes(wire, QrSyncJsonContext.Default.CompactWireDto);
         using var outMs = new MemoryStream();
         using (var gzip = new GZipStream(outMs, CompressionLevel.SmallestSize, leaveOpen: true))
         {
@@ -101,7 +126,7 @@ public static class QrSyncCodec
             using var outMs = new MemoryStream();
             gzip.CopyTo(outMs);
 
-            var dto = JsonSerializer.Deserialize<CompactWireDto>(outMs.ToArray(), FlexJsonOptions);
+            var dto = JsonSerializer.Deserialize(outMs.ToArray(), QrSyncJsonContext.Default.CompactWireDto);
             if (dto is null)
                 return false;
 
@@ -143,7 +168,7 @@ public static class QrSyncCodec
         payload = null;
         try
         {
-            var dto = JsonSerializer.Deserialize<JsonFallbackDto>(json, FlexJsonOptions);
+            var dto = JsonSerializer.Deserialize(json, QrSyncJsonContext.Default.JsonFallbackDto);
             if (dto is null)
                 return false;
 
@@ -173,34 +198,5 @@ public static class QrSyncCodec
         {
             return false;
         }
-    }
-
-    private sealed class CompactWireDto
-    {
-        public int V { get; set; } = 1;
-        public string? H { get; set; }
-        public int? P { get; set; }
-        public string[]? S { get; set; }
-        public string[]? A { get; set; }
-        public string[]? K { get; set; }
-        public List<CompactProfileDto>? Pr { get; set; }
-    }
-
-    private sealed class CompactProfileDto
-    {
-        public string N { get; set; } = string.Empty;
-        public int? S { get; set; }
-        public int? A { get; set; }
-        public int? K { get; set; }
-        public bool? W { get; set; }
-    }
-
-    private sealed class JsonFallbackDto
-    {
-        public string? DeviceHost { get; set; }
-        public int? DevicePort { get; set; }
-        public PortAliases? Aliases { get; set; }
-        public PortAliases? PortAliases { get; set; }
-        public List<SoundChainProfile>? Profiles { get; set; }
     }
 }

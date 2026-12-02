@@ -1,5 +1,5 @@
+using BarcodeScanning;
 using SasSelector.Core.Services;
-using ZXing.Net.Maui;
 
 namespace SasSelector.Mobile.Pages;
 
@@ -12,45 +12,57 @@ public partial class QrScannerPage : ContentPage
     {
         InitializeComponent();
         _onScanned = onScanned;
-        BarcodeView.Options = new BarcodeReaderOptions
-        {
-            Formats = BarcodeFormat.QrCode,
-            AutoRotate = true,
-            Multiple = false
-        };
     }
 
-    private void BarcodeView_OnBarcodesDetected(object? sender, BarcodeDetectionEventArgs e)
+    protected override async void OnAppearing()
     {
-        if (_handled)
+        base.OnAppearing();
+
+        await Methods.AskForRequiredPermissionAsync();
+        await Task.Delay(150);
+        ScannerView.CameraEnabled = true;
+    }
+
+    protected override void OnDisappearing()
+    {
+        ScannerView.CameraEnabled = false;
+        base.OnDisappearing();
+    }
+
+    private void ScannerView_OnDetectionFinished(object? sender, OnDetectionFinishedEventArg e)
+    {
+        if (_handled || e.BarcodeResults is null || e.BarcodeResults.Count == 0)
             return;
 
-        var raw = e.Results?.FirstOrDefault()?.Value;
-        if (string.IsNullOrWhiteSpace(raw))
-            return;
-
-        if (!QrSyncCodec.TryDecode(raw, out var payload) || payload is null)
+        foreach (var item in e.BarcodeResults)
         {
-            MainThread.BeginInvokeOnMainThread(() =>
+            var raw = string.IsNullOrWhiteSpace(item.RawValue) ? item.DisplayValue : item.RawValue;
+            if (string.IsNullOrWhiteSpace(raw))
+                continue;
+
+            if (!QrSyncCodec.TryDecode(raw, out var payload) || payload is null)
             {
-                HintLabel.Text = "S.A.S Selector 설정 QR이 아닙니다. PC 앱 QR을 비춰주세요.";
+                MainThread.BeginInvokeOnMainThread(() =>
+                {
+                    HintLabel.Text = "S.A.S Selector QR이 아닙니다. PC [모바일 QR 내보내기] QR을 비춰주세요.";
+                });
+                continue;
+            }
+
+            _handled = true;
+            MainThread.BeginInvokeOnMainThread(async () =>
+            {
+                ScannerView.CameraEnabled = false;
+                await Navigation.PopModalAsync();
+                _onScanned(payload);
             });
             return;
         }
-
-        _handled = true;
-        BarcodeView.IsDetecting = false;
-
-        MainThread.BeginInvokeOnMainThread(async () =>
-        {
-            await Navigation.PopModalAsync();
-            _onScanned(payload);
-        });
     }
 
     private async void Cancel_OnClicked(object? sender, EventArgs e)
     {
-        BarcodeView.IsDetecting = false;
+        ScannerView.CameraEnabled = false;
         await Navigation.PopModalAsync();
     }
 }
