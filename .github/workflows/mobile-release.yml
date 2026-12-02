@@ -11,30 +11,39 @@ permissions:
 
 jobs:
   build-android:
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
 
-      - name: Setup .NET 10
+      - name: Setup .NET 10.0.404
         uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '10.0.x'
+          dotnet-version: '10.0.404'
 
-      - name: Install MAUI Android workload
-        run: dotnet workload install maui-android
+      - name: Pin .NET 10.0.404 and install MAUI Android workload
+        shell: pwsh
+        run: |
+          '{"sdk":{"version":"10.0.404","rollForward":"latestPatch"}}' | Set-Content -Path global.json
+          dotnet --version
+          dotnet workload install maui-android
 
       - name: Publish Android APK
-        run: >
-          dotnet publish src/SasSelector.Mobile/SasSelector.Mobile.csproj
-          -f net10.0-android -c Release -r android-arm64
-          -p:AndroidPackageFormat=apk
-          -p:AndroidKeyStore=false
-          -o artifacts/android
+        shell: pwsh
+        run: |
+          dotnet publish src/SasSelector.Mobile/SasSelector.Mobile.csproj `
+            -f net10.0-android -c Release -r android-arm64 `
+            -p:AndroidSdkDirectory="$env:ANDROID_SDK_ROOT" `
+            -p:JavaSdkDirectory="$env:JAVA_HOME_17_X64" `
+            -p:AndroidPackageFormat=apk `
+            -p:AndroidKeyStore=false `
+            -p:AcceptAndroidSDKLicenses=true `
+            -o artifacts/android
 
       - name: Rename signed APK
+        shell: pwsh
         run: |
-          APK=$(ls artifacts/android/*-Signed.apk | head -n 1)
-          cp "$APK" artifacts/android/SAS-Selector-Android.apk
+          $apk = Get-ChildItem artifacts/android -Filter "*-Signed.apk" | Select-Object -First 1
+          Copy-Item $apk.FullName "artifacts/android/SAS-Selector-Android.apk"
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
