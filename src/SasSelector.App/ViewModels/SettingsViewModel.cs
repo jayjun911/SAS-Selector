@@ -119,6 +119,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     private readonly INotificationService _notificationService;
     private readonly IWindowsAudioController _audioController;
     private readonly IEqualizerApoController _apoController;
+    private readonly IUpdateService _updateService;
     private readonly SoundChainEngine _chainEngine;
     private readonly AutomationHostService _automationHost;
 
@@ -126,6 +127,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     private bool _suppressThemeApply;
     private bool _closedViaSave;
     private bool _hasSyncedHardwareOnce;
+
+    public event EventHandler? CheckUpdatesRequested;
 
     public SettingsViewModel(
         IConfigService configService,
@@ -137,6 +140,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         INotificationService notificationService,
         IWindowsAudioController audioController,
         IEqualizerApoController apoController,
+        IUpdateService updateService,
         SoundChainEngine chainEngine,
         AutomationHostService automationHost)
     {
@@ -149,6 +153,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         _notificationService = notificationService;
         _audioController = audioController;
         _apoController = apoController;
+        _updateService = updateService;
         _chainEngine = chainEngine;
         _automationHost = automationHost;
 
@@ -230,9 +235,12 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _startMinimizedToTray;
     [ObservableProperty] private bool _minimizeToTrayOnClose = true;
     [ObservableProperty] private bool _autoPowerOnViaShortcut = true;
+    [ObservableProperty] private bool _checkUpdatesOnStartup = true;
     [ObservableProperty] private string _equalizerApoConfigPath = string.Empty;
     [ObservableProperty] private string _equalizerApoStatus = string.Empty;
     [ObservableProperty] private string _footerNoticeText = "오디오 조절은 기기에 즉시 반영되며, 나머지 설정은 [적용] 또는 [적용 후 닫기] 시 저장됩니다.";
+
+    public string CurrentVersionLabel => $"현재 버전: v{_updateService.CurrentVersion.ToString(3)}";
 
     // Notifications
     [ObservableProperty] private bool _notificationsEnabled = true;
@@ -691,6 +699,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     }
 
     [RelayCommand]
+    private void CheckUpdates() => CheckUpdatesRequested?.Invoke(this, EventArgs.Empty);
+
+    [RelayCommand]
     private void Apply()
     {
         PersistAllSettings();
@@ -723,6 +734,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             c.StartMinimizedToTray = StartMinimizedToTray;
             c.MinimizeToTrayOnClose = MinimizeToTrayOnClose;
             c.AutoPowerOnViaShortcut = AutoPowerOnViaShortcut;
+            c.CheckUpdatesOnStartup = CheckUpdatesOnStartup;
             c.EqualizerApoConfigPath = EqualizerApoConfigPath.Trim();
 
             c.PortAliases = BuildPortAliases();
@@ -796,6 +808,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         StartMinimizedToTray = cfg.StartMinimizedToTray;
         MinimizeToTrayOnClose = cfg.MinimizeToTrayOnClose;
         AutoPowerOnViaShortcut = cfg.AutoPowerOnViaShortcut;
+        CheckUpdatesOnStartup = cfg.CheckUpdatesOnStartup;
         EqualizerApoConfigPath = cfg.EqualizerApoConfigPath;
         RefreshApoStatus();
 

@@ -443,6 +443,38 @@
                                     <CheckBox Grid.Column="1" Style="{StaticResource PillToggleSwitchStyle}" IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}" />
                                 </Grid>
 
+                                <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,8" />
+
+                                <Grid Margin="0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="앱 시작 시 새 버전 자동 확인" FontSize="13.5" FontWeight="SemiBold" />
+                                        <TextBlock Text="프로그램 실행 시 GitHub Releases에서 새 Windows 설치본 여부를 1회 확인합니다." FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
+                                    </StackPanel>
+                                    <CheckBox Grid.Column="1" Style="{StaticResource PillToggleSwitchStyle}" IsChecked="{Binding CheckUpdatesOnStartup, Mode=TwoWay}" />
+                                </Grid>
+
+                                <Border Height="1" Background="{DynamicResource LineBrush}" Margin="0,8" />
+
+                                <Grid Margin="0,6,0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="애플리케이션 업데이트" FontSize="13.5" FontWeight="SemiBold" />
+                                        <TextBlock Text="{Binding CurrentVersionLabel}" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
+                                    </StackPanel>
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource HeaderButtonStyle}"
+                                            Height="32" Padding="14,0"
+                                            Command="{Binding CheckUpdatesCommand}">
+                                        <TextBlock Text="지금 업데이트 확인" FontSize="12" FontWeight="SemiBold" />
+                                    </Button>
+                                </Grid>
                             </StackPanel>
                         </Border>
 

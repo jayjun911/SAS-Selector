@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
 using SasSelector.App.Services;
@@ -17,6 +18,7 @@ public partial class App : Application
     private EventWaitHandle? _showWindowEvent;
     private CancellationTokenSource? _ipcCts;
     private ServiceProvider? _services;
+    private int _updateCheckInFlight;
 
     private MainWindow? _mainWindow;
     private SettingsWindow? _settingsWindow;
@@ -76,6 +78,7 @@ public partial class App : Application
 
         trayService.ShowWindowRequested += (_, _) => ShowMainWindow();
         trayService.OpenSettingsRequested += (_, _) => OpenSettingsWindow();
+        trayService.CheckUpdatesRequested += (_, _) => _ = CheckForUpdatesAsync(interactive: true);
         trayService.ExitRequested += (_, _) => ExitApplication();
 
         hotKeyManager.ToggleMainWindowRequested += (_, _) => Dispatcher.BeginInvoke(ToggleMainWindow);
@@ -90,6 +93,11 @@ public partial class App : Application
         hotKeyManager.Initialize();
         syncService.Start();
         automationHost.Start();
+
+        if (configService.Current.CheckUpdatesOnStartup)
+        {
+            _ = RunStartupUpdateCheckAsync();
+        }
 
         bool startMinimized = e.Args.Any(a => a.Equals("--minimized", StringComparison.OrdinalIgnoreCase)) ||
                               configService.Current.StartMinimizedToTray;
@@ -124,6 +132,7 @@ public partial class App : Application
         sc.AddSingleton<INotificationService, NotificationService>();
         sc.AddSingleton<IHotKeyManager, HotKeyManager>();
         sc.AddSingleton<IStartupManager, StartupManager>();
+        sc.AddSingleton<IUpdateService, GitHubUpdateService>();
         sc.AddSingleton<TrayIconService>();
 
         sc.AddSingleton<MainViewModel>();
@@ -182,6 +191,121 @@ public partial class App : Application
         _settingsWindow.Owner = _mainWindow;
         _settingsWindow.Closed += (_, _) => _settingsWindow = null;
         _settingsWindow.ShowDialog();
+    }
+
+    private async Task RunStartupUpdateCheckAsync()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(3));
+            await CheckForUpdatesAsync(interactive: false);
+        }
+        catch
+        {
+        }
+    }
+
+    public async Task CheckForUpdatesAsync(bool interactive, Window? owner = null)
+    {
+        if (Interlocked.CompareExchange(ref _updateCheckInFlight, 1, 0) != 0)
+            return;
+
+        try
+        {
+            var updateService = _services?.GetService<IUpdateService>();
+            if (updateService is null)
+                return;
+
+            var notificationService = _services?.GetService<INotificationService>();
+            var result = await updateService.CheckForUpdatesAsync();
+
+            var dialogOwner = ResolveVisibleOwner(owner);
+            if (!result.Success)
+            {
+                if (interactive)
+                {
+                    ShowUpdateDialog(dialogOwner, result.ErrorMessage ?? "업데이트 정보를 확인하지 못했습니다.", MessageBoxImage.Warning);
+                }
+                return;
+            }
+
+            if (!result.HasUpdate || result.UpdateInfo is null)
+            {
+                if (interactive)
+                {
+                    ShowUpdateDialog(
+                        dialogOwner,
+                        $"현재 최신 버전 (v{result.CurrentVersion.ToString(3)})을 사용 중입니다.",
+                        MessageBoxImage.Information);
+                }
+                return;
+            }
+
+            var info = result.UpdateInfo;
+            bool hasInstaller = !string.IsNullOrWhiteSpace(info.InstallerDownloadUrl);
+            var prompt = hasInstaller
+                ? $"새 버전 {info.TagName}이(가) 출시되었습니다. (현재 버전: v{result.CurrentVersion.ToString(3)})\n\n지금 다운로드하여 자동으로 업데이트할까요?\n설치 중 앱이 종료되었다가 완료 후 자동으로 다시 실행됩니다."
+                : $"새 버전 {info.TagName}이(가) 출시되었습니다. (현재 버전: v{result.CurrentVersion.ToString(3)})\n\n자동 설치 파일이 아직 등록되지 않아 GitHub 릴리즈 페이지를 엽니다. 이동할까요?";
+
+            dialogOwner = ResolveVisibleOwner(owner);
+            var choice = dialogOwner is not null
+                ? MessageBox.Show(dialogOwner, prompt, "새 업데이트 확인", MessageBoxButton.YesNo, MessageBoxImage.Question)
+                : MessageBox.Show(prompt, "새 업데이트 확인", MessageBoxButton.YesNo, MessageBoxImage.Question);
+
+            if (choice != MessageBoxResult.Yes)
+                return;
+
+            if (!hasInstaller)
+            {
+                Process.Start(new ProcessStartInfo(info.HtmlUrl) { UseShellExecute = true });
+                return;
+            }
+
+            notificationService?.Show(
+                NotificationCategory.UiAction,
+                "업데이트 다운로드 중...",
+                $"{info.TagName} 설치 파일을 받고 있습니다.");
+
+            var (ok, err) = await updateService.DownloadAndRunInstallerAsync(info);
+            if (!ok)
+            {
+                ShowUpdateDialog(ResolveVisibleOwner(owner), err ?? "업데이트 설치 파일을 실행하지 못했습니다.", MessageBoxImage.Error);
+                return;
+            }
+
+            ExitApplication();
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _updateCheckInFlight, 0);
+        }
+    }
+
+    private Window? ResolveVisibleOwner(Window? preferred)
+    {
+        if (preferred is { IsVisible: true })
+            return preferred;
+        if (_settingsWindow is { IsVisible: true })
+            return _settingsWindow;
+        if (_mainWindow is { IsVisible: true })
+            return _mainWindow;
+        return null;
+    }
+
+    private static void ShowUpdateDialog(Window? owner, string message, MessageBoxImage icon)
+    {
+        if (owner is not null)
+            MessageBox.Show(owner, message, "업데이트 확인", MessageBoxButton.OK, icon);
+        else
+            MessageBox.Show(message, "업데이트 확인", MessageBoxButton.OK, icon);
+    }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        if (_mainWindow is not null)
+            _mainWindow.AllowRealClose = true;
+
+        base.OnSessionEnding(e);
     }
 
     private void ExitApplication()

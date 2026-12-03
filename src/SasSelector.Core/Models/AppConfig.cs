@@ -78,6 +78,8 @@ public sealed class AppConfig
     public bool LaunchOnWindowsStartup { get; set; }
     public bool StartMinimizedToTray { get; set; }
     public bool MinimizeToTrayOnClose { get; set; } = true;
+    public bool CheckUpdatesOnStartup { get; set; } = true;
+
     // Equalizer APO config.txt path (Windows only; blank = auto-detect)
     public string EqualizerApoConfigPath { get; set; } = string.Empty;
 
@@ -171,6 +173,7 @@ public sealed class AppConfig
             Theme = Theme,
             StartMinimizedToTray = StartMinimizedToTray,
             MinimizeToTrayOnClose = MinimizeToTrayOnClose,
+            CheckUpdatesOnStartup = CheckUpdatesOnStartup,
             EqualizerApoConfigPath = EqualizerApoConfigPath,
             AutoPowerOnViaShortcut = AutoPowerOnViaShortcut,
             PortAliases = PortAliases.Clone(),

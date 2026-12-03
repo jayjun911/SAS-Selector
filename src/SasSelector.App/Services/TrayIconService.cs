@@ -35,6 +35,7 @@ public sealed class TrayIconService : IDisposable
 
     public event EventHandler? ShowWindowRequested;
     public event EventHandler? OpenSettingsRequested;
+    public event EventHandler? CheckUpdatesRequested;
     public event EventHandler? ExitRequested;
 
     public void Initialize()
@@ -305,7 +306,8 @@ public sealed class TrayIconService : IDisposable
         menu.Items.Add(CreateItem("Volume Mixer (볼륨 믹서)", palette, onClick: () => LaunchShell("sndvol.exe", "")));
 
         menu.Items.Add(new Separator());
-
+        menu.Items.Add(CreateItem("업데이트 확인 (Check Update)...", palette, onClick: () =>
+            CheckUpdatesRequested?.Invoke(this, EventArgs.Empty)));
         menu.Items.Add(CreateItem("설정 (Settings)...", palette, onClick: () =>
             OpenSettingsRequested?.Invoke(this, EventArgs.Empty)));
         menu.Items.Add(CreateItem("종료 (Exit)", palette, onClick: () =>

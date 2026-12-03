@@ -17,6 +17,7 @@ public partial class SettingsWindow : Window
         _viewModel = viewModel;
         DataContext = viewModel;
         _viewModel.CloseRequested += OnCloseRequested;
+        _viewModel.CheckUpdatesRequested += OnCheckUpdatesRequested;
 
         _viewModel.OpenProfileEditorDialog = (existing, pb, rec, aliases, isSubOn) =>
         {
@@ -40,6 +41,7 @@ public partial class SettingsWindow : Window
     protected override void OnClosed(EventArgs e)
     {
         _viewModel.CloseRequested -= OnCloseRequested;
+        _viewModel.CheckUpdatesRequested -= OnCheckUpdatesRequested;
         _viewModel.OpenProfileEditorDialog = null;
         _viewModel.OpenEventRuleEditorDialog = null;
         _viewModel.OpenQrExportDialog = null;
@@ -203,6 +205,12 @@ public partial class SettingsWindow : Window
 
     private void NotifStyle_TopRight(object sender, RoutedEventArgs e)
         => _viewModel.NotificationStyle = NotificationStyle.CustomTopRight;
+
+    private void OnCheckUpdatesRequested(object? sender, EventArgs e)
+    {
+        if (Application.Current is App app)
+            _ = app.CheckForUpdatesAsync(interactive: true, owner: this);
+    }
 
     private void BrowseApoConfigPath_Click(object sender, RoutedEventArgs e)
     {
