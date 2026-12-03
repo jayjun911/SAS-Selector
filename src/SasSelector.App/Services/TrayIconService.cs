@@ -15,6 +15,7 @@ public sealed class TrayIconService : IDisposable
     private readonly DeviceSyncService _syncService;
     private readonly IConfigService _configService;
     private readonly SoundChainEngine _chainEngine;
+    private readonly IWindowsAudioController _audioController;
 
     private TaskbarIcon? _trayIcon;
     private ContextMenu? _rightClickMenu;
@@ -23,11 +24,13 @@ public sealed class TrayIconService : IDisposable
     public TrayIconService(
         DeviceSyncService syncService,
         IConfigService configService,
-        SoundChainEngine chainEngine)
+        SoundChainEngine chainEngine,
+        IWindowsAudioController audioController)
     {
         _syncService = syncService;
         _configService = configService;
         _chainEngine = chainEngine;
+        _audioController = audioController;
     }
 
     public event EventHandler? ShowWindowRequested;
@@ -154,22 +157,64 @@ public sealed class TrayIconService : IDisposable
         {
             menu.Items.Add(CreateItem("등록된 프로필 없음 — 설정에서 추가...", palette, onClick: () =>
                 OpenSettingsRequested?.Invoke(this, EventArgs.Empty)));
-            return;
+        }
+        else
+        {
+            foreach (var profile in cfg.Profiles)
+            {
+                var p = profile;
+                bool isActive = _chainEngine.ActiveProfileId == p.Id;
+                var item = CreateItem(
+                    p.Name,
+                    palette,
+                    isChecked: isActive,
+                    isBold: isActive,
+                    onClick: () => _ = _chainEngine.ApplyProfileByIdAsync(p.Id, isExplicitUserOrShortcut: true));
+                item.ToolTip = p.FormatSasChainSummary(cfg.PortAliases);
+                menu.Items.Add(item);
+            }
         }
 
-        foreach (var profile in cfg.Profiles)
+        menu.Items.Add(new Separator());
+        menu.Items.Add(BuildWindowsPlaybackMenu(palette));
+    }
+
+    private MenuItem BuildWindowsPlaybackMenu(ThemePalette palette)
+    {
+        var playbackMenu = CreateParentItem("Windows Playback", palette);
+        try
         {
-            var p = profile;
-            bool isActive = _chainEngine.ActiveProfileId == p.Id;
-            var item = CreateItem(
-                p.Name,
-                palette,
-                isChecked: isActive,
-                isBold: isActive,
-                onClick: () => _ = _chainEngine.ApplyProfileByIdAsync(p.Id, isExplicitUserOrShortcut: true));
-            item.ToolTip = p.FormatSasChainSummary(cfg.PortAliases);
-            menu.Items.Add(item);
+            var endpoints = _audioController.GetPlaybackEndpoints();
+            if (endpoints.Count == 0)
+            {
+                var empty = CreateItem("활성 재생 장치 없음", palette, onClick: () => { });
+                empty.IsEnabled = false;
+                playbackMenu.Items.Add(empty);
+                return playbackMenu;
+            }
+
+            foreach (var ep in endpoints)
+            {
+                var endpoint = ep;
+                playbackMenu.Items.Add(CreateItem(
+                    endpoint.FriendlyName,
+                    palette,
+                    isChecked: endpoint.IsDefaultMultimedia,
+                    isBold: endpoint.IsDefaultMultimedia,
+                    onClick: () => _audioController.SetDefaultDevice(
+                        endpoint.Id,
+                        setMultimediaAndConsole: true,
+                        setCommunications: false)));
+            }
         }
+        catch
+        {
+            var err = CreateItem("재생 장치 목록을 불러올 수 없음", palette, onClick: () => { });
+            err.IsEnabled = false;
+            playbackMenu.Items.Add(err);
+        }
+
+        return playbackMenu;
     }
 
     private void RebuildRightClickMenuItems(ContextMenu menu, ConnectionStatus status, DeviceState? state, PortAliases aliases)
@@ -260,6 +305,7 @@ public sealed class TrayIconService : IDisposable
         menu.Items.Add(CreateItem("Volume Mixer (볼륨 믹서)", palette, onClick: () => LaunchShell("sndvol.exe", "")));
 
         menu.Items.Add(new Separator());
+
         menu.Items.Add(CreateItem("설정 (Settings)...", palette, onClick: () =>
             OpenSettingsRequested?.Invoke(this, EventArgs.Empty)));
         menu.Items.Add(CreateItem("종료 (Exit)", palette, onClick: () =>
