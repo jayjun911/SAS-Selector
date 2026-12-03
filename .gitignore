@@ -24,3 +24,6 @@ Screen2.png
 Selector Finder Example.txt
 source html.txt
 source settings.txt
+
+# Nested clone / scratch copies (never commit)
+/sas-selector/
