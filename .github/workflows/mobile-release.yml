@@ -1,4 +1,4 @@
-name: Mobile Build & Release (Android APK & iOS Sideload IPA)
+name: Build & Release (Windows Installer, Android APK & iOS Sideload IPA)
 
 on:
   workflow_dispatch:
@@ -10,6 +10,67 @@ permissions:
   contents: write
 
 jobs:
+  build-windows-installer:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 10.0.404
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.404'
+
+      - name: Pin .NET 10.0.404 and resolve release version
+        shell: pwsh
+        run: |
+          '{"sdk":{"version":"10.0.404","rollForward":"latestPatch"}}' | Set-Content -Path global.json
+          dotnet --version
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -match '^v(\d+\.\d+\.\d+)') {
+            $ver = $Matches[1]
+          } else {
+            $ver = '1.0.0'
+          }
+          "APP_VERSION=$ver" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          Write-Host "Resolved Windows installer version: $ver"
+
+      - name: Run Core unit tests
+        shell: pwsh
+        run: dotnet test tests/SasSelector.Core.Tests/SasSelector.Core.Tests.csproj -c Release
+
+      - name: Publish Windows Desktop App (win-x64 self-contained)
+        shell: pwsh
+        run: |
+          dotnet publish src/SasSelector.App/SasSelector.App.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:Version="$env:APP_VERSION" `
+            -p:AssemblyVersion="$env:APP_VERSION.0" `
+            -p:FileVersion="$env:APP_VERSION.0" `
+            -o publish/win-x64
+
+      - name: Build Inno Setup Installer
+        shell: pwsh
+        run: |
+          $iscc = Get-Command iscc -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source
+          if (-not $iscc) {
+            $iscc = @(
+              "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe",
+              "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+            ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+          }
+          if (-not $iscc) {
+            throw "Inno Setup 6 (ISCC.exe) was not found on the runner."
+          }
+          Write-Host "Using Inno Setup compiler: $iscc"
+          & $iscc installer\SasSelector.iss "/DMyAppVersion=$env:APP_VERSION"
+          Get-ChildItem publish\installer
+
+      - name: Upload Windows Installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAS-Selector-Windows-Installer
+          path: publish/installer/SAS-Selector-Setup-*.exe
+
   build-android:
     runs-on: windows-latest
     steps:
@@ -109,8 +170,8 @@ jobs:
           path: artifacts/ios/SAS-Selector-iOS-sideload.ipa
 
   release:
-    if: always() && startsWith(github.ref, 'refs/tags/v') && needs.build-android.result == 'success'
-    needs: [build-android, build-ios-sideload]
+    if: always() && startsWith(github.ref, 'refs/tags/v') && (needs.build-windows-installer.result == 'success' || needs.build-android.result == 'success')
+    needs: [build-windows-installer, build-android, build-ios-sideload]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -125,5 +186,6 @@ jobs:
           body_path: RELEASE_NOTES.md
           fail_on_unmatched_files: false
           files: |
+            release-assets/SAS-Selector-Windows-Installer/SAS-Selector-Setup-*.exe
             release-assets/SAS-Selector-Android-APK/SAS-Selector-Android.apk
             release-assets/SAS-Selector-iOS-IPA/SAS-Selector-iOS-sideload.ipa
