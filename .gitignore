@@ -27,3 +27,6 @@ source settings.txt
 
 # Nested clone / scratch copies (never commit)
 /sas-selector/
+
+# Local handoff notes (never commit)
+/handoff.md
