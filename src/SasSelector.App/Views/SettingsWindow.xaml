@@ -305,6 +305,57 @@
                                 </UniformGrid>
                             </StackPanel>
                         </Border>
+
+                        <!-- Equalizer APO Integration Card (Include mode) -->
+                        <Border Style="{StaticResource HiFiCardStyle}" Margin="0,12,0,0">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="EQUALIZER APO 연동 (INCLUDE 방식)" Style="{StaticResource SectionLabelStyle}" Margin="0" VerticalAlignment="Center" />
+                                    <Button Style="{StaticResource HeaderButtonStyle}"
+                                            HorizontalAlignment="Right"
+                                            Height="28" Padding="10,0"
+                                            Command="{Binding RestoreApoBackupCommand}">
+                                        <TextBlock Text="원본 백업 복원" FontSize="11.5" />
+                                    </Button>
+                                </Grid>
+
+                                <TextBlock Text="프로필 적용 시 Equalizer APO의 config.txt에 Include: 구문을 기록합니다. 비워 두면 레지스트리에서 경로를 자동 감지하며, 최초 변경 전 원본(config.sas-backup.txt)을 자동 백업합니다."
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource MutedBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,0,0,10" />
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Grid.Column="0"
+                                             Style="{StaticResource DarkTextBoxStyle}"
+                                             Text="{Binding EqualizerApoConfigPath, UpdateSourceTrigger=PropertyChanged}"
+                                             ToolTip="비워 두면 Equalizer APO 설치 경로에서 config.txt를 자동 감지합니다." />
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource HeaderButtonStyle}"
+                                            Height="32" Padding="12,0" Margin="8,0,0,0"
+                                            Command="{Binding AutoDetectApoPathCommand}">
+                                        <TextBlock Text="자동 감지" FontSize="12" />
+                                    </Button>
+                                    <Button Grid.Column="2"
+                                            Style="{StaticResource HeaderButtonStyle}"
+                                            Height="32" Padding="12,0" Margin="6,0,0,0"
+                                            Click="BrowseApoConfigPath_Click">
+                                        <TextBlock Text="찾아보기..." FontSize="12" />
+                                    </Button>
+                                </Grid>
+
+                                <TextBlock Text="{Binding EqualizerApoStatus}"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource AccentSoftTextBrush}"
+                                           TextWrapping="Wrap"
+                                           Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
@@ -391,6 +442,7 @@
                                     </StackPanel>
                                     <CheckBox Grid.Column="1" Style="{StaticResource PillToggleSwitchStyle}" IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}" />
                                 </Grid>
+
                             </StackPanel>
                         </Border>
 

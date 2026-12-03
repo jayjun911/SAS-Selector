@@ -203,4 +203,30 @@ public partial class SettingsWindow : Window
 
     private void NotifStyle_TopRight(object sender, RoutedEventArgs e)
         => _viewModel.NotificationStyle = NotificationStyle.CustomTopRight;
+
+    private void BrowseApoConfigPath_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Equalizer APO config.txt 선택",
+            Filter = "Equalizer APO Config (config.txt;*.txt)|config.txt;*.txt|모든 파일 (*.*)|*.*",
+            CheckFileExists = true
+        };
+
+        if (!string.IsNullOrWhiteSpace(_viewModel.EqualizerApoConfigPath))
+        {
+            try
+            {
+                var dir = System.IO.Path.GetDirectoryName(_viewModel.EqualizerApoConfigPath);
+                if (!string.IsNullOrWhiteSpace(dir) && System.IO.Directory.Exists(dir))
+                    dialog.InitialDirectory = dir;
+            }
+            catch
+            {
+            }
+        }
+
+        if (dialog.ShowDialog(this) == true)
+            _viewModel.EqualizerApoConfigPath = dialog.FileName;
+    }
 }

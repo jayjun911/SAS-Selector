@@ -116,6 +116,7 @@ public partial class App : Application
         sc.AddSingleton<DeviceSyncService>();
 
         sc.AddSingleton<IWindowsAudioController, WasapiAudioService>();
+        sc.AddSingleton<IEqualizerApoController, EqualizerApoService>();
         sc.AddSingleton<AutoPowerController>();
         sc.AddSingleton<SoundChainEngine>();
         sc.AddSingleton<AutomationHostService>();

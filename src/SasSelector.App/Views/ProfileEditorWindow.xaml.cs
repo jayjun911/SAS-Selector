@@ -1,4 +1,7 @@
+using System.IO;
 using System.Windows;
+using System.Windows.Controls;
+using Microsoft.Win32;
 using SasSelector.App.Services;
 using SasSelector.Core.Models;
 using SasSelector.Core.Services;
@@ -16,6 +19,11 @@ public sealed record IntChoice(int? Value, string DisplayName)
 }
 
 public sealed record BoolChoice(bool? Value, string DisplayName)
+{
+    public override string ToString() => DisplayName;
+}
+
+public sealed record ApoModeChoice(EqualizerApoMode Mode, string DisplayName)
 {
     public override string ToString() => DisplayName;
 }
@@ -54,6 +62,17 @@ public partial class ProfileEditorWindow : Window
         RecordingCombo.SelectedItem = FindAudioChoice(recItems, existing?.RecordingDeviceId);
         CommPlaybackCombo.SelectedItem = FindAudioChoice(commPbItems, existing?.CommunicationPlaybackDeviceId);
         CommRecordingCombo.SelectedItem = FindAudioChoice(commRecItems, existing?.CommunicationRecordingDeviceId);
+
+        var apoModes = new List<ApoModeChoice>
+        {
+            new(EqualizerApoMode.Unchanged, "변경 안 함"),
+            new(EqualizerApoMode.Bypass, "APO 바이패스 (필터 끄기)"),
+            new(EqualizerApoMode.IncludeFile, "설정 파일 Include (.txt)")
+        };
+        ApoModeCombo.ItemsSource = apoModes;
+        ApoModeCombo.SelectedItem = apoModes.FirstOrDefault(m => m.Mode == (existing?.EqualizerApoMode ?? EqualizerApoMode.Unchanged)) ?? apoModes[0];
+        ApoPathBox.Text = existing?.EqualizerApoIncludePath ?? string.Empty;
+        UpdateApoPathVisibility();
 
         if (_isDeviceSubwooferOn)
         {
@@ -95,6 +114,38 @@ public partial class ProfileEditorWindow : Window
     }
 
     public SoundChainProfile? ResultProfile { get; private set; }
+
+    private void ApoModeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateApoPathVisibility();
+
+    private void UpdateApoPathVisibility()
+    {
+        bool showPath = (ApoModeCombo.SelectedItem as ApoModeChoice)?.Mode == EqualizerApoMode.IncludeFile;
+        ApoPathRow.IsEnabled = showPath;
+        ApoPathRow.Opacity = showPath ? 1.0 : 0.45;
+    }
+
+    private void BrowseApoFile_Click(object sender, RoutedEventArgs e)
+    {
+        var initialDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "EqualizerAPO", "config");
+        if (!string.IsNullOrWhiteSpace(ApoPathBox.Text) && Path.GetDirectoryName(ApoPathBox.Text) is string d && Directory.Exists(d))
+            initialDir = d;
+        else if (!Directory.Exists(initialDir))
+            initialDir = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+
+        var dlg = new OpenFileDialog
+        {
+            Title = "Equalizer APO Include 파일 선택",
+            Filter = "Equalizer APO Config (*.txt)|*.txt|All Files (*.*)|*.*",
+            InitialDirectory = initialDir
+        };
+
+        if (dlg.ShowDialog(this) == true)
+        {
+            ApoPathBox.Text = dlg.FileName;
+        }
+    }
+
+    private void ClearApoFile_Click(object sender, RoutedEventArgs e) => ApoPathBox.Text = string.Empty;
 
     private static List<AudioChoice> BuildEndpointChoices(
         IReadOnlyList<AudioEndpointInfo> endpoints,
@@ -145,6 +196,14 @@ public partial class ProfileEditorWindow : Window
             return;
         }
 
+        var apoMode = (ApoModeCombo.SelectedItem as ApoModeChoice)?.Mode ?? EqualizerApoMode.Unchanged;
+        var apoPath = ApoPathBox.Text.Trim();
+        if (apoMode == EqualizerApoMode.IncludeFile && string.IsNullOrWhiteSpace(apoPath))
+        {
+            MessageBox.Show(this, "Include할 Equalizer APO .txt 파일을 선택하세요.", "입력 확인", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         var pb = PlaybackCombo.SelectedItem as AudioChoice;
         var rec = RecordingCombo.SelectedItem as AudioChoice;
         var cpb = CommPlaybackCombo.SelectedItem as AudioChoice;
@@ -163,6 +222,8 @@ public partial class ProfileEditorWindow : Window
             CommunicationPlaybackDeviceName = cpb?.Id is null ? null : cpb.DisplayName,
             CommunicationRecordingDeviceId = crec?.Id,
             CommunicationRecordingDeviceName = crec?.Id is null ? null : crec.DisplayName,
+            EqualizerApoMode = apoMode,
+            EqualizerApoIncludePath = apoMode == EqualizerApoMode.IncludeFile ? apoPath : null,
             SasSourceIndex = (SourceCombo.SelectedItem as IntChoice)?.Value,
             SasAmpIndex = (AmpCombo.SelectedItem as IntChoice)?.Value,
             SasSpeakerIndex = (SpeakerCombo.SelectedItem as IntChoice)?.Value,

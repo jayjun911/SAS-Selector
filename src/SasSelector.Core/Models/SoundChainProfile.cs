@@ -1,7 +1,14 @@
 namespace SasSelector.Core.Models;
 
+public enum EqualizerApoMode
+{
+    Unchanged = 0,
+    Bypass = 1,
+    IncludeFile = 2
+}
+
 /// <summary>
-/// Full-stack Sound Chain Profile combining Windows Audio Endpoints + S.A.S Hardware Chain.
+/// Full-stack Sound Chain Profile combining Windows Audio Endpoints + Equalizer APO Include + S.A.S Hardware Chain.
 /// Triggers are intentionally separated into Global Shortcuts and Event Triggers.
 /// </summary>
 public sealed class SoundChainProfile
@@ -23,6 +30,10 @@ public sealed class SoundChainProfile
     public string? CommunicationRecordingDeviceId { get; set; }
     public string? CommunicationRecordingDeviceName { get; set; }
 
+    // Windows Equalizer APO (Include mode)
+    public EqualizerApoMode EqualizerApoMode { get; set; } = EqualizerApoMode.Unchanged;
+    public string? EqualizerApoIncludePath { get; set; }
+
     // S.A.S Hardware Matrix Targets (null = Unchanged)
     public int? SasSourceIndex { get; set; }
     public int? SasAmpIndex { get; set; }
@@ -42,10 +53,20 @@ public sealed class SoundChainProfile
         CommunicationPlaybackDeviceName = CommunicationPlaybackDeviceName,
         CommunicationRecordingDeviceId = CommunicationRecordingDeviceId,
         CommunicationRecordingDeviceName = CommunicationRecordingDeviceName,
+        EqualizerApoMode = EqualizerApoMode,
+        EqualizerApoIncludePath = EqualizerApoIncludePath,
         SasSourceIndex = SasSourceIndex,
         SasAmpIndex = SasAmpIndex,
         SasSpeakerIndex = SasSpeakerIndex,
         SasSubwoofer = SasSubwoofer
+    };
+
+    public string? FormatApoSummary() => EqualizerApoMode switch
+    {
+        EqualizerApoMode.Bypass => "APO Bypass (끄기)",
+        EqualizerApoMode.IncludeFile when !string.IsNullOrWhiteSpace(EqualizerApoIncludePath)
+            => $"APO: {Path.GetFileName(EqualizerApoIncludePath)}",
+        _ => null
     };
 
     public string FormatSasChainSummary(PortAliases aliases)

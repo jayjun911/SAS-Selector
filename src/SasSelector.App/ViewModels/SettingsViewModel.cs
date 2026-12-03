@@ -118,6 +118,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     private readonly IStartupManager _startupManager;
     private readonly INotificationService _notificationService;
     private readonly IWindowsAudioController _audioController;
+    private readonly IEqualizerApoController _apoController;
     private readonly SoundChainEngine _chainEngine;
     private readonly AutomationHostService _automationHost;
 
@@ -135,6 +136,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         IStartupManager startupManager,
         INotificationService notificationService,
         IWindowsAudioController audioController,
+        IEqualizerApoController apoController,
         SoundChainEngine chainEngine,
         AutomationHostService automationHost)
     {
@@ -146,6 +148,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         _startupManager = startupManager;
         _notificationService = notificationService;
         _audioController = audioController;
+        _apoController = apoController;
         _chainEngine = chainEngine;
         _automationHost = automationHost;
 
@@ -227,6 +230,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _startMinimizedToTray;
     [ObservableProperty] private bool _minimizeToTrayOnClose = true;
     [ObservableProperty] private bool _autoPowerOnViaShortcut = true;
+    [ObservableProperty] private string _equalizerApoConfigPath = string.Empty;
+    [ObservableProperty] private string _equalizerApoStatus = string.Empty;
     [ObservableProperty] private string _footerNoticeText = "오디오 조절은 기기에 즉시 반영되며, 나머지 설정은 [적용] 또는 [적용 후 닫기] 시 저장됩니다.";
 
     // Notifications
@@ -651,6 +656,40 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         _notificationService.ShowChainStatus(_syncService.CurrentState, _syncService.Status, BuildPortAliases(), previewOptions);
     }
 
+    partial void OnEqualizerApoConfigPathChanged(string value) => RefreshApoStatus();
+
+    private void RefreshApoStatus()
+    {
+        var resolved = _apoController.ResolveTargetConfigPath(EqualizerApoConfigPath);
+        if (string.IsNullOrWhiteSpace(resolved))
+        {
+            EqualizerApoStatus = "Equalizer APO의 config.txt 경로를 찾지 못했습니다. [찾아보기...]로 직접 지정해 주세요.";
+            return;
+        }
+
+        bool exists = System.IO.File.Exists(resolved);
+        EqualizerApoStatus = string.IsNullOrWhiteSpace(EqualizerApoConfigPath)
+            ? (exists ? $"자동 감지됨: {resolved}" : $"자동 감지 경로 (파일 없음): {resolved}")
+            : (exists ? $"지정된 경로: {resolved}" : $"지정된 경로에 파일이 없습니다: {resolved}");
+    }
+
+    [RelayCommand]
+    private void AutoDetectApoPath()
+    {
+        EqualizerApoConfigPath = string.Empty;
+        RefreshApoStatus();
+    }
+
+    [RelayCommand]
+    private void RestoreApoBackup()
+    {
+        var result = _apoController.RestoreOriginalBackup(EqualizerApoConfigPath);
+        EqualizerApoStatus = result.Success
+            ? "Equalizer APO 원본 백업(config.sas-backup.txt)으로 복원했습니다."
+            : (result.ErrorMessage ?? "원본 백업 복원에 실패했습니다.");
+        FooterNoticeText = EqualizerApoStatus;
+    }
+
     [RelayCommand]
     private void Apply()
     {
@@ -684,6 +723,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             c.StartMinimizedToTray = StartMinimizedToTray;
             c.MinimizeToTrayOnClose = MinimizeToTrayOnClose;
             c.AutoPowerOnViaShortcut = AutoPowerOnViaShortcut;
+            c.EqualizerApoConfigPath = EqualizerApoConfigPath.Trim();
 
             c.PortAliases = BuildPortAliases();
 
@@ -756,6 +796,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         StartMinimizedToTray = cfg.StartMinimizedToTray;
         MinimizeToTrayOnClose = cfg.MinimizeToTrayOnClose;
         AutoPowerOnViaShortcut = cfg.AutoPowerOnViaShortcut;
+        EqualizerApoConfigPath = cfg.EqualizerApoConfigPath;
+        RefreshApoStatus();
 
         SourceAlias1 = cfg.PortAliases.Sources[0];
         SourceAlias2 = cfg.PortAliases.Sources[1];
@@ -846,7 +888,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             commParts.Add($"녹음: {p.CommunicationRecordingDeviceName}");
         row.CommSummary = commParts.Count == 0 ? "변경 안 함" : string.Join(" / ", commParts);
 
-        row.SasSummary = p.FormatSasChainSummary(BuildPortAliases());
+        var apo = p.FormatApoSummary();
+        var sas = p.FormatSasChainSummary(BuildPortAliases());
+        row.SasSummary = apo is null ? sas : $"{sas}  ·  {apo}";
     }
 
     private EventRuleRowViewModel CreateEventRuleRow(EventTriggerRule r)

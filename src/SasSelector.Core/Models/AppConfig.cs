@@ -78,6 +78,8 @@ public sealed class AppConfig
     public bool LaunchOnWindowsStartup { get; set; }
     public bool StartMinimizedToTray { get; set; }
     public bool MinimizeToTrayOnClose { get; set; } = true;
+    // Equalizer APO config.txt path (Windows only; blank = auto-detect)
+    public string EqualizerApoConfigPath { get; set; } = string.Empty;
 
     // Shortcut Behavior
     public bool AutoPowerOnViaShortcut { get; set; } = true;
@@ -148,6 +150,7 @@ public sealed class AppConfig
 
         AutoPower ??= new AutoPowerConfig();
         AutoPower.Normalize();
+        EqualizerApoConfigPath = EqualizerApoConfigPath?.Trim() ?? string.Empty;
     }
 
     public AppConfig Clone()
@@ -168,6 +171,7 @@ public sealed class AppConfig
             Theme = Theme,
             StartMinimizedToTray = StartMinimizedToTray,
             MinimizeToTrayOnClose = MinimizeToTrayOnClose,
+            EqualizerApoConfigPath = EqualizerApoConfigPath,
             AutoPowerOnViaShortcut = AutoPowerOnViaShortcut,
             PortAliases = PortAliases.Clone(),
             Notifications = Notifications.Clone(),

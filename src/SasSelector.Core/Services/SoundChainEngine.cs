@@ -11,13 +11,15 @@ public sealed record RestorableStateSnapshot(
     int? SourceIndex,
     int? AmpIndex,
     int? SpeakerIndex,
-    bool? SubwooferOn);
+    bool? SubwooferOn,
+    string? PreviousApoConfigText = null);
 
 public sealed class SoundChainEngine : IDisposable
 {
     private readonly IConfigService _configService;
     private readonly DeviceSyncService _syncService;
     private readonly IWindowsAudioController _audioController;
+    private readonly IEqualizerApoController? _apoController;
     private readonly SemaphoreSlim _executionGate = new(1, 1);
     private readonly Dictionary<Guid, RestorableStateSnapshot> _appExitSnapshots = new();
 
@@ -29,11 +31,13 @@ public sealed class SoundChainEngine : IDisposable
     public SoundChainEngine(
         IConfigService configService,
         DeviceSyncService syncService,
-        IWindowsAudioController audioController)
+        IWindowsAudioController audioController,
+        IEqualizerApoController? apoController = null)
     {
         _configService = configService;
         _syncService = syncService;
         _audioController = audioController;
+        _apoController = apoController;
 
         _lastObservedState = _syncService.CurrentState;
         _syncService.SnapshotChanged += OnDeviceSnapshotChanged;
@@ -65,9 +69,11 @@ public sealed class SoundChainEngine : IDisposable
         EnterCascadeSuppression();
         try
         {
-            var effectiveAliases = aliases ?? _configService.Current.PortAliases;
+            var cfg = _configService.Current;
+            var effectiveAliases = aliases ?? cfg.PortAliases;
 
             ApplyProfileAudioEndpoints(profile);
+            ApplyProfileEqualizerApo(profile, cfg);
             await ApplyProfileHardwareAsync(profile, ct).ConfigureAwait(false);
 
             ActiveProfileId = profile.Id;
@@ -265,6 +271,7 @@ public sealed class SoundChainEngine : IDisposable
                 if (profile is not null)
                 {
                     ApplyProfileAudioEndpoints(profile);
+                    ApplyProfileEqualizerApo(profile, cfg);
                     await ApplyProfileHardwareAsync(profile, ct).ConfigureAwait(false);
                     ActiveProfileId = profile.Id;
                     ActiveProfileChanged?.Invoke(this, ActiveProfileId);
@@ -300,9 +307,26 @@ public sealed class SoundChainEngine : IDisposable
         }
     }
 
+    private void ApplyProfileEqualizerApo(SoundChainProfile profile, AppConfig cfg)
+    {
+        if (_apoController is null || profile.EqualizerApoMode == EqualizerApoMode.Unchanged)
+            return;
+
+        var res = _apoController.ApplyProfileSetting(
+            profile.EqualizerApoMode,
+            profile.EqualizerApoIncludePath,
+            cfg.EqualizerApoConfigPath);
+
+        if (!res.Success && !string.IsNullOrWhiteSpace(res.ErrorMessage))
+        {
+            ExecutionNotification?.Invoke(this, ("Equalizer APO 적용 오류", res.ErrorMessage, true));
+        }
+    }
+
     private RestorableStateSnapshot CaptureSnapshot()
     {
         var sas = _syncService.CurrentState;
+        var prevApo = _apoController?.ReadCurrentConfigText(_configService.Current.EqualizerApoConfigPath);
         return new RestorableStateSnapshot(
             _audioController.GetDefaultDeviceId(true, AudioEndpointRole.Multimedia),
             _audioController.GetDefaultDeviceId(false, AudioEndpointRole.Multimedia),
@@ -312,7 +336,8 @@ public sealed class SoundChainEngine : IDisposable
             sas?.SourceIndex,
             sas?.AmpIndex,
             sas?.SpeakerIndex,
-            sas?.IsSubwooferOn);
+            sas?.IsSubwooferOn,
+            prevApo);
     }
 
     private async Task RestoreSnapshotAsync(RestorableStateSnapshot snap, CancellationToken ct)
@@ -328,6 +353,11 @@ public sealed class SoundChainEngine : IDisposable
             _audioController.SetDefaultDevice(snap.CommPlaybackDeviceId, setMultimediaAndConsole: false, setCommunications: true);
         if (!string.IsNullOrWhiteSpace(snap.CommRecordingDeviceId))
             _audioController.SetDefaultDevice(snap.CommRecordingDeviceId, setMultimediaAndConsole: false, setCommunications: true);
+
+        if (snap.PreviousApoConfigText is not null && _apoController is not null)
+        {
+            _apoController.RestoreConfigText(snap.PreviousApoConfigText, _configService.Current.EqualizerApoConfigPath);
+        }
 
         if (_syncService.Status == ConnectionStatus.Online && _syncService.CurrentState is not null)
         {
@@ -458,9 +488,12 @@ public sealed class SoundChainEngine : IDisposable
 
     private static string BuildProfileSummary(SoundChainProfile profile, PortAliases aliases)
     {
-        var lines = new List<string>(2);
+        var lines = new List<string>(3);
         if (!string.IsNullOrWhiteSpace(profile.PlaybackDeviceName))
             lines.Add($"재생: {profile.PlaybackDeviceName}");
+        var apo = profile.FormatApoSummary();
+        if (!string.IsNullOrWhiteSpace(apo))
+            lines.Add(apo);
         var sas = profile.FormatSasChainSummary(aliases);
         if (sas != "S.A.S 변경 안 함")
             lines.Add($"S.A.S: {sas}");

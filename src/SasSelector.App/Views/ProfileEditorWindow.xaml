@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Sound Chain Profile 편집"
         Icon="pack://application:,,,/Assets/app.ico"
-        Width="560"
+        Width="580"
         SizeToContent="Height"
         ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner"
@@ -85,6 +85,40 @@
                         <ComboBox x:Name="CommRecordingCombo" Style="{StaticResource DarkComboBoxStyle}" DisplayMemberPath="DisplayName" />
                         <Button Grid.Column="1" Style="{StaticResource HeaderButtonStyle}" Width="34" Margin="6,0,0,0"
                                 Click="ClearCommRecording_Click" ToolTip="변경 안 함으로 초기화">
+                            <TextBlock Text="⊘" Foreground="{DynamicResource DangerTextBrush}" />
+                        </Button>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Equalizer APO Include Integration -->
+            <Border Style="{StaticResource HiFiCardStyle}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="EQUALIZER APO (INCLUDE 방식)" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,4" />
+                    <TextBlock Text="프로필 전환 시 Equalizer APO config.txt에 선택한 프리셋(.txt)의 Include 지시어를 기록합니다."
+                               FontSize="11" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,8" TextWrapping="Wrap" />
+
+                    <ComboBox x:Name="ApoModeCombo"
+                              Style="{StaticResource DarkComboBoxStyle}"
+                              DisplayMemberPath="DisplayName"
+                              SelectionChanged="ApoModeCombo_SelectionChanged"
+                              Margin="0,0,0,8" />
+
+                    <Grid x:Name="ApoPathRow">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="ApoPathBox"
+                                 Style="{StaticResource DarkTextBoxStyle}"
+                                 ToolTip="예: C:\Program Files\EqualizerAPO\config\HD800S.txt" />
+                        <Button Grid.Column="1" Style="{StaticResource HeaderButtonStyle}" Padding="10,0" Margin="6,0,0,0"
+                                Click="BrowseApoFile_Click">
+                            <TextBlock Text="찾아보기..." FontSize="11.5" />
+                        </Button>
+                        <Button Grid.Column="2" Style="{StaticResource HeaderButtonStyle}" Width="34" Margin="6,0,0,0"
+                                Click="ClearApoFile_Click" ToolTip="경로 지우기">
                             <TextBlock Text="⊘" Foreground="{DynamicResource DangerTextBrush}" />
                         </Button>
                     </Grid>
