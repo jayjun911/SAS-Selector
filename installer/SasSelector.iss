@@ -1,7 +1,7 @@
 ; S.A.S Selector Windows Desktop Installer (Inno Setup 6)
 #define MyAppName "S.A.S Selector"
 #ifndef MyAppVersion
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.2"
 #endif
 #define MyAppPublisher "HiFiDigi Club"
 #define MyAppExeName "SAS-Selector.exe"

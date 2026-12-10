@@ -1,4 +1,4 @@
-# S.A.S Selector v1.0.1 (Windows · Android · iOS)
+# S.A.S Selector v1.0.2 (Windows · Android · iOS)
 
 **S.A.S Selector (by HiFiDigi Club)** 하드웨어를 **Windows PC**, **Android**, **iPhone (iOS)** 에서 제어할 수 있는 앱입니다.  
 Windows 데스크톱 앱은 하드웨어 제어 + Windows 오디오 장치 전환·전역 단축키·이벤트 자동화·WASAPI 자동 전원을 모두 통합했고, 모바일 앱(`.NET 10 MAUI`)은 핵심 리모콘 기능(**제어 · 포트 별칭 · IP 자동 추적 · 사운드 체인 프로파일**)에 집중해 가볍게 구성했습니다.
@@ -7,39 +7,34 @@ Windows 데스크톱 앱은 하드웨어 제어 + Windows 오디오 장치 전�
 
 ---
 
-## ✨ v1.0.1 변경 사항
+## ✨ v1.0.2 변경 사항
 
 ### 💻 Windows Desktop
-1. **Equalizer APO 연동 (프로필별 Include / Bypass)**
-   - 사운드 체인 프로파일에 `변경 안 함` / `APO 바이패스` / `설정 파일 Include(.txt)` 모드를 지정할 수 있습니다.
-   - 프로필 전환 시 Equalizer APO `config.txt`에 `Include: <preset>` 또는 바이패스 헤더를 기록하며, **최초 1회 원본을 `config.sas-backup.txt`로 자동 백업**합니다.
-   - `config.txt` 경로는 레지스트리(`HKLM\SOFTWARE\EqualizerAPO`) → `%ProgramFiles%\EqualizerAPO\config` 순으로 자동 감지하며, 설정 화면에서 직접 지정·원본 복원이 가능합니다.
-   - 프로필을 되돌리면 이전 APO 설정도 스냅샷으로 함께 복원됩니다.
-2. **자동 업데이트 (GitHub Releases)**
-   - 앱 시작 시(옵션) · 트레이 메뉴 · 설정 화면에서 새 버전을 확인합니다.
-   - 새 버전이 있으면 설치본을 내려받아 **무인 설치(`/SILENT`) 후 자동 재실행**합니다. 설치 파일 URL은 GitHub 도메인(HTTPS)만 허용합니다.
-3. **트레이 메뉴 개선**
-   - **`Windows Playback` 서브메뉴**: 트레이에서 곧바로 Windows 기본 재생 장치를 전환할 수 있습니다.
-   - **다크 테마 수정**: 서브메뉴 팝업이 흰 배경 + 흰 글씨로 보이던 문제를 수정하고, 기본 템플릿의 흰 아이콘 거터(gutter)를 제거했습니다. 7종 테마 모두에서 읽기 좋게 표시됩니다.
+1. **Subwoofer 모드에서도 AMP 3 계속 사용 가능**
+   - 하드웨어 Subwoofer 모드(`v333 && sw`)가 켜져도 **`SPK C (SUB)`만 잠기고 `AMP 3`은 정상적으로 선택·전환**됩니다. (기존 버전에서 `AMP 3`까지 함께 비활성화되던 문제를 수정했습니다.)
+   - 메인 컨트롤 덱 타일, 트레이 우클릭 메뉴(`Amp 전환`), 상태 알림, 트레이 툴팁에서 `AMP 3`의 `(SUB)` 잠금 표기를 제거하고 `Amp 3`을 일반 셀렉터 채널로 표시합니다.
+2. **단축키 · 사운드 체인 프로파일 · 이벤트 규칙**
+   - 전역 단축키 `다음 Amp 순환`이 Subwoofer ON 상태에서도 `AMP 1~3`을 모두 순환합니다.
+   - 단축키 대상 목록, 사운드 체인 프로파일 편집기, 이벤트 규칙 편집기에서 `Amp 3`이 다시 선택 가능하며 `Speaker C [SUB]`만 선택 대상에서 제외됩니다.
+   - 프로파일·이벤트 규칙 적용 시 Subwoofer ON 상태에서도 `Amp 3` 설정이 실제로 기기에 전송됩니다.
 
 ### 📱 Mobile (Android / iOS)
-- v1.0.0과 동일한 기능 구성으로 재빌드되었습니다(모바일 기능 변경 없음).
+- 모바일 컨트롤 덱에서도 `AMP 3` 버튼이 항상 활성화되며, `Subwoofer ON`은 `SPK C`만 잠급니다. 앱 내 안내 문구(`ON 시 Speaker C가 [SUB]로 잠깁니다. (Amp 3은 계속 사용 가능)`)도 함께 수정했습니다.
 
 ### 🔧 빌드 / 배포
-- **Windows 설치본 자동 빌드**: CI(`windows-latest`)가 Inno Setup으로 `SAS-Selector-Setup-1.0.1.exe`를 생성해 릴리즈에 자동 첨부합니다.
-- 설치 프로그램에 **단일 인스턴스 Mutex**(`AppMutex`), **`RestartApplications`**, 무인 설치 후 자동 실행 파라미터(`/AUTOLAUNCH=1`)를 추가했습니다.
+- Windows 설치본 · Android APK · iOS 사이드로드 IPA를 `v1.0.2`로 다시 빌드해 첨부했습니다.
 
 ---
 
 ## 주요 기능
 
-### 💻 Windows Desktop (`SAS-Selector-Setup-1.0.1.exe`)
+### 💻 Windows Desktop (`SAS-Selector-Setup-1.0.2.exe`)
 1. **최초 실행 설정 (`InitialSetupWindow`) & MAC 기반 IP 복구**
    - `.NET 10` 런타임이 내장된 Self-Contained 빌드로 별도 런타임 설치 없이 실행됩니다.
    - 첫 실행 시 기기 IP/호스트명 입력 또는 로컬 `/24` 서브넷 자동 스캔을 지원하며, `/api/state` 검증 시 ARP(`SendARP`)로 기기 MAC 주소를 저장해 DHCP로 IP가 바뀌어도 자동 재탐색합니다.
 2. **통합 컨트롤 덱 & 시스템 트레이**
    - 단일 화면에서 `Power`, `Mode`(`SELECT` / `COMPARE` / `TEST` / `BYPASS`), **Windows Playback Device** 빠른 전환, `Source`(`IN 1..3`), `Amp`(`AMP 1..3`), `Speaker`(`SPK A..C`), `DISPLAY / VU METER`(`FFT`, `VU 1..4`, `NONE`), `Subwoofer` 토글, `Sound Chain Profiles` 버튼을 제공합니다.
-   - 하드웨어 Subwoofer 모드가 켜지면(`v333 && sw`) `AMP 3`과 `Speaker C([SUB])`가 자동 잠금·제외됩니다.
+   - 하드웨어 Subwoofer 모드가 켜지면(`v333 && sw`) `Speaker C([SUB])`만 자동 잠금·제외되고 `AMP 3`은 계속 사용할 수 있습니다.
    - 트레이 좌클릭(프로파일 빠른 전환) 및 우클릭(하드웨어 제어 + Windows 사운드 바로가기)을 지원합니다.
 3. **사운드 체인 프로파일 · 전역 단축키 · 7종 테마 · 포트 별칭**
    - Windows 기본 재생·녹음·통신 장치와 S.A.S 하드웨어 라우팅(`Source · Amp · Speaker · Subwoofer`)을 하나의 프리셋으로 묶어 원클릭/단축키로 전환합니다.
@@ -61,7 +56,7 @@ Windows 데스크톱 앱은 하드웨어 제어 + Windows 오디오 장치 전�
 
 | 플랫폼 | 배포 파일 | 비고 |
 | --- | --- | --- |
-| **Windows 10 / 11 (x64)** | **`SAS-Selector-Setup-1.0.1.exe`** | Inno Setup 6 설치 프로그램 (`.NET 10` 런타임 내장, 바탕 화면 바로가기·시작 시 자동 실행 옵션) |
+| **Windows 10 / 11 (x64)** | **`SAS-Selector-Setup-1.0.2.exe`** | Inno Setup 6 설치 프로그램 (`.NET 10` 런타임 내장, 바탕 화면 바로가기·시작 시 자동 실행 옵션) |
 | **Android (`arm64-v8a`)** | **`SAS-Selector-Android.apk`** | 64비트 ARM 안드로이드 기기용 APK 직접 설치 |
 | **iPhone / iPad (`arm64`)** | **`SAS-Selector-iOS-sideload.ipa`** | 미서명 사이드로딩 패키지 (**Sideloadly / AltStore / SideStore** 등으로 본인 Apple ID 서명 후 설치) |
 
