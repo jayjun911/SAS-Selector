@@ -60,7 +60,8 @@ public static class PortAliasHelper
         return kind switch
         {
             PortKind.Source => $"IN {index + 1}",
-            PortKind.Amp => index == 2 && isSubwooferLocked ? "AMP 3 (SUB)" : $"AMP {index + 1}",
+            // Subwoofer mode only locks SPK C; AMP 3 remains a normal selectable channel.
+            PortKind.Amp => $"AMP {index + 1}",
             PortKind.Speaker => index switch
             {
                 0 => "SPK A",
@@ -108,7 +109,7 @@ public static class PortAliasHelper
         if (alias is null)
             return GetSlotCode(kind, index, isSubwooferLocked);
 
-        return (kind == PortKind.Speaker || kind == PortKind.Amp) && isSubwooferLocked
+        return kind == PortKind.Speaker && isSubwooferLocked
             ? $"{alias} (SUB)"
             : alias;
     }
@@ -122,7 +123,7 @@ public static class PortAliasHelper
         var role = GetRoleName(kind, index);
         var alias = GetAlias(aliases, kind, index);
         var baseText = alias is null ? role : $"{role} ({alias})";
-        return (kind == PortKind.Speaker || kind == PortKind.Amp) && isSubwooferLocked ? $"{baseText} [SUB]" : baseText;
+        return kind == PortKind.Speaker && isSubwooferLocked ? $"{baseText} [SUB]" : baseText;
     }
 
     /// <summary>
@@ -133,6 +134,6 @@ public static class PortAliasHelper
         var role = GetRoleName(kind, index);
         var alias = GetAlias(aliases, kind, index);
         var baseText = alias is null ? role : $"{role} · {alias}";
-        return (kind == PortKind.Speaker || kind == PortKind.Amp) && isSubwooferLocked ? $"{baseText} [SUB]" : baseText;
+        return kind == PortKind.Speaker && isSubwooferLocked ? $"{baseText} [SUB]" : baseText;
     }
 }

@@ -965,13 +965,12 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             new(ShortcutAction.Source3, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Source, 2)),
             new(ShortcutAction.SourceNext, null, "다음 Source 순환"),
             new(ShortcutAction.Amp1, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, 0)),
-            new(ShortcutAction.Amp2, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, 1))
+            new(ShortcutAction.Amp2, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, 1)),
+            new(ShortcutAction.Amp3, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, 2)),
+            new(ShortcutAction.AmpNext, null, "다음 Amp 순환"),
+            new(ShortcutAction.SpeakerA, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, 0)),
+            new(ShortcutAction.SpeakerB, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, 1))
         };
-        if (!subLocked)
-            desiredTargets.Add(new(ShortcutAction.Amp3, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, 2)));
-        desiredTargets.Add(new(ShortcutAction.AmpNext, null, "다음 Amp 순환"));
-        desiredTargets.Add(new(ShortcutAction.SpeakerA, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, 0)));
-        desiredTargets.Add(new(ShortcutAction.SpeakerB, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, 1)));
         if (!subLocked)
             desiredTargets.Add(new(ShortcutAction.SpeakerC, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, 2)));
         desiredTargets.Add(new(ShortcutAction.SpeakerNext, null, "다음 Speaker 순환"));

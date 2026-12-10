@@ -122,11 +122,7 @@ public sealed class NotificationService : INotificationService, IDisposable
 
         if (opts.ShowAmpInStatus)
         {
-            rows.Add(new("AMP", PortAliasHelper.FormatDisplay(
-                aliases,
-                PortKind.Amp,
-                state.AmpIndex,
-                state.IsV333 && state.IsSubwooferOn && state.AmpIndex > 1)));
+            rows.Add(new("AMP", PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, state.AmpIndex)));
         }
 
         if (opts.ShowSpeakerInStatus)
@@ -140,7 +136,7 @@ public sealed class NotificationService : INotificationService, IDisposable
 
         if (opts.ShowSubwooferInStatus && state.IsV333)
         {
-            rows.Add(new("SUBWOOFER", state.IsSubwooferOn ? "ON (Amp 3 · Spk C [SUB])" : "OFF"));
+            rows.Add(new("SUBWOOFER", state.IsSubwooferOn ? "ON (Spk C [SUB])" : "OFF"));
         }
 
         if (opts.ShowDisplayInStatus)

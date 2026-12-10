@@ -38,7 +38,8 @@ public sealed class MobileChainService
             await apiClient.SetSourceAsync(src, ct).ConfigureAwait(false);
         }
 
-        if (profile.SasAmpIndex is int amp && !(isSubLocked && amp > 1))
+        // Subwoofer mode locks SPK C only, so AMP 3 is still applied.
+        if (profile.SasAmpIndex is int amp)
         {
             await apiClient.SetAmpAsync(amp, ct).ConfigureAwait(false);
         }

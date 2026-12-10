@@ -223,7 +223,7 @@
                     <VerticalStackLayout Spacing="2" VerticalOptions="Center">
                         <Label Text="Subwoofer 상시 출력" FontSize="14" FontAttributes="Bold"
                                TextColor="{StaticResource TextPrimary}" />
-                        <Label Text="ON 시 Amp 3 · Speaker C가 [SUB]로 잠깁니다." FontSize="11"
+                        <Label Text="ON 시 Speaker C가 [SUB]로 잠깁니다. (Amp 3은 계속 사용 가능)" FontSize="11"
                                TextColor="{StaticResource TextMuted}" />
                     </VerticalStackLayout>
                     <Button Grid.Column="1"

@@ -231,7 +231,8 @@ public sealed class SoundChainEngine : IDisposable
         bool? targetSub,
         CancellationToken ct)
     {
-        // Order matters: both AMP 3 and SPK C (index > 1) are permanently dedicated to SUB while Subwoofer is ON on V333!
+        // Order matters: while Subwoofer is ON on V333 only SPK C (index 2) is dedicated to SUB.
+        // AMP 3 stays a normal selectable channel and must still be applied.
         if (targetSub == false && state.IsV333 && state.IsSubwooferOn)
         {
             await _syncService.SetSubwooferOnAsync(false, ct).ConfigureAwait(false);
@@ -242,7 +243,7 @@ public sealed class SoundChainEngine : IDisposable
 
         if (targetAmp is int amp && amp >= 0 && amp < state.ChannelCount)
         {
-            if (!(state.IsV333 && effectiveSub && amp > 1) && state.AmpIndex != amp)
+            if (state.AmpIndex != amp)
             {
                 await _syncService.SetAmpAsync(amp, ct).ConfigureAwait(false);
             }

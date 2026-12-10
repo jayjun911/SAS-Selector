@@ -140,8 +140,11 @@ public sealed record DeviceState
     public bool IsSourceDisabled => !AreControlsEnabled || IsBypassMode;
     public bool IsAttenuationDisabled => !AreControlsEnabled || IsAutoTuning;
 
-    public bool IsAmpSlotDisabled(int ampIndex) =>
-        !AreControlsEnabled || (IsV333 && IsSubwooferOn && ampIndex > 1);
+    /// <summary>
+    /// Amp slots are only limited by power / on-device menu state.
+    /// On V333 hardware, Subwoofer mode permanently locks SPK C only, so AMP 3 stays selectable.
+    /// </summary>
+    public bool IsAmpSlotDisabled(int ampIndex) => !AreControlsEnabled;
 
     public bool IsSpeakerSlotDisabled(int speakerIndex) =>
         !AreControlsEnabled || (IsV333 && IsSubwooferOn && speakerIndex > 1);

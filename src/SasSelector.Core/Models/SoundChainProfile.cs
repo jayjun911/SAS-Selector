@@ -74,11 +74,7 @@ public sealed class SoundChainProfile
         var parts = new List<string>(4);
 
         if (SasSourceIndex is int s) parts.Add(PortAliasHelper.FormatDisplay(aliases, PortKind.Source, s));
-        if (SasAmpIndex is int a)
-        {
-            bool ampSubLock = SasSubwoofer == true && a > 1;
-            parts.Add(PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, a, ampSubLock));
-        }
+        if (SasAmpIndex is int a) parts.Add(PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, a));
         if (SasSpeakerIndex is int spk)
         {
             bool spkSubLock = SasSubwoofer == true && spk > 1;

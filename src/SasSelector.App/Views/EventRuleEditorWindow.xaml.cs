@@ -151,7 +151,7 @@ public partial class EventRuleEditorWindow : Window
         if (CondSasPortKindCombo.SelectedItem is not PortKindChoice kindChoice)
             return;
 
-        bool excludeChannel3 = _isDeviceSubwooferOn && kindChoice.Kind is PortKind.Amp or PortKind.Speaker;
+        bool excludeChannel3 = _isDeviceSubwooferOn && kindChoice.Kind is PortKind.Speaker;
         int count = excludeChannel3 ? 2 : PortAliases.SlotCount;
         var slots = new List<IntChoice>();
         for (int i = 0; i < count; i++)
@@ -169,7 +169,9 @@ public partial class EventRuleEditorWindow : Window
         if (ActionKindCombo.SelectedItem is not ActionKindChoice kindChoice)
             return;
 
-        int maxSelectableSlots = _isDeviceSubwooferOn ? 2 : PortAliases.SlotCount;
+        // Subwoofer mode locks SPK C only: Amp keeps all channels, Speaker skips channel 3.
+        int maxAmpSlots = PortAliases.SlotCount;
+        int maxSpeakerSlots = _isDeviceSubwooferOn ? 2 : PortAliases.SlotCount;
         var items = new List<ActionTargetChoice>();
         switch (kindChoice.Kind)
         {
@@ -190,12 +192,12 @@ public partial class EventRuleEditorWindow : Window
                 break;
 
             case EventActionKind.SasAmp:
-                for (int i = 0; i < maxSelectableSlots; i++)
+                for (int i = 0; i < maxAmpSlots; i++)
                     items.Add(new ActionTargetChoice(i, PortAliasHelper.FormatDisplay(_aliases, PortKind.Amp, i)));
                 break;
 
             case EventActionKind.SasSpeaker:
-                for (int i = 0; i < maxSelectableSlots; i++)
+                for (int i = 0; i < maxSpeakerSlots; i++)
                     items.Add(new ActionTargetChoice(i, PortAliasHelper.FormatDisplay(_aliases, PortKind.Speaker, i)));
                 break;
 

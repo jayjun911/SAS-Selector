@@ -119,9 +119,7 @@ public sealed class TrayIconService : IDisposable
             return "S.A.S Selector — POWER OFF";
 
         var src = PortAliasHelper.FormatDisplay(aliases, PortKind.Source, state.SourceIndex);
-        var amp = PortAliasHelper.FormatDisplay(
-            aliases, PortKind.Amp, state.AmpIndex,
-            state.IsV333 && state.IsSubwooferOn && state.AmpIndex > 1);
+        var amp = PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, state.AmpIndex);
         var spk = PortAliasHelper.FormatDisplay(
             aliases, PortKind.Speaker, state.SpeakerIndex,
             state.IsV333 && state.IsSubwooferOn && state.SpeakerIndex > 1);
@@ -255,18 +253,17 @@ public sealed class TrayIconService : IDisposable
         }
         menu.Items.Add(srcMenu);
 
-        // Amp Submenu
+        // Amp Submenu (Subwoofer mode locks SPK C only, so AMP 3 stays selectable)
         var ampMenu = CreateParentItem("Amp 전환", palette, isEnabled: unlocked);
         for (int i = 0; i < (state?.ChannelCount ?? 3); i++)
         {
             int idx = i;
-            bool subLocked = state is not null && state.IsV333 && state.IsSubwooferOn && idx > 1;
             bool isSelected = state is not null && state.AmpIndex == idx;
             ampMenu.Items.Add(CreateItem(
-                PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, idx, subLocked),
+                PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, idx),
                 palette,
                 isChecked: isSelected,
-                isEnabled: unlocked && !subLocked,
+                isEnabled: unlocked,
                 onClick: () => _ = _syncService.SetAmpAsync(idx)));
         }
         menu.Items.Add(ampMenu);

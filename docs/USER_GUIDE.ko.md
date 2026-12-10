@@ -53,7 +53,7 @@
 - **WINDOWS PLAYBACK DEVICE**: `MODE`와 `SOURCE` 사이에서 **Windows 기본 재생 장치**를 드롭다운으로 즉시 바꿀 수 있습니다. USB DAC 연결/해제 및 Windows 설정 변경도 실시간으로 동기화됩니다.
 - **SOURCE (`IN 1~3`)**: 입력 소스를 전환합니다.
 - **AMP (`AMP 1~3`) · SPEAKER (`SPK A~C`)**: 출력 앰프와 스피커를 전환합니다.
-  - **Subwoofer 모드 ON 동작**: S.A.S V333에서 `Subwoofer`를 켜면 `SPK C` 단자(및 이를 상시 구동하는 `AMP 3` 채널)가 서브우퍼 하이레벨 상시 출력으로 고정되므로 **`AMP 3 (SUB)`과 `SPK C (SUB)` 버튼은 자동 비활성화**됩니다. (`Source 1~3`은 영향을 받지 않고 모두 선택할 수 있습니다.)
+  - **Subwoofer 모드 ON 동작**: S.A.S V333에서 `Subwoofer`를 켜면 `SPK C` 단자가 서브우퍼 하이레벨 상시 출력으로 고정되므로 **`SPK C (SUB)` 버튼만 자동 비활성화**됩니다. `AMP 3`은 일반 셀렉터 채널로 계속 사용할 수 있고, `Source 1~3`도 모두 선택할 수 있습니다.
 - **DISPLAY / VU METER**: 본체 화면 표시를 `FFT`, `VU 1`, `VU 2`, `VU 3`, `VU 4`, `NONE` 중 선택합니다.
 - **Subwoofer 토글**: 서브우퍼 하이레벨 상시 출력 모드를 켜거나 끕니다.
 - **SOUND CHAIN PROFILES**: 등록해 둔 사운드 체인 프로파일 버튼이 하단에 표시되어 원클릭으로 Windows 오디오 + S.A.S 체인을 한 번에 바꿉니다.
@@ -119,7 +119,7 @@ Windows 오디오 장치와 S.A.S 하드웨어 체인을 하나의 프리셋(Sou
 
 - **WINDOWS AUDIO DEVICES**: 기본 `Playback` / `Recording` 및 통신용 `Communication Playback` / `Communication Recording` 장치를 각각 고르거나 `⊘` 버튼으로 `변경 안 함`으로 비울 수 있습니다.
 - **S.A.S SELECTOR SOUND CHAIN**: 프로파일은 전원을 건드리지 않고 **`Source` · `Amp` · `Speaker` · `Subwoofer`** 조합만 제어합니다.
-  - **Subwoofer 연동 규칙**: 기기의 Subwoofer 모드가 **ON**이면 상시 출력으로 고정된 `Amp 3`과 `Speaker C [SUB]`는 선택 옵션에서 자동으로 제외됩니다. 반대로 Subwoofer 모드가 **OFF**이면 `Amp 3`과 `Speaker C`가 일반 채널로 활성화되며 체인 편집기의 `Subwoofer` 드롭다운이 그레이 아웃(비활성) 처리됩니다. *(이미 저장된 프로파일을 기기 Subwoofer 변경 후에 그대로 두어도 강제로 삭제되지 않습니다.)*
+  - **Subwoofer 연동 규칙**: 기기의 Subwoofer 모드가 **ON**이면 상시 출력으로 고정된 `Speaker C [SUB]`만 선택 옵션에서 자동으로 제외됩니다. (`Amp 3`은 계속 선택 가능) 반대로 Subwoofer 모드가 **OFF**이면 `Speaker C`가 일반 채널로 활성화되며 체인 편집기의 `Subwoofer` 드롭다운이 그레이 아웃(비활성) 처리됩니다. *(이미 저장된 프로파일을 기기 Subwoofer 변경 후에 그대로 두어도 강제로 삭제되지 않습니다.)*
 
 ---
 

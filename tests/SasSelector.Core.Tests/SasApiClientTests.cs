@@ -61,6 +61,7 @@ public sealed class SasApiClientTests
         Assert.Equal(1, s.SpeakerIndex);
         Assert.True(s.IsSubwooferOn);
         Assert.True(s.IsSpeakerSlotDisabled(2));
+        Assert.False(s.IsAmpSlotDisabled(2));
         Assert.Equal(40, s.Att2Raw);
         Assert.Contains(("disp", 2, 0, 0), server.RecordedCommands);
         Assert.Contains(("att", 2, 40, 1), server.RecordedCommands);

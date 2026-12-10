@@ -18,8 +18,9 @@ public sealed class PortAliasTests
         Assert.Equal("Source 1 (LAiV DAC)", PortAliasHelper.FormatDisplay(aliases, PortKind.Source, 0));
         Assert.Equal("Source 2", PortAliasHelper.FormatDisplay(aliases, PortKind.Source, 1));
         Assert.Equal("Amp 2 (HA 300 MK3)", PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, 1));
-        Assert.Equal("Amp 3 [SUB]", PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, 2, isSubwooferLocked: true));
-        Assert.Equal("AMP 3 (SUB)", PortAliasHelper.GetSlotCode(PortKind.Amp, 2, isSubwooferLocked: true));
+        // Subwoofer mode locks SPK C only; AMP 3 keeps its normal label and stays selectable.
+        Assert.Equal("Amp 3", PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, 2, isSubwooferLocked: true));
+        Assert.Equal("AMP 3", PortAliasHelper.GetSlotCode(PortKind.Amp, 2, isSubwooferLocked: true));
         Assert.Equal("Speaker A (B&W 805 D4)", PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, 0));
         Assert.Equal("Speaker C (Sub Ready) [SUB]", PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, 2, isSubwooferLocked: true));
         Assert.Equal("Speaker C [SUB]", PortAliasHelper.FormatDisplay(new PortAliases(), PortKind.Speaker, 2, isSubwooferLocked: true));
@@ -28,7 +29,7 @@ public sealed class PortAliasTests
         var subOnState = new DeviceState { IsPoweredOn = true, IsV333 = true, IsSubwooferOn = true };
         Assert.False(subOnState.IsAmpSlotDisabled(0));
         Assert.False(subOnState.IsAmpSlotDisabled(1));
-        Assert.True(subOnState.IsAmpSlotDisabled(2));
+        Assert.False(subOnState.IsAmpSlotDisabled(2));
         Assert.True(subOnState.IsSpeakerSlotDisabled(2));
         Assert.False(subOnState.IsSourceDisabled);
 

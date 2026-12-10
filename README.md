@@ -10,7 +10,7 @@
 - **최초 실행 설정 & 하드코딩 없는 연결**: 첫 실행 시 `InitialSetupWindow`에서 기기 IP/호스트명을 입력하거나 로컬 `/24` 서브넷을 자동 스캔하며, `/api/state` 응답을 검증한 뒤 ARP(`SendARP`)로 하드웨어 MAC 주소를 캡처해 저장합니다.
 - **통합 컨트롤 덱 (Unified Control Deck)**:
   - 단일 화면에서 `Power`, `Mode`(`SELECT` / `COMPARE` / `TEST` / `BYPASS`), **Windows Playback Device** 빠른 전환, `Source`(`IN 1..3`), `Amp`(`AMP 1..3`), `Speaker`(`SPK A..C`), `DISPLAY / VU METER`(`FFT`, `VU 1..4`, `NONE`), `Subwoofer` 토글, `Sound Chain Profiles` 버튼을 바로 조작할 수 있습니다.
-  - 하드웨어 **서브우퍼 모드(Subwoofer Mode)**가 켜지면(`v333 && sw`) **`AMP 3`과 `Speaker C`(`[SUB]`)가 모두 잠겨** 선택·단축키·프로파일 대상에서 제외되며 `Source 1..3`은 자유롭게 선택할 수 있습니다. 서브우퍼 모드가 꺼져 있으면 `Amp 3`·`Speaker C`가 활성화되고 프로파일 체인 설정의 `Subwoofer` 옵션은 비활성화됩니다.
+  - 하드웨어 **서브우퍼 모드(Subwoofer Mode)**가 켜지면(`v333 && sw`) **`Speaker C`(`[SUB]`)만 잠겨** 스피커·단축키·프로파일 대상에서 제외되며, `Amp 3`과 `Source 1..3`은 계속 사용할 수 있습니다. 서브우퍼 모드가 꺼져 있으면 `Speaker C`가 활성화되고 프로파일 체인 설정의 `Subwoofer` 옵션은 비활성화됩니다.
 - **실시간 테마 전환 (7종 프리셋)**: `HiFi Midnight`, `Windows Dark`, `Windows Light`, `McIntosh Blue`, `Tube Amber`, `Emerald Studio`, `Crimson HiFi` 테마를 DWM 다크/라이트 창 제목 표시줄 및 트레이 메뉴 스타일과 함께 즉시 반영합니다.
 - **포트 별칭 (Custom Port Aliases)**: `Source 1..3`, `Amp 1..3`, `Speaker A..C`에 기기·앰프·스피커 이름을 지정해 `Source 1 (별칭)`, `Amp 2 (별칭)`, `Speaker A (별칭)` 형태로 표시할 수 있습니다.
 - **시스템 트레이 통합**:

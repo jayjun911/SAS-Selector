@@ -439,7 +439,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IsSubwooferVisible = state.IsV333;
         IsSubwooferOn = state.IsSubwooferOn;
         SubwooferHint = state.IsSubwooferOn
-            ? "ON · Amp 3 · Speaker C가 서브우퍼 상시 출력 [SUB]으로 잠금"
+            ? "ON · Speaker C가 서브우퍼 상시 출력 [SUB]으로 잠금 (Amp 3은 계속 사용 가능)"
             : "OFF · Amp 3 · Speaker C 일반 셀렉터 채널로 사용 가능";
 
         ShowSummaryChips = state.IsPoweredOn;
@@ -457,9 +457,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             {
                 ShowSummaryModeChip = false;
                 SummarySourceChip = PortAliasHelper.FormatChip(aliases, PortKind.Source, state.SourceIndex);
-                SummaryAmpChip = PortAliasHelper.FormatChip(
-                    aliases, PortKind.Amp, state.AmpIndex,
-                    isSubwooferLocked: state.IsV333 && state.IsSubwooferOn && state.AmpIndex > 1);
+                SummaryAmpChip = PortAliasHelper.FormatChip(aliases, PortKind.Amp, state.AmpIndex);
                 SummarySpeakerChip = PortAliasHelper.FormatChip(
                     aliases, PortKind.Speaker, state.SpeakerIndex,
                     isSubwooferLocked: state.IsV333 && state.IsSubwooferOn && state.SpeakerIndex > 1);
@@ -525,16 +523,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             srcSlot.IsSelected = state is not null && inRange && state.SourceIndex == i && !state.IsBypassMode;
             srcSlot.IsEnabled = onlineAndUnlocked && inRange && !(state?.IsSourceDisabled ?? true);
 
-            // Amps
-            bool ampSubLocked = state is not null && state.IsV333 && state.IsSubwooferOn && i > 1;
+            // Amps (Subwoofer mode locks SPK C only, so AMP 3 stays fully selectable)
             var ampSlot = Amps[i];
-            ampSlot.SlotCode = PortAliasHelper.GetSlotCode(PortKind.Amp, i, ampSubLocked);
+            ampSlot.SlotCode = PortAliasHelper.GetSlotCode(PortKind.Amp, i);
             ampSlot.Alias = PortAliasHelper.GetAlias(aliases, PortKind.Amp, i);
-            ampSlot.PrimaryLabel = PortAliasHelper.GetPrimaryLabel(aliases, PortKind.Amp, i, ampSubLocked);
-            ampSlot.TooltipText = ampSubLocked
-                ? $"{PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, i, true)} — Subwoofer ON 상태로 상시 출력 중"
-                : PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, i);
-            ampSlot.IsSubwooferLocked = ampSubLocked;
+            ampSlot.PrimaryLabel = PortAliasHelper.GetPrimaryLabel(aliases, PortKind.Amp, i);
+            ampSlot.TooltipText = PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, i);
+            ampSlot.IsSubwooferLocked = false;
             ampSlot.IsSelected = state is not null && inRange && state.AmpIndex == i;
             ampSlot.IsEnabled = onlineAndUnlocked && inRange && !(state?.IsAmpSlotDisabled(i) ?? true);
 

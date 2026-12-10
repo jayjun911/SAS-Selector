@@ -184,7 +184,7 @@ public sealed class SoundChainEngineTests
     }
 
     [Fact]
-    public async Task ApplyProfileAsync_WhenSubwooferOn_SkipsAmp3AndSpeakerCWhileAllowingSource3AndLeavingPowerUntouched()
+    public async Task ApplyProfileAsync_WhenSubwooferOn_AppliesAmp3WhileSkippingSpeakerC()
     {
         await using var server = new MockSasServer();
         server.SetState(s => s with { P = 1, Src = 0, Amp = 0, Spk = 0, Sw = 1 });
@@ -205,7 +205,7 @@ public sealed class SoundChainEngineTests
             {
                 Name = "LegacyEdge",
                 SasSourceIndex = 2,  // Source 3 stays allowed
-                SasAmpIndex = 2,     // AMP 3 must be skipped when Sub ON
+                SasAmpIndex = 2,     // AMP 3 must still be applied when Sub ON
                 SasSpeakerIndex = 2, // SPK C must be skipped when Sub ON
                 SasSubwoofer = null
             };
@@ -214,7 +214,7 @@ public sealed class SoundChainEngineTests
 
             Assert.Contains(("src", 2, 0, 0), server.RecordedCommands);
             Assert.DoesNotContain(server.RecordedCommands, c => c.Command == "power");
-            Assert.DoesNotContain(server.RecordedCommands, c => c.Command == "amp" && c.A == 2);
+            Assert.Contains(("amp", 2, 0, 0), server.RecordedCommands);
             Assert.DoesNotContain(server.RecordedCommands, c => c.Command == "spk" && c.A == 2);
             Assert.True(SoundChainEngine.MatchesExecutable("\"C:\\Games\\Xbox\\Call of Duty\\cod.exe\"", "cod.exe"));
         }

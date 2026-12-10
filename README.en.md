@@ -9,7 +9,7 @@ Native **.NET 10 WPF** desktop companion, Sound Chain manager, and Windows Setup
 - **First-Run Setup & Zero Hardcoded Host**: Prompts on initial launch (`InitialSetupWindow`) for device IP/hostname (or scans local `/24` subnets automatically), verifies `/api/state`, and captures the hardware MAC address via ARP (`SendARP`) for DHCP recovery.
 - **Unified Control Deck**:
   - Single-screen deck with `Power`, `Mode` (`SELECT` / `COMPARE` / `TEST` / `BYPASS`), **Windows Playback Device** quick switcher, `Source` (`IN 1..3`), `Amp` (`AMP 1..3`), `Speaker` (`SPK A..C`), `DISPLAY / VU METER` (`FFT`, `VU 1..4`, `NONE`), `Subwoofer` toggle, and quick `Sound Chain Profiles`.
-  - When hardware **Subwoofer Mode** is ON (`v333 && sw`), **both `AMP 3` and `Speaker C` (`[SUB]`)** are locked and excluded from selectable Amp/Speaker/Shortcut/Profile options, while `Source 1..3` remain selectable. When Subwoofer Mode is OFF, `Amp 3` and `Speaker C` are active and `Subwoofer` is greyed out in Profile Chain Setup.
+  - When hardware **Subwoofer Mode** is ON (`v333 && sw`), only **`Speaker C` (`[SUB]`)** is locked and excluded from selectable Speaker/Shortcut/Profile options, while `Amp 3` and `Source 1..3` remain selectable. When Subwoofer Mode is OFF, `Speaker C` is active and `Subwoofer` is greyed out in Profile Chain Setup.
 - **Live Themes (7 Presets)**: Switch live with DWM Dark/Light window titlebars and tray menu styling across `HiFi Midnight`, `Windows Dark`, `Windows Light`, `McIntosh Blue`, `Tube Amber`, `Emerald Studio`, and `Crimson HiFi`.
 - **Custom Port Aliases**: Name `Source 1..3`, `Amp 1..3`, and `Speaker A..C` cleanly (`Source 1 (Alias)`, `Amp 2 (Alias)`, `Speaker A (Alias)`).
 - **System Tray Integration**:

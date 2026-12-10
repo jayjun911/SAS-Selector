@@ -76,7 +76,7 @@ public partial class ProfileEditorWindow : Window
 
         if (_isDeviceSubwooferOn)
         {
-            ChainSubHint.Text = "기기 Subwoofer ON · Amp 3 · Speaker C [SUB]는 상시 서브우퍼 출력으로 고정되어 선택 옵션에서 제외됩니다.";
+            ChainSubHint.Text = "기기 Subwoofer ON · Speaker C [SUB]만 상시 서브우퍼 출력으로 고정되어 선택 옵션에서 제외됩니다. (Amp 3은 계속 사용 가능)";
             var subItems = new List<BoolChoice>
             {
                 new(null, "변경 안 함"),
@@ -101,7 +101,8 @@ public partial class ProfileEditorWindow : Window
 
         // Source 1..3 are ALWAYS available regardless of Subwoofer mode
         var srcItems = BuildPortChoices(PortKind.Source, aliases, excludeSubChannel3: false);
-        var ampItems = BuildPortChoices(PortKind.Amp, aliases, excludeSubChannel3: _isDeviceSubwooferOn);
+        // AMP 3 stays selectable while Subwoofer is ON; only SPK C is dedicated to SUB.
+        var ampItems = BuildPortChoices(PortKind.Amp, aliases, excludeSubChannel3: false);
         var spkItems = BuildPortChoices(PortKind.Speaker, aliases, excludeSubChannel3: _isDeviceSubwooferOn);
 
         SourceCombo.ItemsSource = srcItems;

@@ -83,7 +83,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
     // Derived UI helpers
     public bool CanTogglePower => IsConnected && !IsMenuLocked;
     public bool CanControlMatrix => IsConnected && PowerOn && !IsMenuLocked;
-    public bool CanSelectAmp3 => CanControlMatrix && !IsSubwooferLocked;
+    public bool CanSelectAmp3 => CanControlMatrix;
     public bool CanSelectSpeakerC => CanControlMatrix && !IsSubwooferLocked;
     public bool IsBypassVisible => !IsV333;
 
@@ -97,7 +97,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
     public string Source3Display => GetTileTitle(PortKind.Source, 2);
     public string Amp1Display => GetTileTitle(PortKind.Amp, 0);
     public string Amp2Display => GetTileTitle(PortKind.Amp, 1);
-    public string Amp3Display => GetTileTitle(PortKind.Amp, 2, IsSubwooferLocked);
+    public string Amp3Display => GetTileTitle(PortKind.Amp, 2);
     public string SpeakerADisplay => GetTileTitle(PortKind.Speaker, 0);
     public string SpeakerBDisplay => GetTileTitle(PortKind.Speaker, 1);
     public string SpeakerCDisplay => GetTileTitle(PortKind.Speaker, 2, IsSubwooferLocked);
@@ -289,9 +289,8 @@ public sealed partial class MobileAppViewModel : ObservableObject
     {
         if (!CanControlMatrix || !int.TryParse(indexText, out int idx))
             return;
-        if (idx > 1 && IsSubwooferLocked)
-            return;
 
+        // Subwoofer mode locks SPK C only, so AMP 3 remains selectable.
         await ExecuteCommandAsync(() => _apiClient.SetAmpAsync(idx));
     }
 
@@ -505,7 +504,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
     {
         bool subLocked = state.IsV333 && state.IsSubwooferOn;
         var s = PortAliasHelper.FormatDisplay(_config.Aliases, PortKind.Source, state.SourceIndex);
-        var a = PortAliasHelper.FormatDisplay(_config.Aliases, PortKind.Amp, state.AmpIndex, subLocked && state.AmpIndex > 1);
+        var a = PortAliasHelper.FormatDisplay(_config.Aliases, PortKind.Amp, state.AmpIndex);
         var spk = PortAliasHelper.FormatDisplay(_config.Aliases, PortKind.Speaker, state.SpeakerIndex, subLocked && state.SpeakerIndex > 1);
         ActiveChainSummary = $"{s}  ·  {a}  ·  {spk}";
     }

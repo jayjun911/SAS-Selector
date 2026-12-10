@@ -222,7 +222,7 @@ public sealed class HotKeyManager : IHotKeyManager, IDisposable
                 break;
 
             case ShortcutAction.AmpNext:
-                int usableAmps = (state.IsV333 && state.IsSubwooferOn) ? Math.Min(2, ch) : ch;
+                int usableAmps = ch;
                 int nextAmp = (state.AmpIndex + 1) % Math.Max(1, usableAmps);
                 await SwitchAmpAsync(nextAmp, state, aliases).ConfigureAwait(false);
                 break;
@@ -274,7 +274,7 @@ public sealed class HotKeyManager : IHotKeyManager, IDisposable
             _notifications.Show(
                 NotificationCategory.Shortcut,
                 "앰프 선택 불가",
-                "서브우퍼가 켜져 있어 Amp 3 [SUB]을 선택할 수 없습니다.",
+                "전원이 꺼져 있거나 본체 메뉴 사용 중에는 Amp를 선택할 수 없습니다.",
                 isError: true);
             return;
         }
