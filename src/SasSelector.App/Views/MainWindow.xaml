@@ -346,7 +346,7 @@
                                                        FontWeight="SemiBold"
                                                        Opacity="0.72"
                                                        HorizontalAlignment="Center"
-                                                       Visibility="{Binding HasAlias, Converter={StaticResource BoolToVis}}" />
+                                                       Visibility="{Binding ShowSlotCode, Converter={StaticResource BoolToVis}}" />
                                             <TextBlock Text="{Binding PrimaryLabel}"
                                                        FontSize="14"
                                                        FontWeight="Bold"
@@ -390,7 +390,7 @@
                                                        FontWeight="SemiBold"
                                                        Opacity="0.72"
                                                        HorizontalAlignment="Center"
-                                                       Visibility="{Binding HasAlias, Converter={StaticResource BoolToVis}}" />
+                                                       Visibility="{Binding ShowSlotCode, Converter={StaticResource BoolToVis}}" />
                                             <TextBlock Text="{Binding PrimaryLabel}"
                                                        FontSize="14"
                                                        FontWeight="Bold"
@@ -434,7 +434,7 @@
                                                        FontWeight="SemiBold"
                                                        Opacity="0.72"
                                                        HorizontalAlignment="Center"
-                                                       Visibility="{Binding HasAlias, Converter={StaticResource BoolToVis}}" />
+                                                       Visibility="{Binding ShowSlotCode, Converter={StaticResource BoolToVis}}" />
                                             <TextBlock Text="{Binding PrimaryLabel}"
                                                        FontSize="14"
                                                        FontWeight="Bold"

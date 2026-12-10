@@ -130,6 +130,15 @@ public sealed class AppConfig
         PortAliases.Normalize();
 
         Profiles ??= [];
+        foreach (var profile in Profiles)
+        {
+            // Heal names polluted by older builds that saved the "(연결 안 됨)" UI marker.
+            profile.PlaybackDeviceName = AudioDeviceNameHelper.StripMissingSuffix(profile.PlaybackDeviceName);
+            profile.RecordingDeviceName = AudioDeviceNameHelper.StripMissingSuffix(profile.RecordingDeviceName);
+            profile.CommunicationPlaybackDeviceName = AudioDeviceNameHelper.StripMissingSuffix(profile.CommunicationPlaybackDeviceName);
+            profile.CommunicationRecordingDeviceName = AudioDeviceNameHelper.StripMissingSuffix(profile.CommunicationRecordingDeviceName);
+        }
+
         var validProfileIds = Profiles.Select(p => p.Id).ToHashSet();
 
         Shortcuts ??= [];
@@ -148,6 +157,11 @@ public sealed class AppConfig
         {
             if (rule.Id == Guid.Empty) rule.Id = Guid.NewGuid();
             rule.Actions ??= [];
+            rule.TargetDeviceName = AudioDeviceNameHelper.StripMissingSuffix(rule.TargetDeviceName);
+            foreach (var action in rule.Actions)
+            {
+                action.DeviceName = AudioDeviceNameHelper.StripMissingSuffix(action.DeviceName);
+            }
         }
 
         AutoPower ??= new AutoPowerConfig();

@@ -80,7 +80,11 @@ public partial class EventRuleEditorWindow : Window
         if (!string.IsNullOrWhiteSpace(existing?.TargetDeviceId) &&
             !pbChoices.Any(x => string.Equals(x.Id, existing.TargetDeviceId, StringComparison.OrdinalIgnoreCase)))
         {
-            pbChoices.Add(new AudioChoice(existing.TargetDeviceId, $"{existing.TargetDeviceName ?? existing.TargetDeviceId} (연결 안 됨)"));
+            var cleanName = AudioDeviceNameHelper.StripMissingSuffix(existing.TargetDeviceName);
+            pbChoices.Add(new AudioChoice(
+                existing.TargetDeviceId,
+                string.IsNullOrWhiteSpace(cleanName) ? existing.TargetDeviceId : cleanName,
+                IsMissing: true));
         }
         CondPlaybackCombo.ItemsSource = pbChoices;
         CondPlaybackCombo.SelectedItem = pbChoices.FirstOrDefault(x => string.Equals(x.Id, existing?.TargetDeviceId, StringComparison.OrdinalIgnoreCase))
@@ -156,10 +160,14 @@ public partial class EventRuleEditorWindow : Window
         var slots = new List<IntChoice>();
         for (int i = 0; i < count; i++)
         {
+            // Unused ports (blank alias or "미사용") cannot trigger S.A.S hardware switches.
+            if (!PortAliasHelper.IsSlotUsed(_aliases, kindChoice.Kind, i))
+                continue;
+
             slots.Add(new IntChoice(i, PortAliasHelper.FormatDisplay(_aliases, kindChoice.Kind, i)));
         }
         CondSasSlotCombo.ItemsSource = slots;
-        CondSasSlotCombo.SelectedItem = slots.FirstOrDefault(s => s.Value == selectIndex) ?? slots[0];
+        CondSasSlotCombo.SelectedItem = slots.FirstOrDefault(s => s.Value == selectIndex) ?? slots.FirstOrDefault();
     }
 
     private void ActionKindCombo_SelectionChanged(object sender, SelectionChangedEventArgs e) => PopulateActionTargets();
@@ -188,17 +196,29 @@ public partial class EventRuleEditorWindow : Window
 
             case EventActionKind.SasSource:
                 for (int i = 0; i < PortAliases.SlotCount; i++)
+                {
+                    if (!PortAliasHelper.IsSlotUsed(_aliases, PortKind.Source, i))
+                        continue;
                     items.Add(new ActionTargetChoice(i, PortAliasHelper.FormatDisplay(_aliases, PortKind.Source, i)));
+                }
                 break;
 
             case EventActionKind.SasAmp:
                 for (int i = 0; i < maxAmpSlots; i++)
+                {
+                    if (!PortAliasHelper.IsSlotUsed(_aliases, PortKind.Amp, i))
+                        continue;
                     items.Add(new ActionTargetChoice(i, PortAliasHelper.FormatDisplay(_aliases, PortKind.Amp, i)));
+                }
                 break;
 
             case EventActionKind.SasSpeaker:
                 for (int i = 0; i < maxSpeakerSlots; i++)
+                {
+                    if (!PortAliasHelper.IsSlotUsed(_aliases, PortKind.Speaker, i))
+                        continue;
                     items.Add(new ActionTargetChoice(i, PortAliasHelper.FormatDisplay(_aliases, PortKind.Speaker, i)));
+                }
                 break;
 
             case EventActionKind.SasSubwoofer:
@@ -325,7 +345,7 @@ public partial class EventRuleEditorWindow : Window
                     return;
                 }
                 rule.TargetDeviceId = pb.Id;
-                rule.TargetDeviceName = pb.DisplayName;
+                rule.TargetDeviceName = pb.Name;
                 break;
 
             case EventTriggerKind.SasHardwareSwitched:

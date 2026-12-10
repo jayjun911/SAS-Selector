@@ -53,6 +53,36 @@ public sealed class PortAliases
 public static class PortAliasHelper
 {
     /// <summary>
+    /// Alias value that explicitly marks a port as unused. Blank / whitespace aliases are treated the same way.
+    /// </summary>
+    public const string UnusedAliasName = "미사용";
+
+    /// <summary>
+    /// Returns true when the alias does not describe a real device (blank or the "미사용" marker).
+    /// </summary>
+    public static bool IsUnusedAlias(string? alias) =>
+        string.IsNullOrWhiteSpace(alias) ||
+        string.Equals(alias.Trim(), UnusedAliasName, StringComparison.Ordinal);
+
+    /// <summary>
+    /// A slot is selectable only when it has a real alias: blank and "미사용" slots are disabled in the UI
+    /// and excluded from shortcuts, sound chain profiles and event rules.
+    /// </summary>
+    public static bool IsSlotUsed(PortAliases? aliases, PortKind kind, int index)
+    {
+        if (index < 0)
+            return false;
+
+        return !IsUnusedAlias(GetAlias(aliases, kind, index));
+    }
+
+    /// <summary>
+    /// Short "미사용" label used by tiles / menus for disabled slots.
+    /// </summary>
+    public static string GetUnusedTooltip(PortKind kind, int index) =>
+        $"{GetSlotCode(kind, index)} — 별칭이 없거나 '미사용'으로 지정되어 선택할 수 없습니다.";
+
+    /// <summary>
     /// Short hardware slot tag used inside Main UI matrix tiles (e.g., IN 1, AMP 2, SPK A).
     /// </summary>
     public static string GetSlotCode(PortKind kind, int index, bool isSubwooferLocked = false)

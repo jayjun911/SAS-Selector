@@ -118,11 +118,19 @@ public sealed class TrayIconService : IDisposable
         if (!state.IsPoweredOn)
             return "S.A.S Selector — POWER OFF";
 
-        var src = PortAliasHelper.FormatDisplay(aliases, PortKind.Source, state.SourceIndex);
-        var amp = PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, state.AmpIndex);
-        var spk = PortAliasHelper.FormatDisplay(
-            aliases, PortKind.Speaker, state.SpeakerIndex,
-            state.IsV333 && state.IsSubwooferOn && state.SpeakerIndex > 1);
+        var srcUsed = PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, state.SourceIndex);
+        var src = srcUsed
+            ? PortAliasHelper.FormatDisplay(aliases, PortKind.Source, state.SourceIndex)
+            : $"{PortAliasHelper.FormatDisplay(aliases, PortKind.Source, state.SourceIndex)} (미사용)";
+        var ampUsed = PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, state.AmpIndex);
+        var amp = ampUsed
+            ? PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, state.AmpIndex)
+            : $"{PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, state.AmpIndex)} (미사용)";
+        bool spkSubLocked = state.IsV333 && state.IsSubwooferOn && state.SpeakerIndex > 1;
+        bool spkUsed = PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, state.SpeakerIndex);
+        var spk = spkUsed
+            ? PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, state.SpeakerIndex, spkSubLocked)
+            : $"{PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, state.SpeakerIndex, spkSubLocked)} (미사용)";
 
         var text = $"S.A.S Selector (ON)\n{src} · {amp} · {spk}";
         return text.Length > 120 ? text[..120] : text;
@@ -239,47 +247,61 @@ public sealed class TrayIconService : IDisposable
         menu.Items.Add(powerItem);
 
         // Source Submenu
-        var srcMenu = CreateParentItem("Source 전환", palette, isEnabled: unlocked && !state!.IsSourceDisabled);
+        int channelCount = state?.ChannelCount ?? 3;
+        bool anySource = HasUsedSlot(aliases, PortKind.Source, channelCount);
+        bool anyAmp = HasUsedSlot(aliases, PortKind.Amp, channelCount);
+        bool anySpeaker = HasUsedSlot(aliases, PortKind.Speaker, channelCount);
+
+        var srcMenu = CreateParentItem("Source 전환", palette, isEnabled: unlocked && !state!.IsSourceDisabled && anySource);
         for (int i = 0; i < (state?.ChannelCount ?? 3); i++)
         {
             int idx = i;
+            bool used = PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, idx);
             bool isSelected = state is not null && state.SourceIndex == idx && !state.IsBypassMode;
             srcMenu.Items.Add(CreateItem(
-                PortAliasHelper.FormatDisplay(aliases, PortKind.Source, idx),
+                used
+                    ? PortAliasHelper.FormatDisplay(aliases, PortKind.Source, idx)
+                    : $"{PortAliasHelper.FormatDisplay(aliases, PortKind.Source, idx)} (미사용)",
                 palette,
                 isChecked: isSelected,
-                isEnabled: unlocked && !state!.IsSourceDisabled,
+                isEnabled: unlocked && !state!.IsSourceDisabled && used,
                 onClick: () => _ = _syncService.SetSourceAsync(idx)));
         }
         menu.Items.Add(srcMenu);
 
         // Amp Submenu (Subwoofer mode locks SPK C only, so AMP 3 stays selectable)
-        var ampMenu = CreateParentItem("Amp 전환", palette, isEnabled: unlocked);
+        var ampMenu = CreateParentItem("Amp 전환", palette, isEnabled: unlocked && anyAmp);
         for (int i = 0; i < (state?.ChannelCount ?? 3); i++)
         {
             int idx = i;
+            bool used = PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, idx);
             bool isSelected = state is not null && state.AmpIndex == idx;
             ampMenu.Items.Add(CreateItem(
-                PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, idx),
+                used
+                    ? PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, idx)
+                    : $"{PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, idx)} (미사용)",
                 palette,
                 isChecked: isSelected,
-                isEnabled: unlocked,
+                isEnabled: unlocked && used,
                 onClick: () => _ = _syncService.SetAmpAsync(idx)));
         }
         menu.Items.Add(ampMenu);
 
         // Speaker Submenu
-        var spkMenu = CreateParentItem("Speaker 전환", palette, isEnabled: unlocked);
+        var spkMenu = CreateParentItem("Speaker 전환", palette, isEnabled: unlocked && anySpeaker);
         for (int i = 0; i < (state?.ChannelCount ?? 3); i++)
         {
             int idx = i;
+            bool used = PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, idx);
             bool subLocked = state is not null && state.IsV333 && state.IsSubwooferOn && idx > 1;
             bool isSelected = state is not null && state.SpeakerIndex == idx;
             spkMenu.Items.Add(CreateItem(
-                PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, idx, subLocked),
+                used
+                    ? PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, idx, subLocked)
+                    : $"{PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, idx, subLocked)} (미사용)",
                 palette,
                 isChecked: isSelected,
-                isEnabled: unlocked && !subLocked,
+                isEnabled: unlocked && used && !subLocked,
                 onClick: () => _ = _syncService.SetSpeakerAsync(idx)));
         }
         menu.Items.Add(spkMenu);
@@ -309,6 +331,16 @@ public sealed class TrayIconService : IDisposable
             OpenSettingsRequested?.Invoke(this, EventArgs.Empty)));
         menu.Items.Add(CreateItem("종료 (Exit)", palette, onClick: () =>
             ExitRequested?.Invoke(this, EventArgs.Empty)));
+    }
+
+    private static bool HasUsedSlot(PortAliases aliases, PortKind kind, int channelCount)
+    {
+        for (int i = 0; i < channelCount; i++)
+        {
+            if (PortAliasHelper.IsSlotUsed(aliases, kind, i))
+                return true;
+        }
+        return false;
     }
 
     private static void LaunchShell(string fileName, string arguments)

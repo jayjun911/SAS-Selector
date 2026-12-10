@@ -7,6 +7,9 @@ public partial class ProfileEditorPage : ContentPage
 {
     private readonly MobileAppViewModel _vm;
     private readonly SoundChainProfile _editing;
+    private readonly List<int?> _sourceValues;
+    private readonly List<int?> _ampValues;
+    private readonly List<int?> _speakerValues;
 
     public ProfileEditorPage(MobileAppViewModel vm, SoundChainProfile? existing)
     {
@@ -19,32 +22,19 @@ public partial class ProfileEditorPage : ContentPage
 
         var aliases = _vm.CurrentAliases;
 
-        SourcePicker.ItemsSource = new List<string>
-        {
-            "변경 안 함",
-            PortAliasHelper.FormatDisplay(aliases, PortKind.Source, 0),
-            PortAliasHelper.FormatDisplay(aliases, PortKind.Source, 1),
-            PortAliasHelper.FormatDisplay(aliases, PortKind.Source, 2)
-        };
-        SourcePicker.SelectedIndex = _editing.SasSourceIndex is int s && s is >= 0 and <= 2 ? s + 1 : 0;
+        // Ports without a real alias ("미사용" or blank) are disabled everywhere, so they are not offered.
+        _sourceValues = BuildPortValues(PortKind.Source, aliases);
+        _ampValues = BuildPortValues(PortKind.Amp, aliases);
+        _speakerValues = BuildPortValues(PortKind.Speaker, aliases);
 
-        AmpPicker.ItemsSource = new List<string>
-        {
-            "변경 안 함",
-            PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, 0),
-            PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, 1),
-            PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, 2)
-        };
-        AmpPicker.SelectedIndex = _editing.SasAmpIndex is int a && a is >= 0 and <= 2 ? a + 1 : 0;
+        SourcePicker.ItemsSource = BuildPortLabels(PortKind.Source, aliases, _sourceValues);
+        SourcePicker.SelectedIndex = Math.Max(0, _sourceValues.IndexOf(_editing.SasSourceIndex));
 
-        SpeakerPicker.ItemsSource = new List<string>
-        {
-            "변경 안 함",
-            PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, 0),
-            PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, 1),
-            PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, 2)
-        };
-        SpeakerPicker.SelectedIndex = _editing.SasSpeakerIndex is int spk && spk is >= 0 and <= 2 ? spk + 1 : 0;
+        AmpPicker.ItemsSource = BuildPortLabels(PortKind.Amp, aliases, _ampValues);
+        AmpPicker.SelectedIndex = Math.Max(0, _ampValues.IndexOf(_editing.SasAmpIndex));
+
+        SpeakerPicker.ItemsSource = BuildPortLabels(PortKind.Speaker, aliases, _speakerValues);
+        SpeakerPicker.SelectedIndex = Math.Max(0, _speakerValues.IndexOf(_editing.SasSpeakerIndex));
 
         SubwooferPicker.ItemsSource = new List<string>
         {
@@ -58,6 +48,29 @@ public partial class ProfileEditorPage : ContentPage
             false => 2,
             _ => 0
         };
+    }
+
+    private static List<int?> BuildPortValues(PortKind kind, PortAliases aliases)
+    {
+        var values = new List<int?> { null };
+        for (int i = 0; i < PortAliases.SlotCount; i++)
+        {
+            if (PortAliasHelper.IsSlotUsed(aliases, kind, i))
+                values.Add(i);
+        }
+        return values;
+    }
+
+    private static List<string> BuildPortLabels(PortKind kind, PortAliases aliases, List<int?> values)
+    {
+        var labels = new List<string>(values.Count);
+        foreach (var value in values)
+        {
+            labels.Add(value is int idx
+                ? PortAliasHelper.FormatDisplay(aliases, kind, idx)
+                : "변경 안 함");
+        }
+        return labels;
     }
 
     private async void OnCancelClicked(object? sender, EventArgs e)
@@ -75,9 +88,9 @@ public partial class ProfileEditorPage : ContentPage
         }
 
         _editing.Name = name;
-        _editing.SasSourceIndex = SourcePicker.SelectedIndex > 0 ? SourcePicker.SelectedIndex - 1 : null;
-        _editing.SasAmpIndex = AmpPicker.SelectedIndex > 0 ? AmpPicker.SelectedIndex - 1 : null;
-        _editing.SasSpeakerIndex = SpeakerPicker.SelectedIndex > 0 ? SpeakerPicker.SelectedIndex - 1 : null;
+        _editing.SasSourceIndex = _sourceValues[SourcePicker.SelectedIndex];
+        _editing.SasAmpIndex = _ampValues[AmpPicker.SelectedIndex];
+        _editing.SasSpeakerIndex = _speakerValues[SpeakerPicker.SelectedIndex];
         _editing.SasSubwoofer = SubwooferPicker.SelectedIndex switch
         {
             1 => true,

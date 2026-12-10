@@ -70,6 +70,15 @@ public sealed class NotificationService : INotificationService, IDisposable
         DispatchShow(title, body, chainRows: null, opts, isError);
     }
 
+    /// <summary>
+    /// Chain status label. Ports without a real alias ("미사용" or blank) are annotated for clarity.
+    /// </summary>
+    private static string FormatStatusPort(PortAliases aliases, PortKind kind, int index, bool isSubwooferLocked = false)
+    {
+        var text = PortAliasHelper.FormatDisplay(aliases, kind, index, isSubwooferLocked);
+        return PortAliasHelper.IsSlotUsed(aliases, kind, index) ? text : $"{text} (미사용)";
+    }
+
     public void ShowChainStatus(DeviceState? state, ConnectionStatus connectionStatus, PortAliases aliases, NotificationOptions? overrideOptions = null)
     {
         var opts = overrideOptions ?? _configService.Current.Notifications;
@@ -117,17 +126,17 @@ public sealed class NotificationService : INotificationService, IDisposable
 
         if (opts.ShowSourceInStatus)
         {
-            rows.Add(new("SOURCE", PortAliasHelper.FormatDisplay(aliases, PortKind.Source, state.SourceIndex)));
+            rows.Add(new("SOURCE", FormatStatusPort(aliases, PortKind.Source, state.SourceIndex)));
         }
 
         if (opts.ShowAmpInStatus)
         {
-            rows.Add(new("AMP", PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, state.AmpIndex)));
+            rows.Add(new("AMP", FormatStatusPort(aliases, PortKind.Amp, state.AmpIndex)));
         }
 
         if (opts.ShowSpeakerInStatus)
         {
-            rows.Add(new("SPEAKER", PortAliasHelper.FormatDisplay(
+            rows.Add(new("SPEAKER", FormatStatusPort(
                 aliases,
                 PortKind.Speaker,
                 state.SpeakerIndex,

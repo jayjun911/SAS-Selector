@@ -9,6 +9,7 @@ public sealed class MobileChainService
         ISasApiClient apiClient,
         DeviceState? currentState,
         SoundChainProfile profile,
+        PortAliases? aliases = null,
         CancellationToken ct = default)
     {
         bool hasSasChanges =
@@ -32,19 +33,22 @@ public sealed class MobileChainService
         }
 
         bool isSubLocked = profile.SasSubwoofer ?? (currentState is { IsV333: true, IsSubwooferOn: true });
+        var resolvedAliases = aliases ?? new PortAliases();
 
-        if (profile.SasSourceIndex is int src)
+        if (profile.SasSourceIndex is int src && PortAliasHelper.IsSlotUsed(resolvedAliases, PortKind.Source, src))
         {
             await apiClient.SetSourceAsync(src, ct).ConfigureAwait(false);
         }
 
-        // Subwoofer mode locks SPK C only, so AMP 3 is still applied.
-        if (profile.SasAmpIndex is int amp)
+        // Subwoofer mode locks SPK C only, so AMP 3 is still applied; unused ports are skipped.
+        if (profile.SasAmpIndex is int amp && PortAliasHelper.IsSlotUsed(resolvedAliases, PortKind.Amp, amp))
         {
             await apiClient.SetAmpAsync(amp, ct).ConfigureAwait(false);
         }
 
-        if (profile.SasSpeakerIndex is int spk && !(isSubLocked && spk > 1))
+        if (profile.SasSpeakerIndex is int spk &&
+            PortAliasHelper.IsSlotUsed(resolvedAliases, PortKind.Speaker, spk) &&
+            !(isSubLocked && spk > 1))
         {
             await apiClient.SetSpeakerAsync(spk, ct).ConfigureAwait(false);
         }

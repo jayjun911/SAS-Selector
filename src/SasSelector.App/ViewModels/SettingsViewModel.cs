@@ -267,6 +267,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _source1CheckLabel = "Source 1";
     [ObservableProperty] private string _source2CheckLabel = "Source 2";
     [ObservableProperty] private string _source3CheckLabel = "Source 3";
+    [ObservableProperty] private bool _isSource1Used = true;
+    [ObservableProperty] private bool _isSource2Used = true;
+    [ObservableProperty] private bool _isSource3Used = true;
     [ObservableProperty] private string _autoPowerLiveStatus = "자동 전원 비활성";
 
     public event EventHandler? CloseRequested;
@@ -930,13 +933,23 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         foreach (var row in EventRules) RefreshEventRuleRow(row);
     }
 
+    private static string FormatSourceLabel(PortAliases aliases, int index)
+    {
+        var text = PortAliasHelper.FormatDisplay(aliases, PortKind.Source, index);
+        return PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, index) ? text : $"{text} (미사용)";
+    }
+
     private void RefreshAliasDependentLabels()
     {
         var aliases = BuildPortAliases();
 
-        Source1CheckLabel = PortAliasHelper.FormatDisplay(aliases, PortKind.Source, 0);
-        Source2CheckLabel = PortAliasHelper.FormatDisplay(aliases, PortKind.Source, 1);
-        Source3CheckLabel = PortAliasHelper.FormatDisplay(aliases, PortKind.Source, 2);
+        IsSource1Used = PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, 0);
+        IsSource2Used = PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, 1);
+        IsSource3Used = PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, 2);
+
+        Source1CheckLabel = FormatSourceLabel(aliases, 0);
+        Source2CheckLabel = FormatSourceLabel(aliases, 1);
+        Source3CheckLabel = FormatSourceLabel(aliases, 2);
 
         if (IsV333)
         {
@@ -959,20 +972,32 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         {
             new(ShortcutAction.PowerToggle, null, "Power 토글"),
             new(ShortcutAction.PowerOn, null, "Power 켜기"),
-            new(ShortcutAction.PowerOff, null, "Power 끄기"),
-            new(ShortcutAction.Source1, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Source, 0)),
-            new(ShortcutAction.Source2, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Source, 1)),
-            new(ShortcutAction.Source3, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Source, 2)),
-            new(ShortcutAction.SourceNext, null, "다음 Source 순환"),
-            new(ShortcutAction.Amp1, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, 0)),
-            new(ShortcutAction.Amp2, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, 1)),
-            new(ShortcutAction.Amp3, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, 2)),
-            new(ShortcutAction.AmpNext, null, "다음 Amp 순환"),
-            new(ShortcutAction.SpeakerA, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, 0)),
-            new(ShortcutAction.SpeakerB, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, 1))
+            new(ShortcutAction.PowerOff, null, "Power 끄기")
         };
-        if (!subLocked)
-            desiredTargets.Add(new(ShortcutAction.SpeakerC, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, 2)));
+
+        // Ports without a real alias ("미사용" or blank) are disabled everywhere, so they are not shortcut targets.
+        for (int i = 0; i < PortAliases.SlotCount; i++)
+        {
+            if (PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, i))
+                desiredTargets.Add(new(ShortcutAction.Source1 + i, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Source, i)));
+        }
+        desiredTargets.Add(new(ShortcutAction.SourceNext, null, "다음 Source 순환"));
+
+        for (int i = 0; i < PortAliases.SlotCount; i++)
+        {
+            if (PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, i))
+                desiredTargets.Add(new(ShortcutAction.Amp1 + i, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, i)));
+        }
+        desiredTargets.Add(new(ShortcutAction.AmpNext, null, "다음 Amp 순환"));
+
+        for (int i = 0; i < PortAliases.SlotCount; i++)
+        {
+            if (!PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, i))
+                continue;
+            if (subLocked && i > 1)
+                continue;
+            desiredTargets.Add(new(ShortcutAction.SpeakerA + i, null, PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, i)));
+        }
         desiredTargets.Add(new(ShortcutAction.SpeakerNext, null, "다음 Speaker 순환"));
         desiredTargets.Add(new(ShortcutAction.SubwooferToggle, null, "Subwoofer 토글"));
         desiredTargets.Add(new(ShortcutAction.ShowCurrentChain, null, "현재 S.A.S 체인 상태 표시"));

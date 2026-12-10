@@ -23,6 +23,7 @@ public sealed class ReleaseAndApoTests
     {
         public string CurrentText { get; set; } = "Preamp: -4 dB\r\nInclude: baseline.txt\r\n";
         public bool NextApplyShouldFail { get; set; }
+        public string? NextApplyWarning { get; set; }
         public List<(EqualizerApoMode Mode, string? IncludePath, string? ConfigPath)> ApplyCalls { get; } = [];
         public List<(string? PreviousText, string? ConfigPath)> RestoreCalls { get; } = [];
 
@@ -38,7 +39,7 @@ public sealed class ReleaseAndApoTests
             CurrentText = mode == EqualizerApoMode.Bypass
                 ? "Bypass"
                 : $"Include: {includeFilePath}";
-            return new EqualizerApoResult(true);
+            return new EqualizerApoResult(true, WarningMessage: NextApplyWarning);
         }
 
         public EqualizerApoResult RestoreConfigText(string? previousContent, string? configuredTargetPath)
@@ -206,6 +207,41 @@ public sealed class ReleaseAndApoTests
             Assert.Single(errors);
             Assert.Contains("Equalizer APO", errors[0].Title);
             Assert.Contains("write denied", errors[0].Body);
+        }
+        finally
+        {
+            if (File.Exists(cfgPath)) File.Delete(cfgPath);
+        }
+    }
+
+    [Fact]
+    public async Task SoundChainEngine_EmitsWarningNotificationWhenApoEditorIsOpen()
+    {
+        await using var server = new MockSasServer();
+        using var api = new SasApiClient();
+        var cfgPath = Path.Combine(Path.GetTempPath(), $"sas-apo-warn-{Guid.NewGuid():N}.json");
+        var cfg = new ConfigService(cfgPath);
+        cfg.Update(c => c.DeviceHost = server.BaseUri);
+
+        try
+        {
+            using var sync = new DeviceSyncService(api, cfg);
+            await sync.RefreshNowAsync();
+            var apo = new FakeApoController { NextApplyWarning = "Editor 창이 열려 있습니다." };
+            using var engine = new SoundChainEngine(cfg, sync, new StubAudioController(), apo);
+
+            var notifications = new List<(string Title, string Body, bool IsError)>();
+            engine.ExecutionNotification += (_, evt) => notifications.Add(evt);
+
+            await engine.ApplyProfileAsync(new SoundChainProfile
+            {
+                Name = "EditorOpen",
+                EqualizerApoMode = EqualizerApoMode.Bypass
+            });
+
+            var warning = Assert.Single(notifications, n => n.Title.Contains("Equalizer APO"));
+            Assert.False(warning.IsError);
+            Assert.Contains("Editor", warning.Body);
         }
         finally
         {

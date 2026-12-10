@@ -50,6 +50,13 @@ public sealed class SoundChainEngineTests
         public bool IsAudioPlaying(AutoPowerAudioScope scope, float peakThreshold, IReadOnlySet<string> mappedPlaybackDeviceIds) => false;
     }
 
+    private static PortAliases UsedAliases() => new()
+    {
+        Sources = ["PC DAC", "LP", "Streamer"],
+        Amps = ["Amp 1", "Amp 2", "Amp 3"],
+        Speakers = ["Spk A", "Spk B", "Spk C"]
+    };
+
     [Fact]
     public async Task ApplyProfileAsync_SwitchesWindowsAudioAndSasChainSafelyWithoutCascadeLoop()
     {
@@ -59,7 +66,11 @@ public sealed class SoundChainEngineTests
         using var api = new SasApiClient();
         var cfgPath = Path.Combine(Path.GetTempPath(), $"sas-engine-{Guid.NewGuid():N}.json");
         var cfg = new ConfigService(cfgPath);
-        cfg.Update(c => c.DeviceHost = server.BaseUri);
+        cfg.Update(c =>
+        {
+            c.DeviceHost = server.BaseUri;
+            c.PortAliases = UsedAliases();
+        });
 
         try
         {
@@ -137,6 +148,7 @@ public sealed class SoundChainEngineTests
         cfg.Update(c =>
         {
             c.DeviceHost = server.BaseUri;
+            c.PortAliases = UsedAliases();
             c.Profiles.Add(profile);
             c.EventTriggers.Add(new EventTriggerRule
             {
@@ -192,7 +204,11 @@ public sealed class SoundChainEngineTests
         using var api = new SasApiClient();
         var cfgPath = Path.Combine(Path.GetTempPath(), $"sas-sub-lock-{Guid.NewGuid():N}.json");
         var cfg = new ConfigService(cfgPath);
-        cfg.Update(c => c.DeviceHost = server.BaseUri);
+        cfg.Update(c =>
+        {
+            c.DeviceHost = server.BaseUri;
+            c.PortAliases = UsedAliases();
+        });
 
         try
         {
@@ -217,6 +233,52 @@ public sealed class SoundChainEngineTests
             Assert.Contains(("amp", 2, 0, 0), server.RecordedCommands);
             Assert.DoesNotContain(server.RecordedCommands, c => c.Command == "spk" && c.A == 2);
             Assert.True(SoundChainEngine.MatchesExecutable("\"C:\\Games\\Xbox\\Call of Duty\\cod.exe\"", "cod.exe"));
+        }
+        finally
+        {
+            if (File.Exists(cfgPath)) File.Delete(cfgPath);
+        }
+    }
+
+    [Fact]
+    public async Task ApplyProfileAsync_SkipsPortsWithoutRealAlias()
+    {
+        await using var server = new MockSasServer();
+        server.SetState(s => s with { P = 1, Src = 0, Amp = 0, Spk = 0, Sw = 0 });
+
+        using var api = new SasApiClient();
+        var cfgPath = Path.Combine(Path.GetTempPath(), $"sas-unused-{Guid.NewGuid():N}.json");
+        var cfg = new ConfigService(cfgPath);
+        cfg.Update(c =>
+        {
+            c.DeviceHost = server.BaseUri;
+            c.PortAliases = new PortAliases
+            {
+                Sources = ["PC DAC", "미사용", ""],
+                Amps = ["Amp 1", "미사용", ""],
+                Speakers = ["Spk A", "미사용", ""]
+            };
+        });
+
+        try
+        {
+            using var sync = new DeviceSyncService(api, cfg);
+            await sync.RefreshNowAsync();
+            using var engine = new SoundChainEngine(cfg, sync, new FakeAudioController());
+
+            var profile = new SoundChainProfile
+            {
+                Name = "UnusedPorts",
+                SasSourceIndex = 1,
+                SasAmpIndex = 2,
+                SasSpeakerIndex = 2
+            };
+
+            Assert.True(await engine.ApplyProfileAsync(profile));
+
+            Assert.DoesNotContain(server.RecordedCommands, c => c.Command == "src");
+            Assert.DoesNotContain(server.RecordedCommands, c => c.Command == "amp");
+            Assert.DoesNotContain(server.RecordedCommands, c => c.Command == "spk");
         }
         finally
         {

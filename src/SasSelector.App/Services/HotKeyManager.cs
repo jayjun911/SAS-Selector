@@ -212,7 +212,7 @@ public sealed class HotKeyManager : IHotKeyManager, IDisposable
                 break;
 
             case ShortcutAction.SourceNext:
-                await SwitchSourceAsync((state.SourceIndex + 1) % ch, state, aliases).ConfigureAwait(false);
+                await SwitchNextAsync(PortKind.Source, state, aliases, ch).ConfigureAwait(false);
                 break;
 
             case ShortcutAction.Amp1:
@@ -222,9 +222,7 @@ public sealed class HotKeyManager : IHotKeyManager, IDisposable
                 break;
 
             case ShortcutAction.AmpNext:
-                int usableAmps = ch;
-                int nextAmp = (state.AmpIndex + 1) % Math.Max(1, usableAmps);
-                await SwitchAmpAsync(nextAmp, state, aliases).ConfigureAwait(false);
+                await SwitchNextAsync(PortKind.Amp, state, aliases, ch).ConfigureAwait(false);
                 break;
 
             case ShortcutAction.SpeakerA:
@@ -234,9 +232,7 @@ public sealed class HotKeyManager : IHotKeyManager, IDisposable
                 break;
 
             case ShortcutAction.SpeakerNext:
-                int usableSpeakers = (state.IsV333 && state.IsSubwooferOn) ? Math.Min(2, ch) : ch;
-                int nextSpk = (state.SpeakerIndex + 1) % Math.Max(1, usableSpeakers);
-                await SwitchSpeakerAsync(nextSpk, state, aliases).ConfigureAwait(false);
+                await SwitchNextAsync(PortKind.Speaker, state, aliases, ch).ConfigureAwait(false);
                 break;
 
             case ShortcutAction.SubwooferToggle:
@@ -252,8 +248,69 @@ public sealed class HotKeyManager : IHotKeyManager, IDisposable
         }
     }
 
+    /// <summary>
+    /// Rotates to the next selectable slot. Slots without a real alias ("미사용" or blank) and
+    /// locked Speaker C (Subwoofer ON) are skipped.
+    /// </summary>
+    private async Task SwitchNextAsync(PortKind kind, DeviceState state, PortAliases aliases, int channelCount)
+    {
+        int current = kind switch
+        {
+            PortKind.Source => state.SourceIndex,
+            PortKind.Amp => state.AmpIndex,
+            _ => state.SpeakerIndex
+        };
+
+        for (int step = 1; step <= channelCount; step++)
+        {
+            int candidate = (current + step) % channelCount;
+
+            if (!PortAliasHelper.IsSlotUsed(aliases, kind, candidate))
+                continue;
+
+            if (kind == PortKind.Speaker && state.IsV333 && state.IsSubwooferOn && candidate > 1)
+                continue;
+
+            switch (kind)
+            {
+                case PortKind.Source:
+                    await SwitchSourceAsync(candidate, state, aliases).ConfigureAwait(false);
+                    return;
+                case PortKind.Amp:
+                    await SwitchAmpAsync(candidate, state, aliases).ConfigureAwait(false);
+                    return;
+                default:
+                    await SwitchSpeakerAsync(candidate, state, aliases).ConfigureAwait(false);
+                    return;
+            }
+        }
+
+        string label = kind switch
+        {
+            PortKind.Source => "Source",
+            PortKind.Amp => "Amp",
+            _ => "Speaker"
+        };
+
+        _notifications.Show(
+            NotificationCategory.Shortcut,
+            "전환할 포트 없음",
+            $"{label} 포트가 모두 '미사용'(별칭 없음)으로 설정되어 있습니다.",
+            isError: true);
+    }
+
     private async Task SwitchSourceAsync(int targetIndex, DeviceState state, PortAliases aliases)
     {
+        if (!PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, targetIndex))
+        {
+            _notifications.Show(
+                NotificationCategory.Shortcut,
+                "미사용 포트",
+                PortAliasHelper.GetUnusedTooltip(PortKind.Source, targetIndex),
+                isError: true);
+            return;
+        }
+
         if (state.IsBypassMode)
         {
             _notifications.Show(NotificationCategory.Shortcut, "BYPASS 모드", "BYPASS 모드에서는 소스를 바꿀 수 없습니다.", isError: true);
@@ -269,6 +326,16 @@ public sealed class HotKeyManager : IHotKeyManager, IDisposable
 
     private async Task SwitchAmpAsync(int targetIndex, DeviceState state, PortAliases aliases)
     {
+        if (!PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, targetIndex))
+        {
+            _notifications.Show(
+                NotificationCategory.Shortcut,
+                "미사용 포트",
+                PortAliasHelper.GetUnusedTooltip(PortKind.Amp, targetIndex),
+                isError: true);
+            return;
+        }
+
         if (state.IsAmpSlotDisabled(targetIndex))
         {
             _notifications.Show(
@@ -288,6 +355,16 @@ public sealed class HotKeyManager : IHotKeyManager, IDisposable
 
     private async Task SwitchSpeakerAsync(int targetIndex, DeviceState state, PortAliases aliases)
     {
+        if (!PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, targetIndex))
+        {
+            _notifications.Show(
+                NotificationCategory.Shortcut,
+                "미사용 포트",
+                PortAliasHelper.GetUnusedTooltip(PortKind.Speaker, targetIndex),
+                isError: true);
+            return;
+        }
+
         if (state.IsSpeakerSlotDisabled(targetIndex))
         {
             _notifications.Show(

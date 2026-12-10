@@ -11,7 +11,7 @@ Native **.NET 10 WPF** desktop companion, Sound Chain manager, and Windows Setup
   - Single-screen deck with `Power`, `Mode` (`SELECT` / `COMPARE` / `TEST` / `BYPASS`), **Windows Playback Device** quick switcher, `Source` (`IN 1..3`), `Amp` (`AMP 1..3`), `Speaker` (`SPK A..C`), `DISPLAY / VU METER` (`FFT`, `VU 1..4`, `NONE`), `Subwoofer` toggle, and quick `Sound Chain Profiles`.
   - When hardware **Subwoofer Mode** is ON (`v333 && sw`), only **`Speaker C` (`[SUB]`)** is locked and excluded from selectable Speaker/Shortcut/Profile options, while `Amp 3` and `Source 1..3` remain selectable. When Subwoofer Mode is OFF, `Speaker C` is active and `Subwoofer` is greyed out in Profile Chain Setup.
 - **Live Themes (7 Presets)**: Switch live with DWM Dark/Light window titlebars and tray menu styling across `HiFi Midnight`, `Windows Dark`, `Windows Light`, `McIntosh Blue`, `Tube Amber`, `Emerald Studio`, and `Crimson HiFi`.
-- **Custom Port Aliases**: Name `Source 1..3`, `Amp 1..3`, and `Speaker A..C` cleanly (`Source 1 (Alias)`, `Amp 2 (Alias)`, `Speaker A (Alias)`).
+- **Custom Port Aliases**: Name `Source 1..3`, `Amp 1..3`, and `Speaker A..C` cleanly (`Source 1 (Alias)`, `Amp 2 (Alias)`, `Speaker A (Alias)`). Ports whose alias is **left blank or set to `미사용` (unused) are automatically disabled** in the main deck, tray menu, shortcuts, sound chain profiles and event rules.
 - **System Tray Integration**:
   - **Left-Click**: Quick `Sound Chain Profiles` switcher + `S.A.S Selector 열기`.
   - **Right-Click**: Hardware controls + Windows Sound shortcuts (`Windows 사운드 설정`, `Playback Devices`, `Volume Mixer`) + `설정` / `종료`.

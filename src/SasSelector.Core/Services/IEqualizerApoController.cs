@@ -2,7 +2,7 @@ using SasSelector.Core.Models;
 
 namespace SasSelector.Core.Services;
 
-public sealed record EqualizerApoResult(bool Success, string? ErrorMessage = null);
+public sealed record EqualizerApoResult(bool Success, string? ErrorMessage = null, string? WarningMessage = null);
 
 public interface IEqualizerApoController
 {

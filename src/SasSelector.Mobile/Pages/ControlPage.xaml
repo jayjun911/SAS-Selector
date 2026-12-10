@@ -128,15 +128,15 @@
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
                         <Button Grid.Column="0" Text="{Binding Source1Display}" Style="{StaticResource MatrixTileButtonStyle}"
                                 BackgroundColor="{Binding ActiveSource, Converter={StaticResource EqIntColor}, ConverterParameter=0}"
-                                IsEnabled="{Binding CanControlMatrix}"
+                                IsEnabled="{Binding CanSelectSource1}"
                                 Command="{Binding SetSourceCommand}" CommandParameter="0" />
                         <Button Grid.Column="1" Text="{Binding Source2Display}" Style="{StaticResource MatrixTileButtonStyle}"
                                 BackgroundColor="{Binding ActiveSource, Converter={StaticResource EqIntColor}, ConverterParameter=1}"
-                                IsEnabled="{Binding CanControlMatrix}"
+                                IsEnabled="{Binding CanSelectSource2}"
                                 Command="{Binding SetSourceCommand}" CommandParameter="1" />
                         <Button Grid.Column="2" Text="{Binding Source3Display}" Style="{StaticResource MatrixTileButtonStyle}"
                                 BackgroundColor="{Binding ActiveSource, Converter={StaticResource EqIntColor}, ConverterParameter=2}"
-                                IsEnabled="{Binding CanControlMatrix}"
+                                IsEnabled="{Binding CanSelectSource3}"
                                 Command="{Binding SetSourceCommand}" CommandParameter="2" />
                     </Grid>
                 </VerticalStackLayout>
@@ -149,11 +149,11 @@
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
                         <Button Grid.Column="0" Text="{Binding Amp1Display}" Style="{StaticResource MatrixTileButtonStyle}"
                                 BackgroundColor="{Binding ActiveAmp, Converter={StaticResource EqIntColor}, ConverterParameter=0}"
-                                IsEnabled="{Binding CanControlMatrix}"
+                                IsEnabled="{Binding CanSelectAmp1}"
                                 Command="{Binding SetAmpCommand}" CommandParameter="0" />
                         <Button Grid.Column="1" Text="{Binding Amp2Display}" Style="{StaticResource MatrixTileButtonStyle}"
                                 BackgroundColor="{Binding ActiveAmp, Converter={StaticResource EqIntColor}, ConverterParameter=1}"
-                                IsEnabled="{Binding CanControlMatrix}"
+                                IsEnabled="{Binding CanSelectAmp2}"
                                 Command="{Binding SetAmpCommand}" CommandParameter="1" />
                         <Button Grid.Column="2" Text="{Binding Amp3Display}" Style="{StaticResource MatrixTileButtonStyle}"
                                 BackgroundColor="{Binding ActiveAmp, Converter={StaticResource EqIntColor}, ConverterParameter=2}"
@@ -170,11 +170,11 @@
                     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
                         <Button Grid.Column="0" Text="{Binding SpeakerADisplay}" Style="{StaticResource MatrixTileButtonStyle}"
                                 BackgroundColor="{Binding ActiveSpeaker, Converter={StaticResource EqIntColor}, ConverterParameter=0}"
-                                IsEnabled="{Binding CanControlMatrix}"
+                                IsEnabled="{Binding CanSelectSpeakerA}"
                                 Command="{Binding SetSpeakerCommand}" CommandParameter="0" />
                         <Button Grid.Column="1" Text="{Binding SpeakerBDisplay}" Style="{StaticResource MatrixTileButtonStyle}"
                                 BackgroundColor="{Binding ActiveSpeaker, Converter={StaticResource EqIntColor}, ConverterParameter=1}"
-                                IsEnabled="{Binding CanControlMatrix}"
+                                IsEnabled="{Binding CanSelectSpeakerB}"
                                 Command="{Binding SetSpeakerCommand}" CommandParameter="1" />
                         <Button Grid.Column="2" Text="{Binding SpeakerCDisplay}" Style="{StaticResource MatrixTileButtonStyle}"
                                 BackgroundColor="{Binding ActiveSpeaker, Converter={StaticResource EqIntColor}, ConverterParameter=2}"

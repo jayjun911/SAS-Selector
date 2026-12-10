@@ -83,9 +83,21 @@ public sealed partial class MobileAppViewModel : ObservableObject
     // Derived UI helpers
     public bool CanTogglePower => IsConnected && !IsMenuLocked;
     public bool CanControlMatrix => IsConnected && PowerOn && !IsMenuLocked;
-    public bool CanSelectAmp3 => CanControlMatrix;
-    public bool CanSelectSpeakerC => CanControlMatrix && !IsSubwooferLocked;
+
+    // Ports without a real alias ("미사용" or blank) are disabled on the remote deck too.
+    public bool CanSelectSource1 => CanControlMatrix && IsSlotUsed(PortKind.Source, 0);
+    public bool CanSelectSource2 => CanControlMatrix && IsSlotUsed(PortKind.Source, 1);
+    public bool CanSelectSource3 => CanControlMatrix && IsSlotUsed(PortKind.Source, 2);
+    public bool CanSelectAmp1 => CanControlMatrix && IsSlotUsed(PortKind.Amp, 0);
+    public bool CanSelectAmp2 => CanControlMatrix && IsSlotUsed(PortKind.Amp, 1);
+    public bool CanSelectAmp3 => CanControlMatrix && IsSlotUsed(PortKind.Amp, 2);
+    public bool CanSelectSpeakerA => CanControlMatrix && IsSlotUsed(PortKind.Speaker, 0);
+    public bool CanSelectSpeakerB => CanControlMatrix && IsSlotUsed(PortKind.Speaker, 1);
+    public bool CanSelectSpeakerC => CanControlMatrix && !IsSubwooferLocked && IsSlotUsed(PortKind.Speaker, 2);
     public bool IsBypassVisible => !IsV333;
+
+    private bool IsSlotUsed(PortKind kind, int index) =>
+        PortAliasHelper.IsSlotUsed(_config.Aliases, kind, index);
 
     public string PowerButtonText => PowerOn ? "POWER ON" : "POWER OFF";
     public string PowerSubText => IsMenuLocked
@@ -280,6 +292,8 @@ public sealed partial class MobileAppViewModel : ObservableObject
     {
         if (!CanControlMatrix || !int.TryParse(indexText, out int idx))
             return;
+        if (!IsSlotUsed(PortKind.Source, idx))
+            return;
 
         await ExecuteCommandAsync(() => _apiClient.SetSourceAsync(idx));
     }
@@ -290,7 +304,10 @@ public sealed partial class MobileAppViewModel : ObservableObject
         if (!CanControlMatrix || !int.TryParse(indexText, out int idx))
             return;
 
-        // Subwoofer mode locks SPK C only, so AMP 3 remains selectable.
+        // Subwoofer mode locks SPK C only, so AMP 3 remains selectable; unused ports stay disabled.
+        if (!IsSlotUsed(PortKind.Amp, idx))
+            return;
+
         await ExecuteCommandAsync(() => _apiClient.SetAmpAsync(idx));
     }
 
@@ -300,6 +317,8 @@ public sealed partial class MobileAppViewModel : ObservableObject
         if (!CanControlMatrix || !int.TryParse(indexText, out int idx))
             return;
         if (idx > 1 && IsSubwooferLocked)
+            return;
+        if (!IsSlotUsed(PortKind.Speaker, idx))
             return;
 
         await ExecuteCommandAsync(() => _apiClient.SetSpeakerAsync(idx));
@@ -333,7 +352,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
             return;
 
         await ExecuteCommandAsync(
-            () => _chainService.ApplyProfileAsync(_apiClient, CurrentState, item.Profile),
+            () => _chainService.ApplyProfileAsync(_apiClient, CurrentState, item.Profile, CurrentAliases),
             $"프로파일 적용됨: {item.Name}");
     }
 
@@ -371,7 +390,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
         _config.Aliases.Normalize();
 
         await _configService.SaveAsync(_config);
-        RefreshAliasLabels();
+        NotifyDerivedProperties();
         RebuildProfileItems();
         if (CurrentState is not null)
             UpdateChainSummary(CurrentState);
@@ -440,7 +459,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
         }
 
         await _configService.SaveAsync(_config);
-        RefreshAliasLabels();
+        NotifyDerivedProperties();
         RebuildProfileItems();
         if (CurrentState is not null)
             UpdateChainSummary(CurrentState);
@@ -550,6 +569,9 @@ public sealed partial class MobileAppViewModel : ObservableObject
     private string GetTileTitle(PortKind kind, int index, bool subLocked = false)
     {
         var code = PortAliasHelper.GetSlotCode(kind, index, subLocked);
+        if (!IsSlotUsed(kind, index))
+            return $"{code}\n미사용";
+
         var alias = PortAliasHelper.GetAlias(_config.Aliases, kind, index);
         if (subLocked)
             return $"{code}\n서브우퍼 잠금";
@@ -583,7 +605,14 @@ public sealed partial class MobileAppViewModel : ObservableObject
     {
         OnPropertyChanged(nameof(CanTogglePower));
         OnPropertyChanged(nameof(CanControlMatrix));
+        OnPropertyChanged(nameof(CanSelectSource1));
+        OnPropertyChanged(nameof(CanSelectSource2));
+        OnPropertyChanged(nameof(CanSelectSource3));
+        OnPropertyChanged(nameof(CanSelectAmp1));
+        OnPropertyChanged(nameof(CanSelectAmp2));
         OnPropertyChanged(nameof(CanSelectAmp3));
+        OnPropertyChanged(nameof(CanSelectSpeakerA));
+        OnPropertyChanged(nameof(CanSelectSpeakerB));
         OnPropertyChanged(nameof(CanSelectSpeakerC));
         OnPropertyChanged(nameof(IsBypassVisible));
         OnPropertyChanged(nameof(PowerButtonText));

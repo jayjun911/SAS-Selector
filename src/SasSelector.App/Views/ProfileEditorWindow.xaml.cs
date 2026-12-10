@@ -8,8 +8,18 @@ using SasSelector.Core.Services;
 
 namespace SasSelector.App.Views;
 
-public sealed record AudioChoice(string? Id, string DisplayName)
+public sealed record AudioChoice(string? Id, string? Name, bool IsMissing = false)
 {
+    /// <summary>
+    /// Display text for the combo box. The "(연결 안 됨)" marker is display-only and is never stored back
+    /// into the profile / event rule (Name always holds the clean device friendly name).
+    /// </summary>
+    public string DisplayName => Id is null
+        ? "변경 안 함"
+        : IsMissing
+            ? $"{Name ?? Id}{AudioDeviceNameHelper.MissingSuffix}"
+            : Name ?? Id;
+
     public override string ToString() => DisplayName;
 }
 
@@ -76,7 +86,7 @@ public partial class ProfileEditorWindow : Window
 
         if (_isDeviceSubwooferOn)
         {
-            ChainSubHint.Text = "기기 Subwoofer ON · Speaker C [SUB]만 상시 서브우퍼 출력으로 고정되어 선택 옵션에서 제외됩니다. (Amp 3은 계속 사용 가능)";
+            ChainSubHint.Text = "기기 Subwoofer ON · Speaker C [SUB]만 상시 서브우퍼 출력으로 고정되어 선택 옵션에서 제외됩니다. (Amp 3은 계속 사용 가능) 별칭이 없거나 '미사용'인 포트도 제외됩니다.";
             var subItems = new List<BoolChoice>
             {
                 new(null, "변경 안 함"),
@@ -89,7 +99,7 @@ public partial class ProfileEditorWindow : Window
         }
         else
         {
-            ChainSubHint.Text = "기기 Subwoofer OFF · Amp 3 · Speaker C가 일반 채널로 활성화되며, 체인의 Subwoofer 설정은 비활성화됩니다.";
+            ChainSubHint.Text = "기기 Subwoofer OFF · Speaker C가 일반 채널로 활성화되며, 체인의 Subwoofer 설정은 비활성화됩니다. 별칭이 없거나 '미사용'인 포트는 선택 옵션에서 제외됩니다.";
             var disabledSubItems = new List<BoolChoice>
             {
                 new(null, "비활성 (기기 Subwoofer OFF)")
@@ -162,7 +172,11 @@ public partial class ProfileEditorWindow : Window
         if (!string.IsNullOrWhiteSpace(savedId) &&
             !list.Any(x => string.Equals(x.Id, savedId, StringComparison.OrdinalIgnoreCase)))
         {
-            list.Add(new AudioChoice(savedId, $"{savedName ?? savedId} (연결 안 됨)"));
+            var cleanName = AudioDeviceNameHelper.StripMissingSuffix(savedName);
+            list.Add(new AudioChoice(
+                savedId,
+                string.IsNullOrWhiteSpace(cleanName) ? savedId : cleanName,
+                IsMissing: true));
         }
 
         return list;
@@ -177,6 +191,10 @@ public partial class ProfileEditorWindow : Window
         int count = excludeSubChannel3 ? 2 : PortAliases.SlotCount;
         for (int i = 0; i < count; i++)
         {
+            // Ports marked "미사용" (or left blank) are disabled and cannot be part of a sound chain.
+            if (!PortAliasHelper.IsSlotUsed(aliases, kind, i))
+                continue;
+
             list.Add(new IntChoice(i, PortAliasHelper.FormatDisplay(aliases, kind, i)));
         }
         return list;
@@ -216,13 +234,13 @@ public partial class ProfileEditorWindow : Window
             Name = name,
             NotifyWhenTriggered = NotifyCheck.IsChecked == true,
             PlaybackDeviceId = pb?.Id,
-            PlaybackDeviceName = pb?.Id is null ? null : pb.DisplayName,
+            PlaybackDeviceName = pb?.Id is null ? null : pb.Name,
             RecordingDeviceId = rec?.Id,
-            RecordingDeviceName = rec?.Id is null ? null : rec.DisplayName,
+            RecordingDeviceName = rec?.Id is null ? null : rec.Name,
             CommunicationPlaybackDeviceId = cpb?.Id,
-            CommunicationPlaybackDeviceName = cpb?.Id is null ? null : cpb.DisplayName,
+            CommunicationPlaybackDeviceName = cpb?.Id is null ? null : cpb.Name,
             CommunicationRecordingDeviceId = crec?.Id,
-            CommunicationRecordingDeviceName = crec?.Id is null ? null : crec.DisplayName,
+            CommunicationRecordingDeviceName = crec?.Id is null ? null : crec.Name,
             EqualizerApoMode = apoMode,
             EqualizerApoIncludePath = apoMode == EqualizerApoMode.IncludeFile ? apoPath : null,
             SasSourceIndex = (SourceCombo.SelectedItem as IntChoice)?.Value,

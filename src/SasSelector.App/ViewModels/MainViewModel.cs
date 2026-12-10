@@ -20,8 +20,20 @@ public sealed partial class PortSlotViewModel : ObservableObject
     [ObservableProperty] private bool _isSelected;
     [ObservableProperty] private bool _isEnabled;
     [ObservableProperty] private bool _isSubwooferLocked;
+    [ObservableProperty] private bool _isUnused;
 
     public bool HasAlias => !string.IsNullOrWhiteSpace(Alias);
+
+    /// <summary>Slot code stays visible for unused ports so users can see which port is disabled.</summary>
+    public bool ShowSlotCode => HasAlias || IsUnused;
+
+    partial void OnAliasChanged(string? value)
+    {
+        OnPropertyChanged(nameof(HasAlias));
+        OnPropertyChanged(nameof(ShowSlotCode));
+    }
+
+    partial void OnIsUnusedChanged(bool value) => OnPropertyChanged(nameof(ShowSlotCode));
 }
 
 public sealed partial class QuickProfileItemViewModel : ObservableObject
@@ -161,31 +173,40 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task SelectSourceAsync(int index)
     {
-        if (!AreControlsEnabled || (_lastState?.IsSourceDisabled ?? true))
+        var aliases = _configService.Current.PortAliases;
+        if (!AreControlsEnabled ||
+            !PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, index) ||
+            (_lastState?.IsSourceDisabled ?? true))
             return;
 
         await _syncService.SetSourceAsync(index);
-        NotifyIfUiEnabled("입력 전환", PortAliasHelper.FormatDisplay(_configService.Current.PortAliases, PortKind.Source, index));
+        NotifyIfUiEnabled("입력 전환", PortAliasHelper.FormatDisplay(aliases, PortKind.Source, index));
     }
 
     [RelayCommand]
     private async Task SelectAmpAsync(int index)
     {
-        if (!AreControlsEnabled || (_lastState?.IsAmpSlotDisabled(index) ?? true))
+        var aliases = _configService.Current.PortAliases;
+        if (!AreControlsEnabled ||
+            !PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, index) ||
+            (_lastState?.IsAmpSlotDisabled(index) ?? true))
             return;
 
         await _syncService.SetAmpAsync(index);
-        NotifyIfUiEnabled("앰프 전환", PortAliasHelper.FormatDisplay(_configService.Current.PortAliases, PortKind.Amp, index));
+        NotifyIfUiEnabled("앰프 전환", PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, index));
     }
 
     [RelayCommand]
     private async Task SelectSpeakerAsync(int index)
     {
-        if (!AreControlsEnabled || (_lastState?.IsSpeakerSlotDisabled(index) ?? true))
+        var aliases = _configService.Current.PortAliases;
+        if (!AreControlsEnabled ||
+            !PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, index) ||
+            (_lastState?.IsSpeakerSlotDisabled(index) ?? true))
             return;
 
         await _syncService.SetSpeakerAsync(index);
-        NotifyIfUiEnabled("스피커 전환", PortAliasHelper.FormatDisplay(_configService.Current.PortAliases, PortKind.Speaker, index));
+        NotifyIfUiEnabled("스피커 전환", PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, index));
     }
 
     [RelayCommand]
@@ -456,9 +477,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             else
             {
                 ShowSummaryModeChip = false;
-                SummarySourceChip = PortAliasHelper.FormatChip(aliases, PortKind.Source, state.SourceIndex);
-                SummaryAmpChip = PortAliasHelper.FormatChip(aliases, PortKind.Amp, state.AmpIndex);
-                SummarySpeakerChip = PortAliasHelper.FormatChip(
+                SummarySourceChip = FormatSummaryPort(aliases, PortKind.Source, state.SourceIndex);
+                SummaryAmpChip = FormatSummaryPort(aliases, PortKind.Amp, state.AmpIndex);
+                SummarySpeakerChip = FormatSummaryPort(
                     aliases, PortKind.Speaker, state.SpeakerIndex,
                     isSubwooferLocked: state.IsV333 && state.IsSubwooferOn && state.SpeakerIndex > 1);
             }
@@ -483,6 +504,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         UpdatePortSlots(aliases, state);
+    }
+
+    /// <summary>Summary chip label; unused ports ("미사용" / blank alias) are annotated.</summary>
+    private static string FormatSummaryPort(PortAliases aliases, PortKind kind, int index, bool isSubwooferLocked = false)
+    {
+        var text = PortAliasHelper.FormatChip(aliases, kind, index, isSubwooferLocked);
+        return PortAliasHelper.IsSlotUsed(aliases, kind, index) ? text : $"{text} (미사용)";
     }
 
     private void RebuildQuickProfiles(AppConfig cfg)
@@ -515,36 +543,48 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             bool inRange = i < ch;
 
             // Sources
+            bool srcUsed = PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, i);
             var srcSlot = Sources[i];
             srcSlot.SlotCode = PortAliasHelper.GetSlotCode(PortKind.Source, i);
             srcSlot.Alias = PortAliasHelper.GetAlias(aliases, PortKind.Source, i);
-            srcSlot.PrimaryLabel = PortAliasHelper.GetPrimaryLabel(aliases, PortKind.Source, i);
-            srcSlot.TooltipText = PortAliasHelper.FormatDisplay(aliases, PortKind.Source, i);
+            srcSlot.PrimaryLabel = srcUsed ? PortAliasHelper.GetPrimaryLabel(aliases, PortKind.Source, i) : PortAliasHelper.UnusedAliasName;
+            srcSlot.TooltipText = srcUsed
+                ? PortAliasHelper.FormatDisplay(aliases, PortKind.Source, i)
+                : PortAliasHelper.GetUnusedTooltip(PortKind.Source, i);
+            srcSlot.IsUnused = !srcUsed;
             srcSlot.IsSelected = state is not null && inRange && state.SourceIndex == i && !state.IsBypassMode;
-            srcSlot.IsEnabled = onlineAndUnlocked && inRange && !(state?.IsSourceDisabled ?? true);
+            srcSlot.IsEnabled = onlineAndUnlocked && inRange && srcUsed && !(state?.IsSourceDisabled ?? true);
 
             // Amps (Subwoofer mode locks SPK C only, so AMP 3 stays fully selectable)
+            bool ampUsed = PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, i);
             var ampSlot = Amps[i];
             ampSlot.SlotCode = PortAliasHelper.GetSlotCode(PortKind.Amp, i);
             ampSlot.Alias = PortAliasHelper.GetAlias(aliases, PortKind.Amp, i);
-            ampSlot.PrimaryLabel = PortAliasHelper.GetPrimaryLabel(aliases, PortKind.Amp, i);
-            ampSlot.TooltipText = PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, i);
+            ampSlot.PrimaryLabel = ampUsed ? PortAliasHelper.GetPrimaryLabel(aliases, PortKind.Amp, i) : PortAliasHelper.UnusedAliasName;
+            ampSlot.TooltipText = ampUsed
+                ? PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, i)
+                : PortAliasHelper.GetUnusedTooltip(PortKind.Amp, i);
             ampSlot.IsSubwooferLocked = false;
+            ampSlot.IsUnused = !ampUsed;
             ampSlot.IsSelected = state is not null && inRange && state.AmpIndex == i;
-            ampSlot.IsEnabled = onlineAndUnlocked && inRange && !(state?.IsAmpSlotDisabled(i) ?? true);
+            ampSlot.IsEnabled = onlineAndUnlocked && inRange && ampUsed && !(state?.IsAmpSlotDisabled(i) ?? true);
 
             // Speakers
             bool subLocked = state is not null && state.IsV333 && state.IsSubwooferOn && i > 1;
+            bool spkUsed = PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, i);
             var spkSlot = Speakers[i];
             spkSlot.SlotCode = PortAliasHelper.GetSlotCode(PortKind.Speaker, i, subLocked);
             spkSlot.Alias = PortAliasHelper.GetAlias(aliases, PortKind.Speaker, i);
-            spkSlot.PrimaryLabel = PortAliasHelper.GetPrimaryLabel(aliases, PortKind.Speaker, i, subLocked);
-            spkSlot.TooltipText = subLocked
-                ? $"{PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, i, true)} — Subwoofer ON 상태로 상시 출력 중"
-                : PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, i);
+            spkSlot.PrimaryLabel = spkUsed ? PortAliasHelper.GetPrimaryLabel(aliases, PortKind.Speaker, i, subLocked) : PortAliasHelper.UnusedAliasName;
+            spkSlot.TooltipText = !spkUsed
+                ? PortAliasHelper.GetUnusedTooltip(PortKind.Speaker, i)
+                : subLocked
+                    ? $"{PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, i, true)} — Subwoofer ON 상태로 상시 출력 중"
+                    : PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, i);
             spkSlot.IsSubwooferLocked = subLocked;
+            spkSlot.IsUnused = !spkUsed;
             spkSlot.IsSelected = state is not null && inRange && state.SpeakerIndex == i;
-            spkSlot.IsEnabled = onlineAndUnlocked && inRange && !(state?.IsSpeakerSlotDisabled(i) ?? true);
+            spkSlot.IsEnabled = onlineAndUnlocked && inRange && spkUsed && !(state?.IsSpeakerSlotDisabled(i) ?? true);
         }
     }
 

@@ -37,4 +37,34 @@ public sealed class PortAliasTests
         Assert.False(subOffState.IsAmpSlotDisabled(2));
         Assert.False(subOffState.IsSpeakerSlotDisabled(2));
     }
+
+    [Fact]
+    public void SlotUsage_IsFalseForBlankOrUnusedAliases()
+    {
+        var aliases = new PortAliases
+        {
+            Sources = ["PC DAC", "미사용", "  "],
+            Amps = ["", "HA 300", "미사용"],
+            Speakers = ["B&W", "", "미사용"]
+        };
+
+        Assert.True(PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, 0));
+        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, 1));
+        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, 2));
+
+        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, 0));
+        Assert.True(PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, 1));
+        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, 2));
+
+        Assert.True(PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, 0));
+        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, 1));
+        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, 2));
+
+        Assert.False(PortAliasHelper.IsSlotUsed(null, PortKind.Source, 0));
+        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, -1));
+        Assert.True(PortAliasHelper.IsUnusedAlias("미사용"));
+        Assert.True(PortAliasHelper.IsUnusedAlias(" 미사용 "));
+        Assert.True(PortAliasHelper.IsUnusedAlias("   "));
+        Assert.False(PortAliasHelper.IsUnusedAlias("미사용 DAC"));
+    }
 }

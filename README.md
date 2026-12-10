@@ -12,7 +12,7 @@
   - 단일 화면에서 `Power`, `Mode`(`SELECT` / `COMPARE` / `TEST` / `BYPASS`), **Windows Playback Device** 빠른 전환, `Source`(`IN 1..3`), `Amp`(`AMP 1..3`), `Speaker`(`SPK A..C`), `DISPLAY / VU METER`(`FFT`, `VU 1..4`, `NONE`), `Subwoofer` 토글, `Sound Chain Profiles` 버튼을 바로 조작할 수 있습니다.
   - 하드웨어 **서브우퍼 모드(Subwoofer Mode)**가 켜지면(`v333 && sw`) **`Speaker C`(`[SUB]`)만 잠겨** 스피커·단축키·프로파일 대상에서 제외되며, `Amp 3`과 `Source 1..3`은 계속 사용할 수 있습니다. 서브우퍼 모드가 꺼져 있으면 `Speaker C`가 활성화되고 프로파일 체인 설정의 `Subwoofer` 옵션은 비활성화됩니다.
 - **실시간 테마 전환 (7종 프리셋)**: `HiFi Midnight`, `Windows Dark`, `Windows Light`, `McIntosh Blue`, `Tube Amber`, `Emerald Studio`, `Crimson HiFi` 테마를 DWM 다크/라이트 창 제목 표시줄 및 트레이 메뉴 스타일과 함께 즉시 반영합니다.
-- **포트 별칭 (Custom Port Aliases)**: `Source 1..3`, `Amp 1..3`, `Speaker A..C`에 기기·앰프·스피커 이름을 지정해 `Source 1 (별칭)`, `Amp 2 (별칭)`, `Speaker A (별칭)` 형태로 표시할 수 있습니다.
+- **포트 별칭 (Custom Port Aliases)**: `Source 1..3`, `Amp 1..3`, `Speaker A..C`에 기기·앰프·스피커 이름을 지정해 `Source 1 (별칭)`, `Amp 2 (별칭)`, `Speaker A (별칭)` 형태로 표시할 수 있습니다. 별칭을 **비워 두거나 `미사용`으로 입력한 포트는 메인 화면 · 트레이 · 단축키 · 사운드 체인/이벤트 규칙에서 자동으로 비활성화**되어 선택할 수 없습니다.
 - **시스템 트레이 통합**:
   - **좌클릭**: 빠른 `사운드 체인 프로파일` 전환 메뉴 + `S.A.S Selector 열기`
   - **우클릭**: 하드웨어 직접 제어(전원/모드/소스/앰프/스피커/디스플레이/서브우퍼) + Windows 사운드 바로가기(`Windows 사운드 설정`, `Playback Devices`, `Volume Mixer`) + `설정` / `종료`

@@ -74,7 +74,7 @@ public sealed class SoundChainEngine : IDisposable
 
             ApplyProfileAudioEndpoints(profile);
             ApplyProfileEqualizerApo(profile, cfg);
-            await ApplyProfileHardwareAsync(profile, ct).ConfigureAwait(false);
+            await ApplyProfileHardwareAsync(profile, effectiveAliases, ct).ConfigureAwait(false);
 
             ActiveProfileId = profile.Id;
             ActiveProfileChanged?.Invoke(this, ActiveProfileId);
@@ -194,7 +194,7 @@ public sealed class SoundChainEngine : IDisposable
         }
     }
 
-    private async Task ApplyProfileHardwareAsync(SoundChainProfile profile, CancellationToken ct)
+    private async Task ApplyProfileHardwareAsync(SoundChainProfile profile, PortAliases aliases, CancellationToken ct)
     {
         bool hasAnySasChange = profile.SasSourceIndex.HasValue ||
                                profile.SasAmpIndex.HasValue ||
@@ -211,13 +211,17 @@ public sealed class SoundChainEngine : IDisposable
         if (state is null || !state.AreControlsEnabled)
             return;
 
-        if (profile.SasSourceIndex is int src && src >= 0 && src < state.ChannelCount && !state.IsBypassMode && state.SourceIndex != src)
+        if (profile.SasSourceIndex is int src &&
+            src >= 0 && src < state.ChannelCount &&
+            PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, src) &&
+            !state.IsBypassMode && state.SourceIndex != src)
         {
             await _syncService.SetSourceAsync(src, ct).ConfigureAwait(false);
         }
 
         await ApplyAmpSpeakerAndSubSafelyAsync(
             state,
+            aliases,
             profile.SasAmpIndex,
             profile.SasSpeakerIndex,
             profile.SasSubwoofer,
@@ -226,6 +230,7 @@ public sealed class SoundChainEngine : IDisposable
 
     private async Task ApplyAmpSpeakerAndSubSafelyAsync(
         DeviceState state,
+        PortAliases aliases,
         int? targetAmp,
         int? targetSpeaker,
         bool? targetSub,
@@ -243,7 +248,8 @@ public sealed class SoundChainEngine : IDisposable
 
         if (targetAmp is int amp && amp >= 0 && amp < state.ChannelCount)
         {
-            if (state.AmpIndex != amp)
+            // Ports marked "미사용" (or left blank) are disabled and must never be applied.
+            if (PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, amp) && state.AmpIndex != amp)
             {
                 await _syncService.SetAmpAsync(amp, ct).ConfigureAwait(false);
             }
@@ -251,7 +257,9 @@ public sealed class SoundChainEngine : IDisposable
 
         if (targetSpeaker is int spk && spk >= 0 && spk < state.ChannelCount)
         {
-            if (!(state.IsV333 && effectiveSub && spk > 1) && state.SpeakerIndex != spk)
+            if (PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, spk) &&
+                !(state.IsV333 && effectiveSub && spk > 1) &&
+                state.SpeakerIndex != spk)
             {
                 await _syncService.SetSpeakerAsync(spk, ct).ConfigureAwait(false);
             }
@@ -273,7 +281,7 @@ public sealed class SoundChainEngine : IDisposable
                 {
                     ApplyProfileAudioEndpoints(profile);
                     ApplyProfileEqualizerApo(profile, cfg);
-                    await ApplyProfileHardwareAsync(profile, ct).ConfigureAwait(false);
+                    await ApplyProfileHardwareAsync(profile, cfg.PortAliases, ct).ConfigureAwait(false);
                     ActiveProfileId = profile.Id;
                     ActiveProfileChanged?.Invoke(this, ActiveProfileId);
                 }
@@ -286,15 +294,21 @@ public sealed class SoundChainEngine : IDisposable
                 break;
 
             case EventActionKind.SasSource:
-                await _syncService.SetSourceAsync(action.IntValue, ct).ConfigureAwait(false);
+                if (PortAliasHelper.IsSlotUsed(cfg.PortAliases, PortKind.Source, action.IntValue))
+                    await _syncService.SetSourceAsync(action.IntValue, ct).ConfigureAwait(false);
                 break;
 
             case EventActionKind.SasAmp:
-                await _syncService.SetAmpAsync(action.IntValue, ct).ConfigureAwait(false);
+                if (PortAliasHelper.IsSlotUsed(cfg.PortAliases, PortKind.Amp, action.IntValue))
+                    await _syncService.SetAmpAsync(action.IntValue, ct).ConfigureAwait(false);
                 break;
 
             case EventActionKind.SasSpeaker:
-                await _syncService.SetSpeakerAsync(action.IntValue, ct).ConfigureAwait(false);
+                if (PortAliasHelper.IsSlotUsed(cfg.PortAliases, PortKind.Speaker, action.IntValue) &&
+                    !(_syncService.CurrentState is { IsV333: true, IsSubwooferOn: true } && action.IntValue > 1))
+                {
+                    await _syncService.SetSpeakerAsync(action.IntValue, ct).ConfigureAwait(false);
+                }
                 break;
 
             case EventActionKind.SasSubwoofer:
@@ -318,10 +332,15 @@ public sealed class SoundChainEngine : IDisposable
             profile.EqualizerApoIncludePath,
             cfg.EqualizerApoConfigPath);
 
-        if (!res.Success && !string.IsNullOrWhiteSpace(res.ErrorMessage))
+        if (!res.Success)
         {
-            ExecutionNotification?.Invoke(this, ("Equalizer APO 적용 오류", res.ErrorMessage, true));
+            if (!string.IsNullOrWhiteSpace(res.ErrorMessage))
+                ExecutionNotification?.Invoke(this, ("Equalizer APO 적용 오류", res.ErrorMessage, true));
+            return;
         }
+
+        if (!string.IsNullOrWhiteSpace(res.WarningMessage))
+            ExecutionNotification?.Invoke(this, ($"Equalizer APO 적용됨 · {profile.Name}", res.WarningMessage, false));
     }
 
     private RestorableStateSnapshot CaptureSnapshot()
@@ -372,7 +391,13 @@ public sealed class SoundChainEngine : IDisposable
                 await _syncService.SetPowerAsync(true, ct).ConfigureAwait(false);
             }
             if (snap.SourceIndex is int s) await _syncService.SetSourceAsync(s, ct).ConfigureAwait(false);
-            await ApplyAmpSpeakerAndSubSafelyAsync(_syncService.CurrentState, snap.AmpIndex, snap.SpeakerIndex, snap.SubwooferOn, ct).ConfigureAwait(false);
+            await ApplyAmpSpeakerAndSubSafelyAsync(
+                _syncService.CurrentState,
+                _configService.Current.PortAliases,
+                snap.AmpIndex,
+                snap.SpeakerIndex,
+                snap.SubwooferOn,
+                ct).ConfigureAwait(false);
         }
     }
 
