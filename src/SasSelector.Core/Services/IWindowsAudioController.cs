@@ -29,6 +29,12 @@ public interface IWindowsAudioController
 
     bool IsAudioPlaying(AutoPowerAudioScope scope, float peakThreshold, IReadOnlySet<string> mappedPlaybackDeviceIds);
 
+    /// <summary>
+    /// Reads the current peak level (0..1) of the default playback device, left/right channels.
+    /// Used by the rack VU meters (PC playback level, not the device FFT).
+    /// </summary>
+    bool TryGetPlaybackPeakLevels(out float left, out float right);
+
     event EventHandler<string>? DefaultPlaybackDeviceChanged;
     event EventHandler? EndpointsChanged;
 }

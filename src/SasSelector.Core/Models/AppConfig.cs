@@ -11,6 +11,13 @@ public enum AppTheme
     CrimsonBurgundy
 }
 
+/// <summary>Rack skin (logo artwork shown between the two VU meters).</summary>
+public enum RackSkinKind
+{
+    Default = 0,
+    McIntosh = 1
+}
+
 public enum NotificationStyle
 {
     WindowsDefault,
@@ -75,6 +82,15 @@ public sealed class AppConfig
 
     // App Lifecycle & Startup
     public AppTheme Theme { get; set; } = AppTheme.HiFiMidnight;
+    public RackSkinKind RackSkin { get; set; } = RackSkinKind.Default;
+
+    /// <summary>
+    /// VU needle sensitivity trim (dB). 0 = 0 dBFS at the right stop, negative values make the needle
+    /// deflect less so normal playback sits mid-scale. Silence / POWER OFF always parks at the left stop.
+    /// -15 dB keeps the previous feel now that the sweep is ±60° instead of ±45°.
+    /// </summary>
+    public double VuSensitivityDb { get; set; } = -15;
+
     public bool LaunchOnWindowsStartup { get; set; }
     public bool StartMinimizedToTray { get; set; }
     public bool MinimizeToTrayOnClose { get; set; } = true;
@@ -122,6 +138,11 @@ public sealed class AppConfig
         TrayPollIntervalMs = Math.Clamp(TrayPollIntervalMs, 500, 30000);
 
         if (!Enum.IsDefined(typeof(AppTheme), Theme)) Theme = AppTheme.HiFiMidnight;
+        if (!Enum.IsDefined(typeof(RackSkinKind), RackSkin)) RackSkin = RackSkinKind.Default;
+        VuSensitivityDb = Math.Clamp(
+            double.IsNaN(VuSensitivityDb) ? -15 : VuSensitivityDb,
+            VuMeterScale.MinTrimDb,
+            VuMeterScale.MaxTrimDb);
 
         Notifications ??= new NotificationOptions();
         Notifications.DurationMs = Math.Clamp(Notifications.DurationMs, 1000, 10000);
@@ -185,6 +206,8 @@ public sealed class AppConfig
             TrayPollIntervalMs = TrayPollIntervalMs,
             LaunchOnWindowsStartup = LaunchOnWindowsStartup,
             Theme = Theme,
+            RackSkin = RackSkin,
+            VuSensitivityDb = VuSensitivityDb,
             StartMinimizedToTray = StartMinimizedToTray,
             MinimizeToTrayOnClose = MinimizeToTrayOnClose,
             CheckUpdatesOnStartup = CheckUpdatesOnStartup,

@@ -1,0 +1,152 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- McIntosh rack skin (visual only). Swap the PNGs in assets/skin to re-skin. -->
+    <SolidColorBrush x:Key="RackPanelBrush" Color="#0A0B0D" />
+    <SolidColorBrush x:Key="RackTextBrush" Color="#E8E6E3" />
+    <SolidColorBrush x:Key="RackMutedBrush" Color="#9A9EA6" />
+    <SolidColorBrush x:Key="RackLineBrush" Color="#2A2D33" />
+    <SolidColorBrush x:Key="RackGreenBrush" Color="#46CD5A" />
+
+    <!-- VU meter face: lit (POWER ON) / unlit dark-blue (POWER OFF, "불이 꺼진" 상태).
+         Unlit 상태에서는 바늘을 흐리게(0.7) — VM이 바늘을 왼쪽 스톱(-60°)으로 주차시킨다.
+         0.5는 어두운 면에 묻혀 바늘이 짧게/사라진 것처럼 보여서 0.7로 올렸다. -->
+    <Style x:Key="RackVuFaceStyle" TargetType="Image">
+        <Setter Property="Stretch" Value="Fill" />
+        <Setter Property="Source" Value="/Assets/Skin/vu-face.png" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsPoweredOn}" Value="False">
+                <Setter Property="Source" Value="/Assets/Skin/vu-face-off.png" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style x:Key="RackVuNeedleStyle" TargetType="Canvas">
+        <Setter Property="Opacity" Value="1" />
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsPoweredOn}" Value="False">
+                <Setter Property="Opacity" Value="0.7" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Lamp button: image swap (off/on). Plain Button so clicking an already-lit lamp
+         never turns it off - the lit state always follows the bound Tag (True/False). -->
+    <Style x:Key="RackLampStyle" TargetType="Button">
+        <Setter Property="Width" Value="44" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Image x:Name="OffImage" Source="/Assets/Skin/lamp-off.png" Stretch="Uniform" />
+                        <Image x:Name="OnImage" Source="/Assets/Skin/lamp-on.png" Stretch="Uniform" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="True">
+                            <Setter TargetName="OffImage" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="OnImage" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="OffImage" Property="Opacity" Value="0.28" />
+                            <Setter TargetName="OnImage" Property="Opacity" Value="0.28" />
+                        </Trigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="OffImage" Property="Opacity" Value="0.85" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Power button: image swap (off/on), also a plain Button -->
+    <Style x:Key="RackPowerStyle" TargetType="Button">
+        <!-- RackLampStyle과 동일한 44px (파워만 커 보이던 문제 수정) -->
+        <Setter Property="Width" Value="44" />
+        <Setter Property="Height" Value="44" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid Background="Transparent">
+                        <Image x:Name="OffImage" Source="/Assets/Skin/power-off.png" Stretch="Uniform" />
+                        <Image x:Name="OnImage" Source="/Assets/Skin/power-on.png" Stretch="Uniform" Visibility="Collapsed" />
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Tag" Value="True">
+                            <Setter TargetName="OffImage" Property="Visibility" Value="Collapsed" />
+                            <Setter TargetName="OnImage" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="OffImage" Property="Opacity" Value="0.35" />
+                            <Setter TargetName="OnImage" Property="Opacity" Value="0.35" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="RackGroupLabelStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource RackMutedBrush}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,5,0,0" />
+    </Style>
+
+    <Style x:Key="RackSeparatorStyle" TargetType="Border">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Background" Value="{StaticResource RackLineBrush}" />
+        <Setter Property="Margin" Value="10,8" />
+        <Setter Property="VerticalAlignment" Value="Stretch" />
+    </Style>
+
+    <!-- Compact text button used only inside the chain drawer (secondary controls) -->
+    <Style x:Key="RackSmallButtonStyle" TargetType="Button">
+        <Setter Property="Foreground" Value="{StaticResource RackTextBrush}" />
+        <Setter Property="Background" Value="#15171B" />
+        <Setter Property="BorderBrush" Value="{StaticResource RackLineBrush}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="8,3" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="3"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#23262C" />
+                        </Trigger>
+                        <Trigger Property="Tag" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="#3A2A10" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="#C9962E" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

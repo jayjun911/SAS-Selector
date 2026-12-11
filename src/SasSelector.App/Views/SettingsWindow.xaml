@@ -175,6 +175,41 @@
                         <!-- Attenuation Sliders -->
                         <Border Style="{StaticResource HiFiCardStyle}" Margin="0,0,0,12">
                             <StackPanel>
+                                <TextBlock Text="VU 미터 (PC 재생 레벨)" Style="{StaticResource SectionLabelStyle}" />
+
+                                <Grid Margin="0,4,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="165" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="74" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="바늘 감도" FontWeight="Bold" FontSize="13.5" />
+                                        <TextBlock Text="작을수록 덜 움직임"
+                                                   FontSize="11.5"
+                                                   Foreground="{DynamicResource MutedBrush}" />
+                                    </StackPanel>
+                                    <Slider Grid.Column="1"
+                                            Minimum="-36" Maximum="0" SmallChange="1" LargeChange="6"
+                                            IsSnapToTickEnabled="True" TickFrequency="1"
+                                            VerticalAlignment="Center"
+                                            Value="{Binding VuSensitivityDb, Mode=TwoWay}" />
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding VuSensitivityLabel}"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               FontWeight="Bold" FontSize="13.5" />
+                                </Grid>
+
+                                <TextBlock Text="무음 · POWER OFF 상태에서는 바늘이 왼쪽 끝에 주차합니다. 재생 중 바늘이 너무 높이 올라가면 값을 낮추세요 (0 dB = 0 dBFS가 오른쪽 끝)."
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource MutedBrush}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource HiFiCardStyle}" Margin="0,0,0,12">
+                            <StackPanel>
                                 <TextBlock Text="ATTENUATION (0.5 dB 단위 실시간 조절)" Style="{StaticResource SectionLabelStyle}" />
 
                                 <Grid Margin="0,4,0,10">
@@ -576,16 +611,32 @@
                     </Border>
 
                     <Border Grid.Row="1" Style="{StaticResource HiFiCardStyle}" Padding="8" Margin="0,0,0,10">
-                        <ListView Style="{StaticResource DarkListViewStyle}"
+                        <ListView x:Name="ProfileList"
+                                  Style="{StaticResource DarkListViewStyle}"
                                   ItemsSource="{Binding Profiles}"
                                   SelectedItem="{Binding SelectedProfile, Mode=TwoWay}"
                                   MouseDoubleClick="ProfileList_MouseDoubleClick"
+                                  AllowDrop="True"
+                                  PreviewMouseLeftButtonDown="ProfileList_PreviewMouseLeftButtonDown"
+                                  MouseMove="ProfileList_MouseMove"
+                                  DragOver="ProfileList_DragOver"
+                                  Drop="ProfileList_Drop"
                                   BorderThickness="0">
                             <ListView.View>
                                 <GridView ColumnHeaderContainerStyle="{StaticResource DarkGridViewColumnHeaderStyle}">
-                                    <GridViewColumn Header="프로필 이름" Width="155" DisplayMemberBinding="{Binding Name}" />
-                                    <GridViewColumn Header="Playback" Width="265" DisplayMemberBinding="{Binding PlaybackSummary}" />
-                                    <GridViewColumn Header="S.A.S 체인" Width="370" DisplayMemberBinding="{Binding SasSummary}" />
+                                    <GridViewColumn Width="30">
+                                        <GridViewColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <TextBlock Text="≡" FontSize="15" Cursor="SizeNS"
+                                                           HorizontalAlignment="Center"
+                                                           ToolTip="드래그해서 순서 변경 (위/아래)"
+                                                           Foreground="{DynamicResource MutedBrush}" />
+                                            </DataTemplate>
+                                        </GridViewColumn.CellTemplate>
+                                    </GridViewColumn>
+                                    <GridViewColumn Header="프로필 이름" Width="150" DisplayMemberBinding="{Binding Name}" />
+                                    <GridViewColumn Header="Playback" Width="255" DisplayMemberBinding="{Binding PlaybackSummary}" />
+                                    <GridViewColumn Header="S.A.S 체인" Width="340" DisplayMemberBinding="{Binding SasSummary}" />
                                 </GridView>
                             </ListView.View>
                         </ListView>

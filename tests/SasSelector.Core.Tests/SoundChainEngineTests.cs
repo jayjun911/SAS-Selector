@@ -48,6 +48,7 @@ public sealed class SoundChainEngineTests
         }
 
         public bool IsAudioPlaying(AutoPowerAudioScope scope, float peakThreshold, IReadOnlySet<string> mappedPlaybackDeviceIds) => false;
+        public bool TryGetPlaybackPeakLevels(out float left, out float right) { left = 0f; right = 0f; return false; }
     }
 
     private static PortAliases UsedAliases() => new()

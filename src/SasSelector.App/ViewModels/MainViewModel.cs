@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Windows;
+using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SasSelector.App.Services;
@@ -44,6 +45,16 @@ public sealed partial class QuickProfileItemViewModel : ObservableObject
     [ObservableProperty] private bool _isActive;
 }
 
+/// <summary>Rack skin option shown in the MORE drawer combo box.</summary>
+/// <remarks>Custom ComboBox templates bind the selection box to <c>SelectionBoxItem</c> and
+/// <c>DisplayMemberPath</c> only affects the generated dropdown items, so the closed box would
+/// show the record's synthesized ToString. Override it to show the skin name (same pattern as
+/// <see cref="SasSelector.Core.Services.AudioEndpointInfo"/>).</remarks>
+public sealed record RackSkinOption(RackSkinKind Kind, string Name, string LogoPath, string LogoOffPath)
+{
+    public override string ToString() => Name;
+}
+
 public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly DeviceSyncService _syncService;
@@ -56,6 +67,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private DeviceState? _lastState;
     private ConnectionStatus _lastStatus = ConnectionStatus.Connecting;
     private bool _suppressPlaybackSelection;
+    private readonly DispatcherTimer _vuTimer;
 
     public MainViewModel(
         DeviceSyncService syncService,
@@ -87,12 +99,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         RefreshPlaybackDevices();
         RebuildViewFromState(_syncService.Status, _syncService.CurrentState, _syncService.ActiveBaseUri);
+        _vuTimer = new DispatcherTimer(DispatcherPriority.Render)
+        {
+            Interval = TimeSpan.FromMilliseconds(60)
+        };
+        _vuTimer.Tick += (_, _) => UpdateVuMeters();
+        _vuTimer.Start();
     }
 
     public ObservableCollection<PortSlotViewModel> Sources { get; } = [];
     public ObservableCollection<PortSlotViewModel> Amps { get; } = [];
     public ObservableCollection<PortSlotViewModel> Speakers { get; } = [];
     public ObservableCollection<QuickProfileItemViewModel> QuickProfiles { get; } = [];
+    public ObservableCollection<QuickProfileItemViewModel> TopQuickProfiles { get; } = [];
     public ObservableCollection<AudioEndpointInfo> PlaybackDevices { get; } = [];
 
     [ObservableProperty] private AudioEndpointInfo? _selectedPlaybackDevice;
@@ -125,6 +144,81 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isSubwooferOn;
     [ObservableProperty] private string _subwooferHint = "Speaker C 일반 스피커로 사용 중";
 
+    // McIntosh rack skin: chain drawer + VU needles (PC playback level)
+    [ObservableProperty] private bool _isChainDrawerOpen;
+    [ObservableProperty] private double _vuLeftAngle = VuMeterScale.MinAngle;
+    [ObservableProperty] private double _vuRightAngle = VuMeterScale.MinAngle;
+
+    // Rack skins (logo artwork between the VU meters). Each skin has a lit and an unlit (power off)
+    // logo so the logo dims together with the VU meters.
+    public IReadOnlyList<RackSkinOption> RackSkins { get; } =
+    [
+        new(RackSkinKind.Default, "기본스킨",
+            "/Assets/Skin/logo-default.png",
+            "/Assets/Skin/logo-default-off.png"),
+        new(RackSkinKind.McIntosh, "McIntosh",
+            "/Assets/Skin/logo-mcintosh.png",
+            "/Assets/Skin/logo-mcintosh-off.png")
+    ];
+
+    [ObservableProperty] private RackSkinOption? _selectedRackSkin;
+    [ObservableProperty] private string _rackLogoSource = "/Assets/Skin/logo-default-off.png";
+
+    private bool _suppressSkinSave;
+
+    partial void OnSelectedRackSkinChanged(RackSkinOption? value)
+    {
+        if (value is null)
+            return;
+
+        UpdateRackLogoSource();
+
+        if (_suppressSkinSave || _configService.Current.RackSkin == value.Kind)
+            return;
+
+        _configService.Update(c => c.RackSkin = value.Kind);
+    }
+
+    partial void OnIsPoweredOnChanged(bool value) => UpdateRackLogoSource();
+
+    /// <summary>Lit logo while POWER ON, unlit artwork while POWER OFF (pre-boot shows the unlit one).</summary>
+    private void UpdateRackLogoSource()
+    {
+        var skin = SelectedRackSkin;
+        if (skin is null)
+            return;
+
+        RackLogoSource = IsPoweredOn ? skin.LogoPath : skin.LogoOffPath;
+    }
+
+    private void SyncRackSkin(AppConfig cfg)
+    {
+        var option = RackSkins.FirstOrDefault(s => s.Kind == cfg.RackSkin) ?? RackSkins[0];
+        if (ReferenceEquals(SelectedRackSkin, option))
+            return;
+
+        _suppressSkinSave = true;
+        try
+        {
+            SelectedRackSkin = option;
+        }
+        finally
+        {
+            _suppressSkinSave = false;
+        }
+    }
+
+    public bool IsModeSelect => CurrentMode == OperatingMode.Select;
+    public bool IsModeCompare => CurrentMode == OperatingMode.Compare;
+    public bool IsModeTestButton => CurrentMode == OperatingMode.Test;
+
+    partial void OnCurrentModeChanged(OperatingMode value)
+    {
+        OnPropertyChanged(nameof(IsModeSelect));
+        OnPropertyChanged(nameof(IsModeCompare));
+        OnPropertyChanged(nameof(IsModeTestButton));
+    }
+
     // Active summary chips
     [ObservableProperty] private bool _showSummaryChips;
     [ObservableProperty] private string _summarySourceChip = string.Empty;
@@ -146,6 +240,49 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public event EventHandler? OpenSettingsRequested;
     public event EventHandler? MinimizeToTrayRequested;
+
+    [RelayCommand]
+    private void ToggleChainDrawer() => IsChainDrawerOpen = !IsChainDrawerOpen;
+
+    /// <summary>Consecutive silent ticks before the needle parks (~3 x 60 ms).</summary>
+    private const int VuSilenceParkTicks = 3;
+
+    private int _vuSilenceTicks;
+
+    private void UpdateVuMeters()
+    {
+        // POWER OFF: the meter is unlit -> park both needles at the left stop (the XAML style
+        // swaps the face to the dark 'vu-face-off' artwork and dims the needles), and skip the
+        // peak sampling entirely.
+        if (!IsPoweredOn)
+        {
+            VuLeftAngle = VuMeterScale.MinAngle;
+            VuRightAngle = VuMeterScale.MinAngle;
+            _vuSilenceTicks = 0;
+            return;
+        }
+
+        if (!_audioController.TryGetPlaybackPeakLevels(out float left, out float right))
+        {
+            left = 0f;
+            right = 0f;
+        }
+
+        // Nothing playing: park. Without this the needle only creeps towards the left stop on the
+        // smoothing tail and appears to rest mid-scale.
+        bool silent = VuMeterScale.IsSilent(left) && VuMeterScale.IsSilent(right);
+        _vuSilenceTicks = silent ? _vuSilenceTicks + 1 : 0;
+        if (_vuSilenceTicks >= VuSilenceParkTicks)
+        {
+            VuLeftAngle = VuMeterScale.MinAngle;
+            VuRightAngle = VuMeterScale.MinAngle;
+            return;
+        }
+
+        double trimDb = _configService.Current.VuSensitivityDb;
+        VuLeftAngle = VuMeterScale.StepAngle(VuLeftAngle, VuMeterScale.ToAngle(left, trimDb));
+        VuRightAngle = VuMeterScale.StepAngle(VuRightAngle, VuMeterScale.ToAngle(right, trimDb));
+    }
 
     [RelayCommand]
     private async Task TogglePowerAsync()
@@ -368,6 +505,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var cfg = _configService.Current;
         var aliases = cfg.PortAliases;
 
+        SyncRackSkin(cfg);
+
         RebuildQuickProfiles(cfg);
 
         IsOnline = status == ConnectionStatus.Online && state is not null;
@@ -516,20 +655,29 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void RebuildQuickProfiles(AppConfig cfg)
     {
         QuickProfiles.Clear();
+        TopQuickProfiles.Clear();
+
         foreach (var p in cfg.Profiles)
         {
             var tip = p.PlaybackDeviceName is not null
                 ? $"{p.PlaybackDeviceName}\n{p.FormatSasChainSummary(cfg.PortAliases)}"
                 : p.FormatSasChainSummary(cfg.PortAliases);
 
-            QuickProfiles.Add(new QuickProfileItemViewModel
+            var item = new QuickProfileItemViewModel
             {
                 Id = p.Id,
                 Name = p.Name,
                 TooltipText = tip,
                 IsActive = _chainEngine.ActiveProfileId == p.Id
-            });
+            };
+
+            QuickProfiles.Add(item);
+
+            // The rack drawer only shows the TOP 5 entries (order matches the settings list).
+            if (TopQuickProfiles.Count < 5)
+                TopQuickProfiles.Add(item);
         }
+
         ShowQuickProfiles = QuickProfiles.Count > 0;
     }
 
@@ -590,6 +738,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public void Dispose()
     {
+        _vuTimer.Stop();
         _syncService.SnapshotChanged -= OnSnapshotChanged;
         _configService.ConfigChanged -= OnConfigChanged;
         _chainEngine.ActiveProfileChanged -= OnActiveProfileChanged;

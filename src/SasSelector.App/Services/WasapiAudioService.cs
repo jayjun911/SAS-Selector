@@ -104,6 +104,34 @@ public sealed class WasapiAudioService : IWindowsAudioController, IMMNotificatio
         }
     }
 
+    public bool TryGetPlaybackPeakLevels(out float left, out float right)
+    {
+        left = 0f;
+        right = 0f;
+
+        try
+        {
+            lock (_gate)
+            {
+                if (!_enumerator.HasDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia))
+                    return false;
+
+                using var device = _enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                var peaks = device.AudioMeterInformation.PeakValues;
+                if (peaks is null || peaks.Count == 0)
+                    return false;
+
+                left = Math.Clamp(peaks[0], 0f, 1f);
+                right = Math.Clamp(peaks.Count > 1 ? peaks[1] : peaks[0], 0f, 1f);
+                return true;
+            }
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private static bool IsDevicePlayingAudio(MMDevice device, float peakThreshold)
     {
         try

@@ -231,6 +231,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     // General, Theme & Startup
     public IReadOnlyList<ThemeOption> ThemeOptions { get; } = ThemeService.GetAvailableThemes();
     [ObservableProperty] private ThemeOption? _selectedThemeOption;
+
+    // VU meter sensitivity (dB trim; 0 = 0 dBFS at the right stop)
+    [ObservableProperty] private double _vuSensitivityDb = -12;
+    [ObservableProperty] private string _vuSensitivityLabel = "-12 dB";
     [ObservableProperty] private bool _launchOnWindowsStartup;
     [ObservableProperty] private bool _startMinimizedToTray;
     [ObservableProperty] private bool _minimizeToTrayOnClose = true;
@@ -296,6 +300,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
         ThemeService.ApplyTheme(value.Theme);
     }
+
+    partial void OnVuSensitivityDbChanged(double value) =>
+        VuSensitivityLabel = $"{value:0} dB";
 
     partial void OnSourceAlias1Changed(string value) => RefreshAliasDependentLabels();
     partial void OnSourceAlias2Changed(string value) => RefreshAliasDependentLabels();
@@ -462,6 +469,39 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
         RefreshAliasDependentLabels();
         RefreshEventRuleRows();
+    }
+
+    /// <summary>
+    /// Reorders the profile list (TOP 5 rack drawer + tray menu follow this order).
+    /// Called by drag &amp; drop in the settings profile list.
+    /// </summary>
+    public void ReorderProfile(ProfileRowViewModel dragged, ProfileRowViewModel target)
+    {
+        if (ReferenceEquals(dragged, target))
+            return;
+
+        int from = Profiles.IndexOf(dragged);
+        int to = Profiles.IndexOf(target);
+        if (from < 0 || to < 0)
+            return;
+
+        Profiles.Move(from, to);
+        SelectedProfile = dragged;
+    }
+
+    /// <summary>Moves the selected profile by <paramref name="delta"/> (-1 = up, +1 = down).</summary>
+    public void MoveSelectedProfile(int delta)
+    {
+        if (SelectedProfile is null)
+            return;
+
+        int index = Profiles.IndexOf(SelectedProfile);
+        int target = index + delta;
+        if (index < 0 || target < 0 || target >= Profiles.Count)
+            return;
+
+        Profiles.Move(index, target);
+        SelectedProfile = Profiles[target];
     }
 
     [RelayCommand]
@@ -736,6 +776,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             c.LaunchOnWindowsStartup = LaunchOnWindowsStartup;
             c.StartMinimizedToTray = StartMinimizedToTray;
             c.MinimizeToTrayOnClose = MinimizeToTrayOnClose;
+            c.VuSensitivityDb = VuSensitivityDb;
             c.AutoPowerOnViaShortcut = AutoPowerOnViaShortcut;
             c.CheckUpdatesOnStartup = CheckUpdatesOnStartup;
             c.EqualizerApoConfigPath = EqualizerApoConfigPath.Trim();
@@ -810,6 +851,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         LaunchOnWindowsStartup = cfg.LaunchOnWindowsStartup || _startupManager.IsStartupEnabled();
         StartMinimizedToTray = cfg.StartMinimizedToTray;
         MinimizeToTrayOnClose = cfg.MinimizeToTrayOnClose;
+        VuSensitivityDb = cfg.VuSensitivityDb;
         AutoPowerOnViaShortcut = cfg.AutoPowerOnViaShortcut;
         CheckUpdatesOnStartup = cfg.CheckUpdatesOnStartup;
         EqualizerApoConfigPath = cfg.EqualizerApoConfigPath;

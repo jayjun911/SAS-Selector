@@ -29,6 +29,17 @@
 
   <ItemGroup>
     <Resource Include="..\..\assets\app.ico" Link="Assets\app.ico" />
+    <Resource Include="..\..\assets\skin\lamp-off.png" Link="Assets\Skin\lamp-off.png" />
+    <Resource Include="..\..\assets\skin\lamp-on.png" Link="Assets\Skin\lamp-on.png" />
+    <Resource Include="..\..\assets\skin\power-off.png" Link="Assets\Skin\power-off.png" />
+    <Resource Include="..\..\assets\skin\power-on.png" Link="Assets\Skin\power-on.png" />
+    <Resource Include="..\..\assets\skin\vu-face.png" Link="Assets\Skin\vu-face.png" />
+    <Resource Include="..\..\assets\skin\vu-face-off.png" Link="Assets\Skin\vu-face-off.png" />
+    <Resource Include="..\..\assets\skin\logo-default.png" Link="Assets\Skin\logo-default.png" />
+    <Resource Include="..\..\assets\skin\logo-default-off.png" Link="Assets\Skin\logo-default-off.png" />
+    <Resource Include="..\..\assets\skin\logo-mcintosh.png" Link="Assets\Skin\logo-mcintosh.png" />
+    <Resource Include="..\..\assets\skin\logo-mcintosh-off.png" Link="Assets\Skin\logo-mcintosh-off.png" />
+    <Resource Include="..\..\assets\skin\panel-bg.png" Link="Assets\Skin\panel-bg.png" />
   </ItemGroup>
 
 </Project>

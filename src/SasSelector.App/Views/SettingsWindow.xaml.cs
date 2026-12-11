@@ -191,6 +191,61 @@ public partial class SettingsWindow : Window
             _viewModel.EditProfileCommand.Execute(null);
     }
 
+    // --- Profile order (drag & drop on the handle column) ---------------------
+    private Point _profileDragStart;
+    private ProfileRowViewModel? _profileDragCandidate;
+
+    private void ProfileList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _profileDragStart = e.GetPosition(ProfileList);
+        _profileDragCandidate = FindProfileRow(e.OriginalSource as DependencyObject);
+    }
+
+    private void ProfileList_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _profileDragCandidate is null)
+            return;
+
+        var position = e.GetPosition(ProfileList);
+        if (Math.Abs(position.Y - _profileDragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+            return;
+
+        DragDrop.DoDragDrop(ProfileList, _profileDragCandidate, DragDropEffects.Move);
+        _profileDragCandidate = null;
+    }
+
+    private void ProfileList_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(typeof(ProfileRowViewModel)) ? DragDropEffects.Move : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private void ProfileList_Drop(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetData(typeof(ProfileRowViewModel)) is not ProfileRowViewModel dragged)
+            return;
+
+        var target = FindProfileRow(e.OriginalSource as DependencyObject);
+        if (target is null)
+            return;
+
+        _viewModel.ReorderProfile(dragged, target);
+        e.Handled = true;
+    }
+
+    private static ProfileRowViewModel? FindProfileRow(DependencyObject? source)
+    {
+        while (source is not null)
+        {
+            if (source is ListViewItem { DataContext: ProfileRowViewModel row })
+                return row;
+
+            source = System.Windows.Media.VisualTreeHelper.GetParent(source);
+        }
+
+        return null;
+    }
+
     private void EventRuleList_MouseDoubleClick(object sender, MouseButtonEventArgs e)
     {
         if (_viewModel.EditEventRuleCommand.CanExecute(null))
