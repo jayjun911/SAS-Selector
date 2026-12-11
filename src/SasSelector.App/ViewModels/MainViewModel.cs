@@ -1,5 +1,8 @@
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -63,11 +66,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly SoundChainEngine _chainEngine;
     private readonly AutoPowerController _autoPowerController;
     private readonly IWindowsAudioController _audioController;
+    private readonly IMediaSessionService _mediaService;
 
     private DeviceState? _lastState;
     private ConnectionStatus _lastStatus = ConnectionStatus.Connecting;
     private bool _suppressPlaybackSelection;
     private readonly DispatcherTimer _vuTimer;
+    private readonly DispatcherTimer _mediaTimer;
 
     public MainViewModel(
         DeviceSyncService syncService,
@@ -75,7 +80,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         INotificationService notificationService,
         SoundChainEngine chainEngine,
         AutoPowerController autoPowerController,
-        IWindowsAudioController audioController)
+        IWindowsAudioController audioController,
+        IMediaSessionService mediaService)
     {
         _syncService = syncService;
         _configService = configService;
@@ -83,6 +89,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _chainEngine = chainEngine;
         _autoPowerController = autoPowerController;
         _audioController = audioController;
+        _mediaService = mediaService;
 
         for (int i = 0; i < PortAliases.SlotCount; i++)
         {
@@ -98,12 +105,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _audioController.EndpointsChanged += OnAudioEndpointsChanged;
 
         RefreshPlaybackDevices();
+
+        // Media (album view) poller - created before the first state rebuild because SyncAlbumView
+        // runs from RebuildViewFromState and starts/stops this timer.
+        _mediaTimer = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        _mediaTimer.Tick += (_, _) => _ = PollMediaAsync();
+
         RebuildViewFromState(_syncService.Status, _syncService.CurrentState, _syncService.ActiveBaseUri);
         _vuTimer = new DispatcherTimer(DispatcherPriority.Render)
         {
             Interval = TimeSpan.FromMilliseconds(60)
         };
-        _vuTimer.Tick += (_, _) => UpdateVuMeters();
+        _vuTimer.Tick += (_, _) => OnUiTick();
         _vuTimer.Start();
     }
 
@@ -148,6 +164,31 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _isChainDrawerOpen;
     [ObservableProperty] private double _vuLeftAngle = VuMeterScale.MinAngle;
     [ObservableProperty] private double _vuRightAngle = VuMeterScale.MinAngle;
+
+    // Album view (rack centre section): the ALBUM lamp swaps the VU meters for the PC media session.
+    [ObservableProperty] private bool _albumView;
+    [ObservableProperty] private string _albumTitleText = string.Empty;
+    [ObservableProperty] private string _albumArtistText = string.Empty;
+    [ObservableProperty] private string _albumNameText = string.Empty;
+    [ObservableProperty] private string _mediaSourceLabel = string.Empty;
+    [ObservableProperty] private bool _hasMediaSession;
+    [ObservableProperty] private bool _hasAlbumArt;
+    [ObservableProperty] private bool _isMediaPlaying;
+    [ObservableProperty] private bool _canTogglePlayPause;
+    [ObservableProperty] private bool _canSkipNext;
+    [ObservableProperty] private bool _canSkipPrevious;
+    [ObservableProperty] private bool _canSeek;
+    [ObservableProperty] private string _mediaElapsedText = "00:00";
+    [ObservableProperty] private string _mediaDurationText = "--:--";
+    [ObservableProperty] private double _mediaProgressPercent;
+    [ObservableProperty] private ImageSource? _albumArtSource;
+
+    private MediaPlaybackSnapshot _mediaSnapshot = MediaPlaybackSnapshot.Empty;
+    private DateTime _mediaSnapshotUtc = DateTime.UtcNow;
+    private bool _mediaPollInFlight;
+    private bool _suppressAlbumViewSave;
+    private string _albumArtSignature = string.Empty;
+    private bool _isSeeking;
 
     // Rack skins (logo artwork between the VU meters). Each skin has a lit and an unlit (power off)
     // logo so the logo dims together with the VU meters.
@@ -282,6 +323,226 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         double trimDb = _configService.Current.VuSensitivityDb;
         VuLeftAngle = VuMeterScale.StepAngle(VuLeftAngle, VuMeterScale.ToAngle(left, trimDb));
         VuRightAngle = VuMeterScale.StepAngle(VuRightAngle, VuMeterScale.ToAngle(right, trimDb));
+    }
+
+    /// <summary>60 ms UI tick: VU ballistics, or the album view progress bar while it is visible.</summary>
+    private void OnUiTick()
+    {
+        if (AlbumView)
+        {
+            // The VU meters are hidden - keep the progress bar moving instead of sampling peaks.
+            UpdateMediaProgressUi();
+            return;
+        }
+
+        UpdateVuMeters();
+    }
+
+    partial void OnAlbumViewChanged(bool value)
+    {
+        if (value)
+        {
+            _mediaTimer.Start();
+            _ = PollMediaAsync();
+        }
+        else
+        {
+            _mediaTimer.Stop();
+        }
+
+        if (_suppressAlbumViewSave || _configService.Current.AlbumView == value)
+            return;
+
+        _configService.Update(c => c.AlbumView = value);
+    }
+
+    private void SyncAlbumView(AppConfig cfg)
+    {
+        if (AlbumView == cfg.AlbumView)
+            return;
+
+        _suppressAlbumViewSave = true;
+        try
+        {
+            AlbumView = cfg.AlbumView;
+        }
+        finally
+        {
+            _suppressAlbumViewSave = false;
+        }
+    }
+
+    [RelayCommand]
+    private void ToggleAlbumView() => AlbumView = !AlbumView;
+
+    [RelayCommand]
+    private async Task ToggleMediaPlayPauseAsync()
+    {
+        var snapshot = _mediaSnapshot;
+        bool ok = snapshot.IsPlaying
+            ? await _mediaService.TryPauseAsync()
+            : await _mediaService.TryPlayAsync();
+
+        if (!ok)
+            await _mediaService.TryTogglePlayPauseAsync();   // fallback for players that only toggle
+
+        await Task.Delay(150);
+        await PollMediaAsync();
+    }
+
+    [RelayCommand]
+    private async Task NextTrackAsync()
+    {
+        if (!CanSkipNext)
+            return;
+
+        await _mediaService.TrySkipNextAsync();
+        await Task.Delay(250);
+        await PollMediaAsync();
+    }
+
+    [RelayCommand]
+    private async Task PreviousTrackAsync()
+    {
+        if (!CanSkipPrevious)
+            return;
+
+        await _mediaService.TrySkipPreviousAsync();
+        await Task.Delay(250);
+        await PollMediaAsync();
+    }
+
+    /// <summary>Live preview while the user drags the seek bar (no seek is sent yet).</summary>
+    [RelayCommand]
+    private void PreviewSeek(double percent)
+    {
+        if (!CanSeek || !_mediaSnapshot.HasSession)
+            return;
+
+        _isSeeking = true;
+        double clamped = Math.Clamp(percent, 0, 100);
+        MediaProgressPercent = clamped;
+        MediaElapsedText = MediaPlaybackSnapshot.FormatClock(
+            _mediaSnapshot.PositionForRatio(clamped / 100.0));
+    }
+
+    /// <summary>Commits the seek when the mouse is released on the seek bar.</summary>
+    [RelayCommand]
+    private async Task CommitSeekAsync(double percent)
+    {
+        _isSeeking = false;
+        if (!CanSeek || !_mediaSnapshot.HasSession)
+            return;
+
+        var target = _mediaSnapshot.PositionForRatio(Math.Clamp(percent, 0, 100) / 100.0);
+        await _mediaService.TrySeekAsync(target);
+        await Task.Delay(200);
+        await PollMediaAsync();
+    }
+
+    /// <summary>Polls the GSMTC session (1 s) and refreshes the album view bindings.</summary>
+    private async Task PollMediaAsync()
+    {
+        if (_mediaPollInFlight)
+            return;
+
+        _mediaPollInFlight = true;
+        try
+        {
+            var snapshot = await _mediaService.GetCurrentAsync();
+            _mediaSnapshot = snapshot;
+            _mediaSnapshotUtc = DateTime.UtcNow;
+            ApplyMediaSnapshot(snapshot);
+            UpdateMediaProgressUi();
+        }
+        catch
+        {
+        }
+        finally
+        {
+            _mediaPollInFlight = false;
+        }
+    }
+
+    private void ApplyMediaSnapshot(MediaPlaybackSnapshot snapshot)
+    {
+        HasMediaSession = snapshot.HasSession;
+        AlbumTitleText = snapshot.HasSession
+            ? (string.IsNullOrWhiteSpace(snapshot.Title) ? "알 수 없는 트랙" : snapshot.Title)
+            : string.Empty;
+        AlbumArtistText = snapshot.Artist;
+        AlbumNameText = snapshot.Album;
+        MediaSourceLabel = snapshot.SourceLabel;
+        IsMediaPlaying = snapshot.IsPlaying;
+        CanTogglePlayPause = snapshot.CanTogglePlayPause || snapshot.CanPlay || snapshot.CanPause;
+        CanSkipNext = snapshot.CanSkipNext;
+        CanSkipPrevious = snapshot.CanSkipPrevious;
+        CanSeek = snapshot.CanSeek;
+        MediaDurationText = snapshot.HasSession ? snapshot.DurationText : "--:--";
+        HasAlbumArt = snapshot.HasAlbumArt;
+
+        var signature = snapshot.HasAlbumArt
+            ? $"{snapshot.Title}|{snapshot.Artist}|{snapshot.Album}|{snapshot.AlbumArt!.Length}"
+            : string.Empty;
+
+        if (string.Equals(signature, _albumArtSignature, StringComparison.Ordinal))
+            return;
+
+        _albumArtSignature = signature;
+        AlbumArtSource = CreateAlbumArtSource(snapshot.AlbumArt);
+    }
+
+    /// <summary>Moves the progress bar between the 1 s polls (position + elapsed wall clock).</summary>
+    private void UpdateMediaProgressUi()
+    {
+        // While the user drags the seek bar the preview owns the bar (do not fight it).
+        if (_isSeeking)
+            return;
+
+        var snapshot = _mediaSnapshot;
+        if (!snapshot.HasSession || snapshot.Duration <= TimeSpan.Zero)
+        {
+            MediaProgressPercent = 0;
+            MediaElapsedText = MediaPlaybackSnapshot.FormatClock(TimeSpan.Zero);
+            return;
+        }
+
+        var position = snapshot.Position;
+        if (snapshot.IsPlaying)
+            position += DateTime.UtcNow - _mediaSnapshotUtc;
+
+        if (position < TimeSpan.Zero)
+            position = TimeSpan.Zero;
+        if (position > snapshot.Duration)
+            position = snapshot.Duration;
+
+        MediaElapsedText = MediaPlaybackSnapshot.FormatClock(position);
+        double percent = position.TotalMilliseconds / snapshot.Duration.TotalMilliseconds * 100.0;
+        MediaProgressPercent = double.IsNaN(percent) ? 0 : Math.Clamp(percent, 0, 100);
+    }
+
+    /// <summary>Decodes the GSMTC thumbnail to a frozen bitmap (132 DIP art decoded at 264 px).</summary>
+    private static ImageSource? CreateAlbumArtSource(byte[]? bytes)
+    {
+        if (bytes is not { Length: > 0 })
+            return null;
+
+        try
+        {
+            using var stream = new MemoryStream(bytes);
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.DecodePixelWidth = 264;
+            image.StreamSource = stream;
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     [RelayCommand]
@@ -506,6 +767,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var aliases = cfg.PortAliases;
 
         SyncRackSkin(cfg);
+        SyncAlbumView(cfg);
 
         RebuildQuickProfiles(cfg);
 
@@ -739,6 +1001,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         _vuTimer.Stop();
+        _mediaTimer.Stop();
         _syncService.SnapshotChanged -= OnSnapshotChanged;
         _configService.ConfigChanged -= OnConfigChanged;
         _chainEngine.ActiveProfileChanged -= OnActiveProfileChanged;

@@ -123,7 +123,21 @@ public partial class TrayMenuWindow : Window
         // A close was already requested while Show() was only queued (re-entrant tray click):
         // stay invisible and let the deferred Close() finish instead of flashing the menu.
         if (_closing)
+        {
+            // The earlier deferred Close() can run before the window exists and then be swallowed;
+            // retry now that it is up (still outside the Loaded broadcast, so it is safe).
+            Dispatcher.BeginInvoke(DispatcherPriority.Background, (Action)(() =>
+            {
+                try
+                {
+                    Close();
+                }
+                catch (InvalidOperationException)
+                {
+                }
+            }));
             return;
+        }
 
         PlaceMenu();
         Opacity = 1;

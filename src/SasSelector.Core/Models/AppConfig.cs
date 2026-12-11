@@ -91,6 +91,12 @@ public sealed class AppConfig
     /// </summary>
     public double VuSensitivityDb { get; set; } = -15;
 
+    /// <summary>
+    /// Rack centre section shows the album art view (true) instead of the VU meters (false).
+    /// Toggled by the ALBUM lamp button left of MORE.
+    /// </summary>
+    public bool AlbumView { get; set; }
+
     public bool LaunchOnWindowsStartup { get; set; }
     public bool StartMinimizedToTray { get; set; }
     public bool MinimizeToTrayOnClose { get; set; } = true;
@@ -208,6 +214,7 @@ public sealed class AppConfig
             Theme = Theme,
             RackSkin = RackSkin,
             VuSensitivityDb = VuSensitivityDb,
+            AlbumView = AlbumView,
             StartMinimizedToTray = StartMinimizedToTray,
             MinimizeToTrayOnClose = MinimizeToTrayOnClose,
             CheckUpdatesOnStartup = CheckUpdatesOnStartup,

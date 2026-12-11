@@ -1,0 +1,17 @@
+<UserControl x:Class="SasSelector.App.Views.Controls.MarqueeTextBlock"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ClipToBounds="True"
+             SnapsToDevicePixels="True">
+    <!-- Marquee for long album titles: the text rolls left only when it does not fit, and loops
+         seamlessly because a second copy follows one gap behind. -->
+    <Grid x:Name="Viewport" ClipToBounds="True">
+        <StackPanel x:Name="Track" Orientation="Horizontal" HorizontalAlignment="Left">
+            <StackPanel.RenderTransform>
+                <TranslateTransform x:Name="Shift" />
+            </StackPanel.RenderTransform>
+            <TextBlock x:Name="Primary" />
+            <TextBlock x:Name="Secondary" Margin="32,0,0,0" Visibility="Collapsed" />
+        </StackPanel>
+    </Grid>
+</UserControl>
