@@ -265,6 +265,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     // Auto Power (inside Event Trigger tab)
     [ObservableProperty] private bool _autoPowerEnabled;
     [ObservableProperty] private int _autoPowerSilenceSeconds = 180;
+    [ObservableProperty] private bool _keepAliveOnMediaSession = true;
     [ObservableProperty] private bool _excludedSource1;
     [ObservableProperty] private bool _excludedSource2;
     [ObservableProperty] private bool _excludedSource3;
@@ -805,6 +806,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             c.AutoPower.Enabled = AutoPowerEnabled;
             c.AutoPower.SilenceTimeoutSeconds = AutoPowerSilenceSeconds;
             c.AutoPower.AudioScope = AutoPowerAudioScope.MappedPcDevicesOnly;
+            c.AutoPower.KeepAliveOnMediaSession = KeepAliveOnMediaSession;
             c.AutoPower.ExcludedSasSources = [ExcludedSource1, ExcludedSource2, ExcludedSource3];
         });
 
@@ -884,6 +886,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
         AutoPowerEnabled = cfg.AutoPower.Enabled;
         AutoPowerSilenceSeconds = cfg.AutoPower.SilenceTimeoutSeconds;
+        KeepAliveOnMediaSession = cfg.AutoPower.KeepAliveOnMediaSession;
         ExcludedSource1 = cfg.AutoPower.ExcludedSasSources[0];
         ExcludedSource2 = cfg.AutoPower.ExcludedSasSources[1];
         ExcludedSource3 = cfg.AutoPower.ExcludedSasSources[2];

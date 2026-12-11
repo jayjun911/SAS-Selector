@@ -12,6 +12,12 @@ public interface IMediaSessionService
     /// <summary>Toggles play/pause on the current session. False when unsupported or no session.</summary>
     Task<bool> TryTogglePlayPauseAsync();
 
+    /// <summary>
+    /// Cheap, non-blocking read of the PC media session state (GSMTC). Used by Auto Power every tick:
+    /// exclusive-mode players (Roon ...) show no endpoint peak but do report <c>Playing</c> here.
+    /// </summary>
+    MediaSessionActivity GetActivity();
+
     Task<bool> TryPlayAsync();
 
     Task<bool> TryPauseAsync();
@@ -35,8 +41,63 @@ public sealed class MediaSessionService : IMediaSessionService
     private const uint ReadChunk = 65_536;
 
     private GlobalSystemMediaTransportControlsSessionManager? _manager;
+    private bool _managerRequestInFlight;
     private string? _artSignature;
     private byte[]? _artBytes;
+
+    /// <summary>
+    /// Reads the media session state synchronously from the cached manager (no async metadata call), so it
+    /// is cheap enough for the 500 ms Auto Power tick. The manager is requested once in the background.
+    /// </summary>
+    public MediaSessionActivity GetActivity()
+    {
+        _ = GetManagerAsync();   // fire-and-forget; no-op once the manager is cached
+
+        var manager = _manager;
+        if (manager is null)
+            return MediaSessionActivity.Empty;
+
+        try
+        {
+            const GlobalSystemMediaTransportControlsSessionPlaybackStatus playing =
+                GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+
+            // Any session that is actually playing wins (Roon keeps playing while Spotify is paused ...).
+            foreach (var session in manager.GetSessions())
+            {
+                var info = session.GetPlaybackInfo();
+                if (info.PlaybackStatus != playing)
+                    continue;
+
+                var controls = info.Controls;
+                return new MediaSessionActivity(
+                    HasSession: true,
+                    IsPlaying: true,
+                    CanSkipNext: controls.IsNextEnabled,
+                    CanSkipPrevious: controls.IsPreviousEnabled,
+                    CanSeek: controls.IsPlaybackPositionEnabled,
+                    SourceAppId: session.SourceAppUserModelId);
+            }
+
+            // Nothing playing: still report the current session (paused) for the status text.
+            var current = manager.GetCurrentSession();
+            if (current is null)
+                return MediaSessionActivity.Empty;
+
+            var pausedInfo = current.GetPlaybackInfo();
+            return new MediaSessionActivity(
+                HasSession: true,
+                IsPlaying: false,
+                CanSkipNext: pausedInfo.Controls.IsNextEnabled,
+                CanSkipPrevious: pausedInfo.Controls.IsPreviousEnabled,
+                CanSeek: pausedInfo.Controls.IsPlaybackPositionEnabled,
+                SourceAppId: current.SourceAppUserModelId);
+        }
+        catch
+        {
+            return MediaSessionActivity.Empty;
+        }
+    }
 
     public async Task<MediaPlaybackSnapshot> GetCurrentAsync()
     {
@@ -137,6 +198,11 @@ public sealed class MediaSessionService : IMediaSessionService
         if (_manager is not null)
             return _manager;
 
+        // Only one RequestAsync at a time (GetActivity() calls this fire-and-forget every 500 ms).
+        if (_managerRequestInFlight)
+            return null;
+
+        _managerRequestInFlight = true;
         try
         {
             _manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
@@ -144,6 +210,10 @@ public sealed class MediaSessionService : IMediaSessionService
         catch
         {
             _manager = null;
+        }
+        finally
+        {
+            _managerRequestInFlight = false;
         }
 
         return _manager;

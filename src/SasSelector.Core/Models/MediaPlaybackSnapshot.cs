@@ -52,6 +52,26 @@ public static class MediaSourceLabel
 }
 
 /// <summary>
+/// Lightweight snapshot of the PC media sessions (GSMTC) for Auto Power.
+/// Players that render through WASAPI <b>exclusive</b> mode (Roon, HQPlayer, Audirvana ...) make the
+/// endpoint peak meter read silence and create no audio sessions, yet they still publish a media session
+/// with <c>PlaybackStatus = Playing</c>. That signal keeps the hardware on.
+/// </summary>
+public readonly record struct MediaSessionActivity(
+    bool HasSession,
+    bool IsPlaying,
+    bool CanSkipNext,
+    bool CanSkipPrevious,
+    bool CanSeek,
+    string? SourceAppId)
+{
+    public static MediaSessionActivity Empty => default;
+
+    /// <summary>Small chip label for the source app (ROON / SPOTIFY / CHROME ...).</summary>
+    public string SourceLabel => MediaSourceLabel.FromAppUserModelId(SourceAppId);
+}
+
+/// <summary>
 /// Snapshot of the PC media session shown by the rack album view. Plain data (no WinRT types) so the
 /// view model and the unit tests stay portable.
 /// </summary>

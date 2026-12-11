@@ -123,6 +123,13 @@ public sealed class AutoPowerConfig
     public AutoPowerAudioScope AudioScope { get; set; } = AutoPowerAudioScope.MappedPcDevicesOnly;
 
     /// <summary>
+    /// Treat a playing PC media session (GSMTC — Roon, HQPlayer, browsers, ...) as "audio playing" even
+    /// when the endpoint peak meter is silent. Exclusive-mode players bypass the Windows audio engine, so
+    /// the peak meter and session list show nothing while the media session still reports Playing.
+    /// </summary>
+    public bool KeepAliveOnMediaSession { get; set; } = true;
+
+    /// <summary>
     /// Source indices (0..2) connected to non-PC external gear (e.g. LP/CDP).
     /// When an excluded source is active on S.A.S, Auto Power leaves power alone.
     /// </summary>
@@ -144,6 +151,7 @@ public sealed class AutoPowerConfig
             PeakThreshold = PeakThreshold,
             ManualOffCooldownSeconds = ManualOffCooldownSeconds,
             AudioScope = AudioScope,
+            KeepAliveOnMediaSession = KeepAliveOnMediaSession,
             ExcludedSasSources = flags
         };
     }

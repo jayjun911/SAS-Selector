@@ -478,7 +478,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         CanSkipNext = snapshot.CanSkipNext;
         CanSkipPrevious = snapshot.CanSkipPrevious;
         CanSeek = snapshot.CanSeek;
-        MediaDurationText = snapshot.HasSession ? snapshot.DurationText : "--:--";
+        MediaDurationText = snapshot.HasSession && snapshot.Duration > TimeSpan.Zero
+            ? snapshot.DurationText
+            : "--:--";
         HasAlbumArt = snapshot.HasAlbumArt;
 
         var signature = snapshot.HasAlbumArt
@@ -502,8 +504,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var snapshot = _mediaSnapshot;
         if (!snapshot.HasSession || snapshot.Duration <= TimeSpan.Zero)
         {
+            // e.g. Roon in WASAPI exclusive mode: no timeline exposed (00:00/00:00) -> show "--:--".
             MediaProgressPercent = 0;
-            MediaElapsedText = MediaPlaybackSnapshot.FormatClock(TimeSpan.Zero);
+            MediaElapsedText = "--:--";
             return;
         }
 

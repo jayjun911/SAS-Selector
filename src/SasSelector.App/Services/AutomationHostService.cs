@@ -22,6 +22,7 @@ public sealed class AutomationHostService : IDisposable
     private readonly IConfigService _configService;
     private readonly DeviceSyncService _syncService;
     private readonly IWindowsAudioController _audioController;
+    private readonly IMediaSessionService _mediaSession;
     private readonly SoundChainEngine _chainEngine;
     private readonly AutoPowerController _autoPowerController;
     private readonly INotificationService _notifications;
@@ -38,6 +39,7 @@ public sealed class AutomationHostService : IDisposable
         IConfigService configService,
         DeviceSyncService syncService,
         IWindowsAudioController audioController,
+        IMediaSessionService mediaSession,
         SoundChainEngine chainEngine,
         AutoPowerController autoPowerController,
         INotificationService notifications)
@@ -45,6 +47,7 @@ public sealed class AutomationHostService : IDisposable
         _configService = configService;
         _syncService = syncService;
         _audioController = audioController;
+        _mediaSession = mediaSession;
         _chainEngine = chainEngine;
         _autoPowerController = autoPowerController;
         _notifications = notifications;
@@ -128,8 +131,21 @@ public sealed class AutomationHostService : IDisposable
                 .Select(r => r.TargetDeviceId!))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
+        bool meterPlaying = cfg.AutoPower.Enabled &&
+                            _audioController.IsAudioPlaying(cfg.AutoPower.AudioScope, cfg.AutoPower.PeakThreshold, mappedDeviceIds);
+
+        // Exclusive-mode players (Roon, HQPlayer ...) bypass the Windows audio engine, so the peak meter
+        // stays at zero; the GSMTC media session still reports Playing and keeps the power on.
+        var media = cfg.AutoPower.Enabled && cfg.AutoPower.KeepAliveOnMediaSession
+            ? _mediaSession.GetActivity()
+            : MediaSessionActivity.Empty;
+
         bool playing = cfg.AutoPower.Enabled &&
-                       _audioController.IsAudioPlaying(AutoPowerAudioScope.MappedPcDevicesOnly, cfg.AutoPower.PeakThreshold, mappedDeviceIds);
+                       AutoPowerController.IsAudioPlaying(meterPlaying, media, cfg.AutoPower);
+
+        var playbackSource = cfg.AutoPower.KeepAliveOnMediaSession && !meterPlaying && media.IsPlaying
+            ? AutoPowerPlaybackSource.MediaSession
+            : AutoPowerPlaybackSource.PeakMeter;
 
         var excludedSources = cfg.GetExcludedSasSourceIndices();
         var eval = _autoPowerController.Evaluate(
@@ -138,7 +154,9 @@ public sealed class AutomationHostService : IDisposable
             _syncService.Status == ConnectionStatus.Online,
             playing,
             excludedSources,
-            cfg.PortAliases);
+            cfg.PortAliases,
+            playbackSource,
+            media.SourceLabel);
 
         LastAutoPowerEvaluation = eval;
         AutoPowerEvaluated?.Invoke(this, eval);

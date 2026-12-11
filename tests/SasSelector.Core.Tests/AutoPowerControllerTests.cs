@@ -75,6 +75,78 @@ public sealed class AutoPowerControllerTests
     }
 
     [Fact]
+    public void IsAudioPlaying_UsesMediaSessionForExclusiveModePlayers()
+    {
+        var cfg = new AutoPowerConfig { KeepAliveOnMediaSession = true };
+        var playingRoon = new MediaSessionActivity(true, true, true, true, false, "Roon");
+        var pausedRoon = new MediaSessionActivity(true, false, true, true, false, "Roon");
+
+        // Peak meter silent (exclusive mode) but the media session plays -> keep the power on.
+        Assert.True(AutoPowerController.IsAudioPlaying(false, playingRoon, cfg));
+        Assert.Equal("ROON", playingRoon.SourceLabel);
+
+        // Session paused -> still silence.
+        Assert.False(AutoPowerController.IsAudioPlaying(false, pausedRoon, cfg));
+
+        // Peak meter alone is enough (shared mode players).
+        Assert.True(AutoPowerController.IsAudioPlaying(true, MediaSessionActivity.Empty, cfg));
+
+        // Option disabled -> media session is ignored.
+        var optOut = new AutoPowerConfig { KeepAliveOnMediaSession = false };
+        Assert.False(AutoPowerController.IsAudioPlaying(false, playingRoon, optOut));
+        Assert.True(AutoPowerController.IsAudioPlaying(true, playingRoon, optOut));
+    }
+
+    [Fact]
+    public void Evaluate_ReportsMediaSessionAsTheReasonForKeepingPowerOn()
+    {
+        var now = new DateTime(2026, 12, 12, 12, 0, 0, DateTimeKind.Utc);
+        var ctrl = new AutoPowerController(() => now);
+        var cfg = new AutoPowerConfig { Enabled = true, SilenceTimeoutSeconds = 300, PlaybackDebounceSeconds = 1 };
+        var excluded = new HashSet<int>();
+
+        // Roon (exclusive) playing while the device is ON: stays on, and the status explains why.
+        var on = ctrl.Evaluate(
+            cfg, StateWith(true, 0), isOnline: true, isAudioPlaying: true, excluded,
+            aliases: null,
+            playbackSource: AutoPowerPlaybackSource.MediaSession,
+            playbackSourceLabel: "ROON");
+
+        Assert.Equal(AutoPowerStatus.ActivePlaying, on.Status);
+        Assert.Equal(AutoPowerCommand.None, on.Command);
+        Assert.Contains("ROON", on.StatusMessage);
+        Assert.Contains("전원 유지", on.StatusMessage);
+
+        // Device OFF while Roon plays: the same signal turns it on after the debounce.
+        var first = ctrl.Evaluate(
+            cfg, StateWith(false, 0), true, true, excluded,
+            playbackSource: AutoPowerPlaybackSource.MediaSession, playbackSourceLabel: "ROON");
+        Assert.Equal(AutoPowerCommand.None, first.Command);
+        Assert.Contains("ROON", first.StatusMessage);
+
+        now = now.AddSeconds(1);
+        var on2 = ctrl.Evaluate(
+            cfg, StateWith(false, 0), true, true, excluded,
+            playbackSource: AutoPowerPlaybackSource.MediaSession, playbackSourceLabel: "ROON");
+        Assert.Equal(AutoPowerCommand.TurnOn, on2.Command);
+
+        // Peak-meter message stays the generic one.
+        var meter = ctrl.Evaluate(cfg, StateWith(true, 0), true, true, excluded,
+            playbackSource: AutoPowerPlaybackSource.PeakMeter);
+        Assert.Equal("PC 사운드 재생 감지 중 (전원 ON 유지)", meter.StatusMessage);
+    }
+
+    [Fact]
+    public void AutoPowerConfig_KeepAliveOnMediaSessionDefaultsOnAndIsCloned()
+    {
+        var cfg = new AutoPowerConfig();
+        Assert.True(cfg.KeepAliveOnMediaSession);
+
+        cfg.KeepAliveOnMediaSession = false;
+        Assert.False(cfg.Clone().KeepAliveOnMediaSession);
+    }
+
+    [Fact]
     public void NotifyManualPowerOff_SuppressesImmediateTurnOnWhileAudioStillPlays()
     {
         var now = new DateTime(2026, 11, 30, 12, 0, 0, DateTimeKind.Utc);

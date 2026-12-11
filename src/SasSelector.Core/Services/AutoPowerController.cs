@@ -20,6 +20,14 @@ public enum AutoPowerCommand
     TurnOff
 }
 
+/// <summary>Where the "audio is playing" decision came from (for status messages / diagnosis).</summary>
+public enum AutoPowerPlaybackSource
+{
+    None,
+    PeakMeter,
+    MediaSession
+}
+
 public sealed record AutoPowerEvaluation(
     AutoPowerStatus Status,
     AutoPowerCommand Command,
@@ -55,13 +63,25 @@ public sealed class AutoPowerController
         _silenceStartedUtc = null;
     }
 
+    /// <summary>
+    /// Combines the two "audio is playing" signals: the WASAPI peak meter (shared mode players) and the
+    /// GSMTC media session (exclusive-mode players such as Roon, whose endpoint meter stays silent).
+    /// </summary>
+    public static bool IsAudioPlaying(
+        bool peakMeterPlaying,
+        MediaSessionActivity media,
+        AutoPowerConfig config)
+        => peakMeterPlaying || (config.KeepAliveOnMediaSession && media.IsPlaying);
+
     public AutoPowerEvaluation Evaluate(
         AutoPowerConfig config,
         DeviceState? deviceState,
         bool isOnline,
         bool isAudioPlaying,
         IReadOnlySet<int> excludedSasSources,
-        PortAliases? aliases = null)
+        PortAliases? aliases = null,
+        AutoPowerPlaybackSource playbackSource = AutoPowerPlaybackSource.None,
+        string? playbackSourceLabel = null)
     {
         if (!config.Enabled)
         {
@@ -122,11 +142,21 @@ public sealed class AutoPowerController
         // Audio IS playing
         _silenceStartedUtc = null;
 
+        // Exclusive-mode players (Roon ...) are only visible through the GSMTC media session.
+        bool fromSession = playbackSource == AutoPowerPlaybackSource.MediaSession;
+        string sessionSource = string.IsNullOrWhiteSpace(playbackSourceLabel) ? "PC" : playbackSourceLabel;
+
         if (deviceState.IsPoweredOn)
         {
             _playbackDetectedSinceUtc = null;
             _waitingForSilenceAfterManualOff = false;
-            return new AutoPowerEvaluation(AutoPowerStatus.ActivePlaying, AutoPowerCommand.None, 0, "PC 사운드 재생 감지 중 (전원 ON 유지)");
+            return new AutoPowerEvaluation(
+                AutoPowerStatus.ActivePlaying,
+                AutoPowerCommand.None,
+                0,
+                fromSession
+                    ? $"{sessionSource} 미디어 재생 중 (독점 모드) → 전원 유지"
+                    : "PC 사운드 재생 감지 중 (전원 ON 유지)");
         }
 
         // Device is OFF while audio is playing: respect manual-off cooldown/silence latch
@@ -140,9 +170,19 @@ public sealed class AutoPowerController
         if ((now - _playbackDetectedSinceUtc.Value).TotalSeconds >= config.PlaybackDebounceSeconds)
         {
             _playbackDetectedSinceUtc = null;
-            return new AutoPowerEvaluation(AutoPowerStatus.WaitingPlaybackDebounce, AutoPowerCommand.TurnOn, 0, "사운드 감지 → 자동 전원 켜기");
+            return new AutoPowerEvaluation(
+                AutoPowerStatus.WaitingPlaybackDebounce,
+                AutoPowerCommand.TurnOn,
+                0,
+                fromSession
+                    ? $"{sessionSource} 미디어 재생 감지 → 자동 전원 켜기"
+                    : "사운드 감지 → 자동 전원 켜기");
         }
 
-        return new AutoPowerEvaluation(AutoPowerStatus.WaitingPlaybackDebounce, AutoPowerCommand.None, 0, "사운드 재생 확인 중...");
+        return new AutoPowerEvaluation(
+            AutoPowerStatus.WaitingPlaybackDebounce,
+            AutoPowerCommand.None,
+            0,
+            fromSession ? $"{sessionSource} 미디어 재생 확인 중..." : "사운드 재생 확인 중...");
     }
 }
