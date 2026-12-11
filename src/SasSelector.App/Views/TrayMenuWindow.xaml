@@ -1,0 +1,41 @@
+<Window x:Class="SasSelector.App.Views.TrayMenuWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="S.A.S Selector"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Topmost="True"
+        ShowInTaskbar="False"
+        ResizeMode="NoResize"
+        SizeToContent="WidthAndHeight"
+        WindowStartupLocation="Manual"
+        SnapsToDevicePixels="True"
+        UseLayoutRounding="True"
+        Opacity="0">
+
+    <!-- Tray menu rendered as a real window: no ContextMenu popup, no sub menu popups, no P/Invoke
+         dismissal watchdog. Closing is done by Deactivated (outside click) / Esc / item click. -->
+    <Border Background="{DynamicResource PopupBgBrush}"
+            BorderBrush="{DynamicResource LineBrush}"
+            BorderThickness="1"
+            CornerRadius="8"
+            Padding="4"
+            Margin="8"
+            MinWidth="210"
+            MaxWidth="420">
+        <Border.Effect>
+            <DropShadowEffect Color="#000000" BlurRadius="16" ShadowDepth="3" Opacity="0.45" />
+        </Border.Effect>
+
+        <ScrollViewer x:Name="ItemsScroll"
+                      MaxHeight="620"
+                      Focusable="True"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      SnapsToDevicePixels="True">
+            <StackPanel x:Name="ItemsHost"
+                        KeyboardNavigation.DirectionalNavigation="Cycle" />
+        </ScrollViewer>
+    </Border>
+</Window>

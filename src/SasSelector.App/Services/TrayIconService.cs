@@ -1,10 +1,9 @@
 using System.Diagnostics;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using H.NotifyIcon;
 using H.NotifyIcon.Core;
+using SasSelector.App.Views;
 using SasSelector.Core.Models;
 using SasSelector.Core.Services;
 
@@ -12,14 +11,31 @@ namespace SasSelector.App.Services;
 
 public sealed class TrayIconService : IDisposable
 {
+    /// <summary>
+    /// A tray click that just dismissed a menu must not reopen it again. Two cases land here:
+    /// the final WM_LBUTTONUP of a double click arrives right after TrayMouseDoubleClick, and
+    /// re-clicking the icon while a menu is open arrives right after the menu window was deactivated.
+    /// Both releases are swallowed inside this window instead of relying on click timing heuristics.
+    /// </summary>
+    private static readonly TimeSpan ReopenSuppressWindow = TimeSpan.FromMilliseconds(300);
+
     private readonly DeviceSyncService _syncService;
     private readonly IConfigService _configService;
     private readonly SoundChainEngine _chainEngine;
     private readonly IWindowsAudioController _audioController;
 
     private TaskbarIcon? _trayIcon;
-    private ContextMenu? _rightClickMenu;
-    private ContextMenu? _leftClickProfileMenu;
+    private TrayMenuWindow? _openMenu;
+    private TrayMenuKind _openMenuKind;
+    private DateTime _lastMenuDismissUtc = DateTime.MinValue;
+    private bool _menuOpenInProgress;
+
+    private enum TrayMenuKind
+    {
+        None,
+        Profiles,
+        Main
+    }
 
     public TrayIconService(
         DeviceSyncService syncService,
@@ -43,24 +59,20 @@ public sealed class TrayIconService : IDisposable
         if (_trayIcon is not null)
             return;
 
-        _rightClickMenu = CreateStyledContextMenu();
-        _leftClickProfileMenu = CreateStyledContextMenu();
-
         _trayIcon = new TaskbarIcon
         {
             IconSource = new BitmapImage(new Uri("pack://application:,,,/Assets/app.ico")),
             ToolTipText = "S.A.S Selector — 연결 중...",
-            ContextMenu = _rightClickMenu,
-            MenuActivation = PopupActivationMode.RightClick
+
+            // Menus are rendered by TrayMenuWindow, so H.NotifyIcon must never open its own
+            // ContextMenu: a popup based tray menu cannot be dismissed or sub-navigated reliably
+            // (handoff §8). Every click is handled explicitly below.
+            MenuActivation = PopupActivationMode.None
         };
 
         _trayIcon.TrayLeftMouseUp += OnTrayLeftMouseUp;
-        _trayIcon.TrayMouseDoubleClick += (_, _) =>
-        {
-            if (_leftClickProfileMenu is not null)
-                _leftClickProfileMenu.IsOpen = false;
-            ShowWindowRequested?.Invoke(this, EventArgs.Empty);
-        };
+        _trayIcon.TrayRightMouseUp += OnTrayRightMouseUp;
+        _trayIcon.TrayMouseDoubleClick += OnTrayMouseDoubleClick;
         _trayIcon.ForceCreate(enablesEfficiencyMode: false);
 
         _syncService.SnapshotChanged += OnSnapshotChanged;
@@ -70,14 +82,91 @@ public sealed class TrayIconService : IDisposable
         RefreshTrayUi(_syncService.Status, _syncService.CurrentState, _configService.Current);
     }
 
-    private void OnTrayLeftMouseUp(object sender, RoutedEventArgs e)
+    /// <summary>Closes the open tray menu, if any (main window restore, hotkey toggle, application exit).</summary>
+    public void CloseMenus(bool recordDismissal = true)
     {
-        if (_leftClickProfileMenu is null)
+        var menu = _openMenu;
+        if (menu is null)
             return;
 
-        RebuildLeftClickProfileMenu(_leftClickProfileMenu, _configService.Current);
-        _leftClickProfileMenu.Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint;
-        _leftClickProfileMenu.IsOpen = true;
+        _openMenu = null;
+        _openMenuKind = TrayMenuKind.None;
+        menu.Dismissed -= OnMenuDismissed;
+
+        if (recordDismissal)
+            _lastMenuDismissUtc = DateTime.UtcNow;
+
+        menu.CloseMenu();
+    }
+
+    private void OnTrayLeftMouseUp(object sender, RoutedEventArgs e) => OpenMenu(TrayMenuKind.Profiles);
+
+    private void OnTrayRightMouseUp(object sender, RoutedEventArgs e) => OpenMenu(TrayMenuKind.Main);
+
+    private void OnTrayMouseDoubleClick(object sender, RoutedEventArgs e)
+    {
+        // WM_LBUTTONDBLCLK is raised before the final WM_LBUTTONUP of the double click. Closing here and
+        // always stamping the dismissal keeps that release from reopening the profile menu (reported bug).
+        CloseMenus(recordDismissal: false);
+        _lastMenuDismissUtc = DateTime.UtcNow;
+        ShowWindowRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OpenMenu(TrayMenuKind kind)
+    {
+        // The shell forwards tray messages with SendMessage, so a click can be dispatched re-entrantly
+        // while we are still creating/showing a menu. Ignore those nested requests (the close/show
+        // window path also handles them) instead of building a second window stack.
+        if (_menuOpenInProgress)
+            return;
+
+        if (DateTime.UtcNow - _lastMenuDismissUtc < ReopenSuppressWindow)
+            return;
+
+        var entries = kind == TrayMenuKind.Profiles
+            ? BuildProfileMenu(_configService.Current)
+            : BuildMainMenu(_syncService.Status, _syncService.CurrentState, _configService.Current);
+
+        // Swapping menus must not count as a dismissal - that would swallow the next tray click.
+        CloseMenus(recordDismissal: false);
+
+        var window = new TrayMenuWindow();
+        window.Dismissed += OnMenuDismissed;
+        window.SetEntries(entries);
+
+        _openMenu = window;
+        _openMenuKind = kind;
+
+        _menuOpenInProgress = true;
+        try
+        {
+            window.ShowAboveCursor();
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException or InvalidOperationException)
+        {
+            // A tray click must never take the app (and its device automation) down: drop this instance.
+            window.Dismissed -= OnMenuDismissed;
+            if (ReferenceEquals(_openMenu, window))
+            {
+                _openMenu = null;
+                _openMenuKind = TrayMenuKind.None;
+                _lastMenuDismissUtc = DateTime.UtcNow;
+            }
+        }
+        finally
+        {
+            _menuOpenInProgress = false;
+        }
+    }
+
+    private void OnMenuDismissed(object? sender, EventArgs e)
+    {
+        if (!ReferenceEquals(sender, _openMenu))
+            return;
+
+        _openMenu = null;
+        _openMenuKind = TrayMenuKind.None;
+        _lastMenuDismissUtc = DateTime.UtcNow;
     }
 
     private void OnSnapshotChanged(object? sender, SyncSnapshot snapshot)
@@ -100,11 +189,19 @@ public sealed class TrayIconService : IDisposable
 
     private void RefreshTrayUi(ConnectionStatus status, DeviceState? state, AppConfig cfg)
     {
-        if (_trayIcon is null || _rightClickMenu is null)
+        if (_trayIcon is null)
             return;
 
         _trayIcon.ToolTipText = BuildTooltip(status, state, cfg.PortAliases);
-        RebuildRightClickMenuItems(_rightClickMenu, status, state, cfg.PortAliases);
+
+        // Keep a menu that is currently on screen in sync (device state, aliases or profiles changed).
+        if (_openMenu is not null)
+        {
+            var entries = _openMenuKind == TrayMenuKind.Profiles
+                ? BuildProfileMenu(cfg)
+                : BuildMainMenu(status, state, cfg);
+            _openMenu.SetEntries(entries);
+        }
     }
 
     private static string BuildTooltip(ConnectionStatus status, DeviceState? state, PortAliases aliases)
@@ -136,34 +233,20 @@ public sealed class TrayIconService : IDisposable
         return text.Length > 120 ? text[..120] : text;
     }
 
-    private void RebuildLeftClickProfileMenu(ContextMenu menu, AppConfig cfg)
+    private IReadOnlyList<TrayMenuEntry> BuildProfileMenu(AppConfig cfg)
     {
-        var palette = ThemeService.GetPalette(cfg.Theme);
-        ApplyMenuTheme(menu, palette);
-        menu.Items.Clear();
-
-        menu.Items.Add(CreateItem("S.A.S Selector 열기", palette, isBold: true, onClick: () =>
-            ShowWindowRequested?.Invoke(this, EventArgs.Empty)));
-
-        menu.Items.Add(new Separator());
-
-        var header = new MenuItem
+        var entries = new List<TrayMenuEntry>
         {
-            Header = new TextBlock
-            {
-                Text = "Sound Chain Profiles",
-                FontSize = 11,
-                FontWeight = FontWeights.SemiBold,
-                Foreground = new SolidColorBrush(palette.Muted)
-            },
-            IsEnabled = false
+            TrayMenuEntry.Action("S.A.S Selector 열기", () => ShowWindowRequested?.Invoke(this, EventArgs.Empty), isBold: true),
+            TrayMenuEntry.SeparatorEntry(),
+            TrayMenuEntry.HeaderEntry("Sound Chain Profiles")
         };
-        menu.Items.Add(header);
 
         if (cfg.Profiles.Count == 0)
         {
-            menu.Items.Add(CreateItem("등록된 프로필 없음 — 설정에서 추가...", palette, onClick: () =>
-                OpenSettingsRequested?.Invoke(this, EventArgs.Empty)));
+            entries.Add(TrayMenuEntry.Action(
+                "등록된 프로필 없음 — 설정에서 추가...",
+                () => OpenSettingsRequested?.Invoke(this, EventArgs.Empty)));
         }
         else
         {
@@ -171,69 +254,71 @@ public sealed class TrayIconService : IDisposable
             {
                 var p = profile;
                 bool isActive = _chainEngine.ActiveProfileId == p.Id;
-                var item = CreateItem(
+                entries.Add(TrayMenuEntry.Action(
                     p.Name,
-                    palette,
+                    () => _ = _chainEngine.ApplyProfileByIdAsync(p.Id, isExplicitUserOrShortcut: true),
                     isChecked: isActive,
                     isBold: isActive,
-                    onClick: () => _ = _chainEngine.ApplyProfileByIdAsync(p.Id, isExplicitUserOrShortcut: true));
-                item.ToolTip = p.FormatSasChainSummary(cfg.PortAliases);
-                menu.Items.Add(item);
+                    toolTip: p.FormatSasChainSummary(cfg.PortAliases)));
             }
         }
 
-        menu.Items.Add(new Separator());
-        menu.Items.Add(BuildWindowsPlaybackMenu(palette));
+        entries.Add(TrayMenuEntry.SeparatorEntry());
+        entries.Add(BuildWindowsPlaybackEntry());
+        return entries;
     }
 
-    private MenuItem BuildWindowsPlaybackMenu(ThemePalette palette)
+    private TrayMenuEntry BuildWindowsPlaybackEntry()
     {
-        var playbackMenu = CreateParentItem("Windows Playback", palette);
+        var rows = new List<TrayMenuEntry>();
         try
         {
             var endpoints = _audioController.GetPlaybackEndpoints();
             if (endpoints.Count == 0)
             {
-                var empty = CreateItem("활성 재생 장치 없음", palette, onClick: () => { });
-                empty.IsEnabled = false;
-                playbackMenu.Items.Add(empty);
-                return playbackMenu;
+                rows.Add(TrayMenuEntry.Action("활성 재생 장치 없음", null, isEnabled: false));
             }
-
-            foreach (var ep in endpoints)
+            else
             {
-                var endpoint = ep;
-                playbackMenu.Items.Add(CreateItem(
-                    endpoint.FriendlyName,
-                    palette,
-                    isChecked: endpoint.IsDefaultMultimedia,
-                    isBold: endpoint.IsDefaultMultimedia,
-                    onClick: () => _audioController.SetDefaultDevice(
-                        endpoint.Id,
-                        setMultimediaAndConsole: true,
-                        setCommunications: false)));
+                foreach (var ep in endpoints)
+                {
+                    var endpoint = ep;
+                    rows.Add(TrayMenuEntry.Action(
+                        endpoint.FriendlyName,
+                        () => _audioController.SetDefaultDevice(
+                            endpoint.Id,
+                            setMultimediaAndConsole: true,
+                            setCommunications: false),
+                        isChecked: endpoint.IsDefaultMultimedia,
+                        isBold: endpoint.IsDefaultMultimedia,
+                        // Keep the menu open: the check mark moves as soon as the device switches.
+                        closeOnClick: false));
+                }
             }
         }
         catch
         {
-            var err = CreateItem("재생 장치 목록을 불러올 수 없음", palette, onClick: () => { });
-            err.IsEnabled = false;
-            playbackMenu.Items.Add(err);
+            rows.Add(TrayMenuEntry.Action("재생 장치 목록을 불러올 수 없음", null, isEnabled: false));
         }
 
-        return playbackMenu;
+        return TrayMenuEntry.Submenu("Windows Playback", rows);
     }
 
-    private void RebuildRightClickMenuItems(ContextMenu menu, ConnectionStatus status, DeviceState? state, PortAliases aliases)
+    /// <summary>Port label with the <c>(미사용)</c> annotation for alias-less slots (desktop policy).</summary>
+    private static string FormatPortLabel(PortAliases aliases, PortKind kind, int index, bool used, bool isSubwooferLocked = false)
     {
-        var palette = ThemeService.GetPalette(_configService.Current.Theme);
-        ApplyMenuTheme(menu, palette);
-        menu.Items.Clear();
+        var text = PortAliasHelper.FormatDisplay(aliases, kind, index, isSubwooferLocked);
+        return used ? text : $"{text} (미사용)";
+    }
 
-        menu.Items.Add(CreateItem("S.A.S Selector 열기", palette, isBold: true, onClick: () =>
-            ShowWindowRequested?.Invoke(this, EventArgs.Empty)));
-
-        menu.Items.Add(new Separator());
+    private IReadOnlyList<TrayMenuEntry> BuildMainMenu(ConnectionStatus status, DeviceState? state, AppConfig cfg)
+    {
+        var aliases = cfg.PortAliases;
+        var entries = new List<TrayMenuEntry>
+        {
+            TrayMenuEntry.Action("S.A.S Selector 열기", () => ShowWindowRequested?.Invoke(this, EventArgs.Empty), isBold: true),
+            TrayMenuEntry.SeparatorEntry()
+        };
 
         bool online = status == ConnectionStatus.Online && state is not null;
         bool unlocked = online && state!.AreControlsEnabled;
@@ -242,95 +327,79 @@ public sealed class TrayIconService : IDisposable
             ? "전원 전환 (오프라인)"
             : state!.IsPoweredOn ? "전원 끄기 (POWER OFF)" : "전원 켜기 (POWER ON)";
 
-        var powerItem = CreateItem(powerText, palette, isEnabled: online && !state!.IsHardwareMenuLocked, onClick: () =>
-            _ = _syncService.TogglePowerAsync());
-        menu.Items.Add(powerItem);
+        entries.Add(TrayMenuEntry.Action(
+            powerText,
+            () => _ = _syncService.TogglePowerAsync(),
+            isEnabled: online && !state!.IsHardwareMenuLocked,
+            closeOnClick: false));
 
-        // Source Submenu
         int channelCount = state?.ChannelCount ?? 3;
         bool anySource = HasUsedSlot(aliases, PortKind.Source, channelCount);
         bool anyAmp = HasUsedSlot(aliases, PortKind.Amp, channelCount);
         bool anySpeaker = HasUsedSlot(aliases, PortKind.Speaker, channelCount);
 
-        var srcMenu = CreateParentItem("Source 전환", palette, isEnabled: unlocked && !state!.IsSourceDisabled && anySource);
-        for (int i = 0; i < (state?.ChannelCount ?? 3); i++)
-        {
-            int idx = i;
-            bool used = PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, idx);
-            bool isSelected = state is not null && state.SourceIndex == idx && !state.IsBypassMode;
-            srcMenu.Items.Add(CreateItem(
-                used
-                    ? PortAliasHelper.FormatDisplay(aliases, PortKind.Source, idx)
-                    : $"{PortAliasHelper.FormatDisplay(aliases, PortKind.Source, idx)} (미사용)",
-                palette,
-                isChecked: isSelected,
-                isEnabled: unlocked && !state!.IsSourceDisabled && used,
-                onClick: () => _ = _syncService.SetSourceAsync(idx)));
-        }
-        menu.Items.Add(srcMenu);
+        var sourceRows = new List<TrayMenuEntry>();
+        var ampRows = new List<TrayMenuEntry>();
+        var speakerRows = new List<TrayMenuEntry>();
 
-        // Amp Submenu (Subwoofer mode locks SPK C only, so AMP 3 stays selectable)
-        var ampMenu = CreateParentItem("Amp 전환", palette, isEnabled: unlocked && anyAmp);
-        for (int i = 0; i < (state?.ChannelCount ?? 3); i++)
+        for (int i = 0; i < channelCount; i++)
         {
             int idx = i;
-            bool used = PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, idx);
-            bool isSelected = state is not null && state.AmpIndex == idx;
-            ampMenu.Items.Add(CreateItem(
-                used
-                    ? PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, idx)
-                    : $"{PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, idx)} (미사용)",
-                palette,
-                isChecked: isSelected,
-                isEnabled: unlocked && used,
-                onClick: () => _ = _syncService.SetAmpAsync(idx)));
-        }
-        menu.Items.Add(ampMenu);
 
-        // Speaker Submenu
-        var spkMenu = CreateParentItem("Speaker 전환", palette, isEnabled: unlocked && anySpeaker);
-        for (int i = 0; i < (state?.ChannelCount ?? 3); i++)
-        {
-            int idx = i;
-            bool used = PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, idx);
+            bool sourceUsed = PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, idx);
+            sourceRows.Add(TrayMenuEntry.Action(
+                FormatPortLabel(aliases, PortKind.Source, idx, sourceUsed),
+                () => _ = _syncService.SetSourceAsync(idx),
+                isChecked: state is not null && state.SourceIndex == idx && !state.IsBypassMode,
+                isEnabled: unlocked && !state!.IsSourceDisabled && sourceUsed,
+                closeOnClick: false));
+
+            // Subwoofer mode locks SPK C only, so AMP 3 stays selectable.
+            bool ampUsed = PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, idx);
+            ampRows.Add(TrayMenuEntry.Action(
+                FormatPortLabel(aliases, PortKind.Amp, idx, ampUsed),
+                () => _ = _syncService.SetAmpAsync(idx),
+                isChecked: state is not null && state.AmpIndex == idx,
+                isEnabled: unlocked && ampUsed,
+                closeOnClick: false));
+
+            bool speakerUsed = PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, idx);
             bool subLocked = state is not null && state.IsV333 && state.IsSubwooferOn && idx > 1;
-            bool isSelected = state is not null && state.SpeakerIndex == idx;
-            spkMenu.Items.Add(CreateItem(
-                used
-                    ? PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, idx, subLocked)
-                    : $"{PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, idx, subLocked)} (미사용)",
-                palette,
-                isChecked: isSelected,
-                isEnabled: unlocked && used && !subLocked,
-                onClick: () => _ = _syncService.SetSpeakerAsync(idx)));
+            speakerRows.Add(TrayMenuEntry.Action(
+                FormatPortLabel(aliases, PortKind.Speaker, idx, speakerUsed, subLocked),
+                () => _ = _syncService.SetSpeakerAsync(idx),
+                isChecked: state is not null && state.SpeakerIndex == idx,
+                isEnabled: unlocked && speakerUsed && !subLocked,
+                closeOnClick: false));
         }
-        menu.Items.Add(spkMenu);
 
-        // Subwoofer Toggle
+        entries.Add(TrayMenuEntry.Submenu("Source 전환", sourceRows, unlocked && !state!.IsSourceDisabled && anySource));
+        entries.Add(TrayMenuEntry.Submenu("Amp 전환", ampRows, unlocked && anyAmp));
+        entries.Add(TrayMenuEntry.Submenu("Speaker 전환", speakerRows, unlocked && anySpeaker));
+
         if (state?.IsV333 ?? true)
         {
             bool subOn = state?.IsSubwooferOn ?? false;
-            menu.Items.Add(CreateItem(
+            entries.Add(TrayMenuEntry.Action(
                 subOn ? "Subwoofer 끄기 (현재 ON)" : "Subwoofer 켜기 (현재 OFF)",
-                palette,
+                () => _ = _syncService.SetSubwooferOnAsync(!subOn),
                 isChecked: subOn,
                 isEnabled: unlocked && (state?.IsV333 ?? false),
-                onClick: () => _ = _syncService.SetSubwooferOnAsync(!subOn)));
+                closeOnClick: false));
         }
 
-        // Windows Sound Tools (matching SoundSwitch quick tools)
-        menu.Items.Add(new Separator());
-        menu.Items.Add(CreateItem("Windows 사운드 설정", palette, onClick: () => LaunchShell("ms-settings:sound", "")));
-        menu.Items.Add(CreateItem("Playback Devices (소리 제어판)", palette, onClick: () => LaunchShell("rundll32.exe", "shell32.dll,Control_RunDLL mmsys.cpl,,0")));
-        menu.Items.Add(CreateItem("Volume Mixer (볼륨 믹서)", palette, onClick: () => LaunchShell("sndvol.exe", "")));
+        // Windows sound tools (matching SoundSwitch quick tools)
+        entries.Add(TrayMenuEntry.SeparatorEntry());
+        entries.Add(TrayMenuEntry.Action("Windows 사운드 설정", () => LaunchShell("ms-settings:sound", "")));
+        entries.Add(TrayMenuEntry.Action("Playback Devices (소리 제어판)", () => LaunchShell("rundll32.exe", "shell32.dll,Control_RunDLL mmsys.cpl,,0")));
+        entries.Add(TrayMenuEntry.Action("Volume Mixer (볼륨 믹서)", () => LaunchShell("sndvol.exe", "")));
 
-        menu.Items.Add(new Separator());
-        menu.Items.Add(CreateItem("업데이트 확인 (Check Update)...", palette, onClick: () =>
-            CheckUpdatesRequested?.Invoke(this, EventArgs.Empty)));
-        menu.Items.Add(CreateItem("설정 (Settings)...", palette, onClick: () =>
-            OpenSettingsRequested?.Invoke(this, EventArgs.Empty)));
-        menu.Items.Add(CreateItem("종료 (Exit)", palette, onClick: () =>
-            ExitRequested?.Invoke(this, EventArgs.Empty)));
+        entries.Add(TrayMenuEntry.SeparatorEntry());
+        entries.Add(TrayMenuEntry.Action("업데이트 확인 (Check Update)...", () => CheckUpdatesRequested?.Invoke(this, EventArgs.Empty)));
+        entries.Add(TrayMenuEntry.Action("설정 (Settings)...", () => OpenSettingsRequested?.Invoke(this, EventArgs.Empty)));
+        entries.Add(TrayMenuEntry.Action("종료 (Exit)", () => ExitRequested?.Invoke(this, EventArgs.Empty)));
+
+        return entries;
     }
 
     private static bool HasUsedSlot(PortAliases aliases, PortKind kind, int channelCount)
@@ -359,64 +428,14 @@ public sealed class TrayIconService : IDisposable
         }
     }
 
-    private static ContextMenu CreateStyledContextMenu()
-    {
-        var palette = ThemeService.GetPalette(ThemeService.CurrentTheme);
-        var menu = new ContextMenu { BorderThickness = new Thickness(1) };
-        ApplyMenuTheme(menu, palette);
-        return menu;
-    }
-
-    private static void ApplyMenuTheme(ContextMenu menu, ThemePalette palette)
-    {
-        menu.Background = new SolidColorBrush(palette.Card);
-        menu.Foreground = new SolidColorBrush(palette.Text);
-        menu.BorderBrush = new SolidColorBrush(palette.Line);
-    }
-
-    private static MenuItem CreateParentItem(string text, ThemePalette palette, bool isEnabled = true)
-    {
-        return new MenuItem
-        {
-            Header = new TextBlock { Text = text, Foreground = new SolidColorBrush(palette.Text) },
-            IsEnabled = isEnabled
-        };
-    }
-
-    private static MenuItem CreateItem(
-        string text,
-        ThemePalette palette,
-        bool isChecked = false,
-        bool isEnabled = true,
-        bool isBold = false,
-        Action? onClick = null)
-    {
-        var tb = new TextBlock
-        {
-            Text = text,
-            FontWeight = isBold ? FontWeights.SemiBold : FontWeights.Normal,
-            Foreground = new SolidColorBrush(palette.Text)
-        };
-
-        var item = new MenuItem
-        {
-            Header = tb,
-            IsChecked = isChecked,
-            IsEnabled = isEnabled
-        };
-
-        if (onClick is not null)
-        {
-            item.Click += (_, _) => onClick();
-        }
-        return item;
-    }
-
     public void Dispose()
     {
         _syncService.SnapshotChanged -= OnSnapshotChanged;
         _configService.ConfigChanged -= OnConfigChanged;
         _chainEngine.ActiveProfileChanged -= OnActiveProfileChanged;
+
+        CloseMenus(recordDismissal: false);
+
         _trayIcon?.Dispose();
         _trayIcon = null;
     }

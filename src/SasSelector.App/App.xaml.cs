@@ -15,6 +15,7 @@ public partial class App : Application
     private const string ShowWindowEventName = @"Local\SasSelectorDesktop_ShowWindow";
 
     private Mutex? _instanceMutex;
+    private bool _ownsInstanceMutex;
     private EventWaitHandle? _showWindowEvent;
     private CancellationTokenSource? _ipcCts;
     private ServiceProvider? _services;
@@ -22,12 +23,14 @@ public partial class App : Application
 
     private MainWindow? _mainWindow;
     private SettingsWindow? _settingsWindow;
+    private TrayIconService? _trayService;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
         _instanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out bool isFirstInstance);
+        _ownsInstanceMutex = isFirstInstance;
         if (!isFirstInstance)
         {
             try
@@ -54,6 +57,7 @@ public partial class App : Application
         var syncService = _services.GetRequiredService<DeviceSyncService>();
         var hotKeyManager = _services.GetRequiredService<IHotKeyManager>();
         var trayService = _services.GetRequiredService<TrayIconService>();
+        _trayService = trayService;
         var automationHost = _services.GetRequiredService<AutomationHostService>();
         var mainVm = _services.GetRequiredService<MainViewModel>();
 
@@ -161,12 +165,19 @@ public partial class App : Application
         });
     }
 
-    private void ShowMainWindow() => _mainWindow?.RestoreFromTray();
+    private void ShowMainWindow()
+    {
+        // A tray menu is a real window, so it would stay on top of the main window otherwise.
+        _trayService?.CloseMenus();
+        _mainWindow?.RestoreFromTray();
+    }
 
     private void ToggleMainWindow()
     {
         if (_mainWindow is null)
             return;
+
+        _trayService?.CloseMenus();
 
         if (_mainWindow.IsVisible && _mainWindow.WindowState != WindowState.Minimized)
             _mainWindow.HideToTray();
@@ -337,7 +348,12 @@ public partial class App : Application
             _services.Dispose();
         }
 
-        _instanceMutex?.ReleaseMutex();
+        // Only the first instance owns the mutex. A second instance used to crash here with
+        // "ApplicationException: Object synchronization method was called from an unsynchronized block
+        // of code" - i.e. launching the app while it is already in the tray produced a WER crash report.
+        if (_ownsInstanceMutex)
+            _instanceMutex?.ReleaseMutex();
+
         _instanceMutex?.Dispose();
 
         base.OnExit(e);
