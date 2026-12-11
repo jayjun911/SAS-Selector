@@ -536,7 +536,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
-            image.DecodePixelWidth = 264;
+            image.DecodePixelWidth = 320;   // 156 DIP artwork at 2x
             image.StreamSource = stream;
             image.EndInit();
             image.Freeze();

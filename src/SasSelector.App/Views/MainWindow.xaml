@@ -117,28 +117,30 @@
                     <TextBlock Text="SRC" Style="{StaticResource RackGroupLabelStyle}" />
                 </StackPanel>
 
-                <Border Grid.Column="5" Style="{StaticResource RackSeparatorStyle}" />
-
-                <!-- Blurred album art backdrop (ALBUM view only): art behind an alpha gradient so the
-                     track info stays legible. CacheMode keeps the blur from re-rendering every frame. -->
-                <Grid Grid.Column="6" ClipToBounds="True"
+                <!-- Blurred album art backdrop (ALBUM view only): spread edge-to-edge between the two
+                     vertical dividers (column 5..7 = divider line to divider line) behind an alpha
+                     gradient so the track info stays legible. Drawn BEFORE the separators so the
+                     divider lines stay on top; CacheMode avoids re-blurring every frame. -->
+                <Grid Grid.Column="5" Grid.ColumnSpan="3" Margin="10,0,10,0" ClipToBounds="True"
                       Visibility="{Binding AlbumView, Converter={StaticResource BoolToVis}}">
-                    <Image Source="{Binding AlbumArtSource}" Stretch="UniformToFill" Opacity="0.6"
+                    <Image Source="{Binding AlbumArtSource}" Stretch="UniformToFill" Opacity="0.8"
                            RenderOptions.BitmapScalingMode="LowQuality" CacheMode="BitmapCache">
                         <Image.Effect>
-                            <BlurEffect Radius="26" KernelType="Gaussian" />
+                            <BlurEffect Radius="28" KernelType="Gaussian" />
                         </Image.Effect>
                     </Image>
                     <Border>
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                <GradientStop Color="#4D0C0D10" Offset="0" />
-                                <GradientStop Color="#BF0C0D10" Offset="0.45" />
-                                <GradientStop Color="#EE0C0D10" Offset="1" />
+                                <GradientStop Color="#120C0D10" Offset="0" />
+                                <GradientStop Color="#520C0D10" Offset="0.45" />
+                                <GradientStop Color="#8C0C0D10" Offset="1" />
                             </LinearGradientBrush>
                         </Border.Background>
                     </Border>
                 </Grid>
+
+                <Border Grid.Column="5" Style="{StaticResource RackSeparatorStyle}" />
 
                 <!-- VU L / LOGO / VU R  ·  ALBUM VIEW (ALBUM lamp swaps this section) -->
                 <StackPanel Grid.Column="6" VerticalAlignment="Center">
@@ -186,36 +188,36 @@
                         <!-- B) Album art + track info (PC media session via GSMTC) -->
                         <Grid Visibility="{Binding AlbumView, Converter={StaticResource BoolToVis}}">
                             <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="132" />
+                                <ColumnDefinition Width="156" />
                                 <ColumnDefinition Width="16" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
-                            <!-- album art, placeholder and source-app badge -->
-                            <Grid Grid.Column="0" Width="132" Height="132">
+                            <!-- album art, placeholder and source-app badge (fills the section height) -->
+                            <Grid Grid.Column="0" Width="156" Height="156">
                                 <Border CornerRadius="6" Background="#12151B" BorderBrush="#2A2D33" BorderThickness="1" />
                                 <Image Source="{Binding AlbumArtSource}" Stretch="Uniform">
                                     <Image.Clip>
-                                        <RectangleGeometry Rect="0,0,132,132" RadiusX="6" RadiusY="6" />
+                                        <RectangleGeometry Rect="0,0,156,156" RadiusX="6" RadiusY="6" />
                                     </Image.Clip>
                                 </Image>
 
                                 <!-- no session / no artwork: skin logo (dims together with POWER OFF) -->
                                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
                                             Visibility="{Binding HasAlbumArt, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
-                                    <Image Source="{Binding RackLogoSource}" Height="24" Stretch="Uniform"
+                                    <Image Source="{Binding RackLogoSource}" Height="28" Stretch="Uniform"
                                            HorizontalAlignment="Center" Opacity="0.9" />
-                                    <TextBlock Text="재생 정보 없음" FontSize="10" Margin="0,6,0,0"
+                                    <TextBlock Text="재생 정보 없음" FontSize="11" Margin="0,6,0,0"
                                                HorizontalAlignment="Center"
                                                Foreground="{StaticResource RackMutedBrush}" />
                                 </StackPanel>
 
                                 <!-- source app chip: SPOTIFY / TIDAL / CHROME / EDGE ... -->
-                                <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="5"
+                                <Border HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="6"
                                         Background="#94000000" BorderBrush="#40FFFFFF" BorderThickness="1"
-                                        CornerRadius="3" Padding="4,1"
+                                        CornerRadius="3" Padding="5,1"
                                         Visibility="{Binding MediaSourceLabel, Converter={StaticResource StrToVis}}">
-                                    <TextBlock Text="{Binding MediaSourceLabel}" FontSize="9.5" FontWeight="SemiBold"
+                                    <TextBlock Text="{Binding MediaSourceLabel}" FontSize="10" FontWeight="SemiBold"
                                                Foreground="#F0F0F0" />
                                 </Border>
                             </Grid>
@@ -306,8 +308,10 @@
                             </Grid>
                         </Grid>
                     </Grid>
-                    <!-- 빈 라벨 스페이서: VU/앨범 블록도 램프와 같은 세로 중심에 오도록 라벨 높이 확보 -->
-                    <TextBlock Text="&#160;" Style="{StaticResource RackGroupLabelStyle}" />
+                    <!-- 빈 라벨 스페이서: VU/앨범 블록도 램프와 같은 세로 중심에 오도록 라벨 높이 확보.
+                         앨범뷰는 156px 아트가 섹션 높이(180)에 균등 패딩으로 중앙 정렬되도록 스페이서를 숨긴다. -->
+                    <TextBlock Text="&#160;" Style="{StaticResource RackGroupLabelStyle}"
+                               Visibility="{Binding AlbumView, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
                 </StackPanel>
 
                 <Border Grid.Column="7" Style="{StaticResource RackSeparatorStyle}" />
