@@ -72,6 +72,8 @@ jobs:
           path: publish/installer/SAS-Selector-Setup-*.exe
 
   build-android:
+    # Windows-only release: tag it 'vX.Y.Z-win' to skip the mobile builds (release job still ships the installer).
+    if: ${{ !contains(github.ref_name, '-win') }}
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -113,6 +115,8 @@ jobs:
           path: artifacts/android/SAS-Selector-Android.apk
 
   build-ios-sideload:
+    # Windows-only release: tag it 'vX.Y.Z-win' to skip the iOS sideload build.
+    if: ${{ !contains(github.ref_name, '-win') }}
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4

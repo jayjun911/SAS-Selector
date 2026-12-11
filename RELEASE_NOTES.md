@@ -1,9 +1,31 @@
-# S.A.S Selector v1.1.0 (Windows · Android · iOS)
+# S.A.S Selector v1.1.1 (Windows 설치본 단독)
 
 **S.A.S Selector (by HiFiDigi Club)** 하드웨어를 **Windows PC**, **Android**, **iPhone (iOS)** 에서 제어할 수 있는 앱입니다.  
 Windows 데스크톱 앱은 하드웨어 제어 + Windows 오디오 장치 전환·전역 단축키·이벤트 자동화·WASAPI 자동 전원을 모두 통합했고, 모바일 앱(`.NET 10 MAUI`)은 핵심 리모콘 기능(**제어 · 포트 별칭 · IP 자동 추적 · 사운드 체인 프로파일**)에 집중해 가볍게 구성했습니다.
 
 > 📖 Windows 데스크톱 상세 설명서 및 스크린샷은 **[한글 사용설명서](docs/USER_GUIDE.ko.md)** 를 참고하세요.
+
+---
+
+> ℹ️ 이번 릴리스는 **Windows 데스크톱 설치본 단독**(`SAS-Selector-Setup-1.1.1.exe`)입니다. Android · iOS 앱은 다음 정식 릴리스에서 함께 배포합니다.
+
+---
+
+## ✨ v1.1.1 변경 사항 (Windows)
+
+### 💻 Windows Desktop
+
+1. **포트 별칭 정책 변경 — 빈칸은 이제 "사용 중"**
+   - 별칭 칸을 비워두면 **기본 이름(`IN 1` · `AMP 1` · `SPK A`)으로 포트가 그대로 사용**됩니다. 기존에는 빈칸을 '미사용'으로 간주해 포트 타일·단축키·사운드 체인이 모두 비활성화되어, **"기기는 켜져 있는데 S.A.S가 제어되지 않는다"** 는 증상이 발생했습니다.
+   - 포트를 끄려면 별칭에 **`미사용`** 을 입력하세요. `disable` · `disabled` · `unused` · `none` · `사용안함` · `없음` 도 같은 의미이며, 대소문자를 구분하지 않고 `(미사용)` 처럼 괄호로 감싸도 인식합니다.
+2. **ALBUM 앨범 아트 뷰 개선**
+   - 앨범 아트를 **156×156** 으로 키워 랙 섹션 높이를 채우고 **상·하 패딩을 균등**하게 정렬했습니다.
+   - 흐린 앨범 아트 배경이 **좌·우 vertical divider 선까지** 이어져 섹션 전체에 아트가 비칩니다(텍스트 가독성을 위한 알파 그라데이션 조정).
+3. **자동 전원 — Roon 등 독점 모드(exclusive) 재생 중 전원 꺼짐 수정**
+   - WASAPI 엔드포인트 피크가 0으로 보이는 독점 모드 플레이어에서도 GSMTC 재생 세션을 함께 확인해 **재생 중에는 자동 전원이 꺼지지 않습니다.**
+
+### 🔧 빌드 / 배포
+- **Windows 설치본 단독**으로 빌드했습니다: `SAS-Selector-Setup-1.1.1.exe`. 자동 업데이트는 없으며, 설치본을 내려받아 덮어 설치하면 됩니다.
 
 ---
 
@@ -56,7 +78,7 @@ Windows 데스크톱 앱은 하드웨어 제어 + Windows 오디오 장치 전�
 
 ## 주요 기능
 
-### 💻 Windows Desktop (`SAS-Selector-Setup-1.0.2.exe`)
+### 💻 Windows Desktop (`SAS-Selector-Setup-1.1.1.exe`)
 1. **최초 실행 설정 (`InitialSetupWindow`) & MAC 기반 IP 복구**
    - `.NET 10` 런타임이 내장된 Self-Contained 빌드로 별도 런타임 설치 없이 실행됩니다.
    - 첫 실행 시 기기 IP/호스트명 입력 또는 로컬 `/24` 서브넷 자동 스캔을 지원하며, `/api/state` 검증 시 ARP(`SendARP`)로 기기 MAC 주소를 저장해 DHCP로 IP가 바뀌어도 자동 재탐색합니다.
@@ -84,7 +106,7 @@ Windows 데스크톱 앱은 하드웨어 제어 + Windows 오디오 장치 전�
 
 | 플랫폼 | 배포 파일 | 비고 |
 | --- | --- | --- |
-| **Windows 10 / 11 (x64)** | **`SAS-Selector-Setup-1.0.2.exe`** | Inno Setup 6 설치 프로그램 (`.NET 10` 런타임 내장, 바탕 화면 바로가기·시작 시 자동 실행 옵션) |
+| **Windows 10 / 11 (x64)** | **`SAS-Selector-Setup-1.1.1.exe`** | Inno Setup 6 설치 프로그램 (`.NET 10` 런타임 내장, 바탕 화면 바로가기·시작 시 자동 실행 옵션) |
 | **Android (`arm64-v8a`)** | **`SAS-Selector-Android.apk`** | 64비트 ARM 안드로이드 기기용 APK 직접 설치 |
 | **iPhone / iPad (`arm64`)** | **`SAS-Selector-iOS-sideload.ipa`** | 미서명 사이드로딩 패키지 (**Sideloadly / AltStore / SideStore** 등으로 본인 Apple ID 서명 후 설치) |
 
