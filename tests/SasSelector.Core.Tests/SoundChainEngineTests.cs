@@ -256,8 +256,8 @@ public sealed class SoundChainEngineTests
             c.PortAliases = new PortAliases
             {
                 Sources = ["PC DAC", "미사용", ""],
-                Amps = ["Amp 1", "미사용", ""],
-                Speakers = ["Spk A", "미사용", ""]
+                Amps = ["Amp 1", "미사용", "disable"],
+                Speakers = ["Spk A", "미사용", "(미사용)"]
             };
         });
 
@@ -280,6 +280,48 @@ public sealed class SoundChainEngineTests
             Assert.DoesNotContain(server.RecordedCommands, c => c.Command == "src");
             Assert.DoesNotContain(server.RecordedCommands, c => c.Command == "amp");
             Assert.DoesNotContain(server.RecordedCommands, c => c.Command == "spk");
+        }
+        finally
+        {
+            if (File.Exists(cfgPath)) File.Delete(cfgPath);
+        }
+    }
+
+    [Fact]
+    public async Task ApplyProfileAsync_AppliesBlankAliasPorts_WithDefaultHardwareNames()
+    {
+        await using var server = new MockSasServer();
+        server.SetState(s => s with { P = 1, Src = 0, Amp = 0, Spk = 0, Sw = 0 });
+
+        using var api = new SasApiClient();
+        var cfgPath = Path.Combine(Path.GetTempPath(), $"sas-blank-alias-{Guid.NewGuid():N}.json");
+        var cfg = new ConfigService(cfgPath);
+        cfg.Update(c =>
+        {
+            c.DeviceHost = server.BaseUri;
+            // Empty alias boxes: the user never named the ports, they must stay fully usable.
+            c.PortAliases = new PortAliases();
+        });
+
+        try
+        {
+            using var sync = new DeviceSyncService(api, cfg);
+            await sync.RefreshNowAsync();
+            using var engine = new SoundChainEngine(cfg, sync, new FakeAudioController());
+
+            var profile = new SoundChainProfile
+            {
+                Name = "BlankAliases",
+                SasSourceIndex = 2,
+                SasAmpIndex = 2,
+                SasSpeakerIndex = 2
+            };
+
+            Assert.True(await engine.ApplyProfileAsync(profile));
+
+            Assert.Contains(("src", 2, 0, 0), server.RecordedCommands);
+            Assert.Contains(("amp", 2, 0, 0), server.RecordedCommands);
+            Assert.Contains(server.RecordedCommands, c => c.Command == "spk" && c.A == 2);
         }
         finally
         {

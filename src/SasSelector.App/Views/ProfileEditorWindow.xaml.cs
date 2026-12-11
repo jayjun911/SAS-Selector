@@ -86,7 +86,7 @@ public partial class ProfileEditorWindow : Window
 
         if (_isDeviceSubwooferOn)
         {
-            ChainSubHint.Text = "기기 Subwoofer ON · Speaker C [SUB]만 상시 서브우퍼 출력으로 고정되어 선택 옵션에서 제외됩니다. (Amp 3은 계속 사용 가능) 별칭이 없거나 '미사용'인 포트도 제외됩니다.";
+            ChainSubHint.Text = "기기 Subwoofer ON · Speaker C [SUB]만 상시 서브우퍼 출력으로 고정되어 선택 옵션에서 제외됩니다. (Amp 3은 계속 사용 가능) '미사용'으로 지정한 포트도 제외됩니다.";
             var subItems = new List<BoolChoice>
             {
                 new(null, "변경 안 함"),
@@ -99,7 +99,7 @@ public partial class ProfileEditorWindow : Window
         }
         else
         {
-            ChainSubHint.Text = "기기 Subwoofer OFF · Speaker C가 일반 채널로 활성화되며, 체인의 Subwoofer 설정은 비활성화됩니다. 별칭이 없거나 '미사용'인 포트는 선택 옵션에서 제외됩니다.";
+            ChainSubHint.Text = "기기 Subwoofer OFF · Speaker C가 일반 채널로 활성화되며, 체인의 Subwoofer 설정은 비활성화됩니다. '미사용'으로 지정한 포트는 선택 옵션에서 제외됩니다.";
             var disabledSubItems = new List<BoolChoice>
             {
                 new(null, "비활성 (기기 Subwoofer OFF)")
@@ -191,7 +191,7 @@ public partial class ProfileEditorWindow : Window
         int count = excludeSubChannel3 ? 2 : PortAliases.SlotCount;
         for (int i = 0; i < count; i++)
         {
-            // Ports marked "미사용" (or left blank) are disabled and cannot be part of a sound chain.
+            // Ports marked "미사용" are disabled and cannot be part of a sound chain.
             if (!PortAliasHelper.IsSlotUsed(aliases, kind, i))
                 continue;
 

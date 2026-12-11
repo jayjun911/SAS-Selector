@@ -39,32 +39,71 @@ public sealed class PortAliasTests
     }
 
     [Fact]
-    public void SlotUsage_IsFalseForBlankOrUnusedAliases()
+    public void SlotUsage_BlankAliasStaysUsable_ExplicitUnusedMarkerDisables()
     {
         var aliases = new PortAliases
         {
             Sources = ["PC DAC", "미사용", "  "],
-            Amps = ["", "HA 300", "미사용"],
-            Speakers = ["B&W", "", "미사용"]
+            Amps = ["", "HA 300", "disabled"],
+            Speakers = ["B&W", "", "(미사용)"]
         };
 
         Assert.True(PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, 0));
-        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, 1));
-        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, 2));
+        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, 1));   // "미사용"
+        Assert.True(PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, 2));    // blank => IN 3
 
-        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, 0));
+        Assert.True(PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, 0));       // blank => AMP 1
         Assert.True(PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, 1));
-        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, 2));
+        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, 2));      // "disabled"
 
         Assert.True(PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, 0));
-        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, 1));
-        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, 2));
+        Assert.True(PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, 1));   // blank => SPK B
+        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, 2));  // "(미사용)"
 
-        Assert.False(PortAliasHelper.IsSlotUsed(null, PortKind.Source, 0));
+        // No alias configuration at all still means the physical ports are usable.
+        Assert.True(PortAliasHelper.IsSlotUsed(null, PortKind.Source, 0));
+        Assert.True(PortAliasHelper.IsSlotUsed(new PortAliases(), PortKind.Speaker, 2));
+
+        // Out-of-range indexes are never usable.
         Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, -1));
-        Assert.True(PortAliasHelper.IsUnusedAlias("미사용"));
-        Assert.True(PortAliasHelper.IsUnusedAlias(" 미사용 "));
-        Assert.True(PortAliasHelper.IsUnusedAlias("   "));
-        Assert.False(PortAliasHelper.IsUnusedAlias("미사용 DAC"));
+        Assert.False(PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, PortAliases.SlotCount));
     }
+
+    [Fact]
+    public void BlankAlias_ShowsDefaultSlotCode_NotUnusedLabel()
+    {
+        var blank = new PortAliases();
+
+        Assert.False(PortAliasHelper.IsUnusedAlias(""));
+        Assert.False(PortAliasHelper.IsUnusedAlias("   "));
+        Assert.False(PortAliasHelper.IsUnusedAlias(null));
+        Assert.False(PortAliasHelper.IsUnusedAlias("미사용 DAC"));
+        Assert.Equal("IN 2", PortAliasHelper.GetPrimaryLabel(blank, PortKind.Source, 1));
+        Assert.Equal("AMP 1", PortAliasHelper.GetPrimaryLabel(blank, PortKind.Amp, 0));
+        Assert.Equal("SPK A", PortAliasHelper.GetPrimaryLabel(blank, PortKind.Speaker, 0));
+        Assert.Equal("Source 2", PortAliasHelper.FormatDisplay(blank, PortKind.Source, 1));
+    }
+
+    [Theory]
+    [InlineData("미사용")]
+    [InlineData(" 미사용 ")]
+    [InlineData("(미사용)")]
+    [InlineData("[ 미사용 ]")]
+    [InlineData("disable")]
+    [InlineData("DISABLE")]
+    [InlineData("Disabled")]
+    [InlineData("unused")]
+    [InlineData("사용안함")]
+    [InlineData("사용 안 함")]
+    [InlineData("없음")]
+    public void UnusedMarkers_AreCaseInsensitiveAndTolerateBrackets(string alias) =>
+        Assert.True(PortAliasHelper.IsUnusedAlias(alias));
+
+    [Theory]
+    [InlineData("LAiV DAC")]
+    [InlineData("미사용 DAC")]
+    [InlineData("disabled amp")]
+    [InlineData("-")]
+    public void RegularAliases_AreNotUnusedMarkers(string alias) =>
+        Assert.False(PortAliasHelper.IsUnusedAlias(alias));
 }

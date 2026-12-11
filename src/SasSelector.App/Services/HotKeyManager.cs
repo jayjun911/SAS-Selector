@@ -249,7 +249,7 @@ public sealed class HotKeyManager : IHotKeyManager, IDisposable
     }
 
     /// <summary>
-    /// Rotates to the next selectable slot. Slots without a real alias ("미사용" or blank) and
+    /// Rotates to the next selectable slot. Slots marked "미사용" (disable) and
     /// locked Speaker C (Subwoofer ON) are skipped.
     /// </summary>
     private async Task SwitchNextAsync(PortKind kind, DeviceState state, PortAliases aliases, int channelCount)

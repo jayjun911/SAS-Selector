@@ -22,7 +22,7 @@ public partial class ProfileEditorPage : ContentPage
 
         var aliases = _vm.CurrentAliases;
 
-        // Ports without a real alias ("미사용" or blank) are disabled everywhere, so they are not offered.
+        // Ports marked "미사용" are disabled everywhere, so they are not offered.
         _sourceValues = BuildPortValues(PortKind.Source, aliases);
         _ampValues = BuildPortValues(PortKind.Amp, aliases);
         _speakerValues = BuildPortValues(PortKind.Speaker, aliases);

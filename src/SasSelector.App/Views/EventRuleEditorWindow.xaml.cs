@@ -160,7 +160,7 @@ public partial class EventRuleEditorWindow : Window
         var slots = new List<IntChoice>();
         for (int i = 0; i < count; i++)
         {
-            // Unused ports (blank alias or "미사용") cannot trigger S.A.S hardware switches.
+            // Ports marked "미사용" (disable) cannot trigger S.A.S hardware switches.
             if (!PortAliasHelper.IsSlotUsed(_aliases, kindChoice.Kind, i))
                 continue;
 

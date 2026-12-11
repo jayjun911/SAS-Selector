@@ -282,7 +282,7 @@
                                         <TextBlock Text="포트 별칭 설정 (ALIAS)" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,2" />
                                         <TextBlock Text="입력·앰프·스피커에 기기 이름(예: LAiV DAC, HA 300 MK3, B&amp;W 805 D4)을 지정합니다."
                                                    FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
-                                        <TextBlock Text="비워 두거나 '미사용'으로 입력한 포트는 메인 화면 · 트레이 · 단축키 · 사운드 체인에서 선택할 수 없습니다."
+                                        <TextBlock Text="비워 두면 기본 이름(IN 1 · AMP 1 · SPK A)으로 그대로 사용됩니다. 사용하지 않는 포트만 '미사용'(또는 disable)으로 입력하면 메인 화면 · 트레이 · 단축키 · 사운드 체인에서 선택할 수 없습니다."
                                                    FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <Button Style="{StaticResource HeaderButtonStyle}"
@@ -882,9 +882,9 @@
                             <TextBlock Text="체크한 소스가 활성화되어 있으면(예: LP, CDP) PC 소리가 끊겨도 S.A.S 전원을 끄거나 켜지 않습니다."
                                        FontSize="11.5" Foreground="{DynamicResource MutedBrush}" Margin="0,0,0,6" />
                             <StackPanel Orientation="Horizontal">
-                                <CheckBox Foreground="{DynamicResource TextBrush}" IsChecked="{Binding ExcludedSource1, Mode=TwoWay}" IsEnabled="{Binding IsSource1Used}" Content="{Binding Source1CheckLabel}" Margin="0,0,16,0" ToolTip="별칭이 없거나 '미사용'인 Source는 제외 소스로 지정할 수 없습니다." />
-                                <CheckBox Foreground="{DynamicResource TextBrush}" IsChecked="{Binding ExcludedSource2, Mode=TwoWay}" IsEnabled="{Binding IsSource2Used}" Content="{Binding Source2CheckLabel}" Margin="0,0,16,0" ToolTip="별칭이 없거나 '미사용'인 Source는 제외 소스로 지정할 수 없습니다." />
-                                <CheckBox Foreground="{DynamicResource TextBrush}" IsChecked="{Binding ExcludedSource3, Mode=TwoWay}" IsEnabled="{Binding IsSource3Used}" Content="{Binding Source3CheckLabel}" ToolTip="별칭이 없거나 '미사용'인 Source는 제외 소스로 지정할 수 없습니다." />
+                                <CheckBox Foreground="{DynamicResource TextBrush}" IsChecked="{Binding ExcludedSource1, Mode=TwoWay}" IsEnabled="{Binding IsSource1Used}" Content="{Binding Source1CheckLabel}" Margin="0,0,16,0" ToolTip="별칭이 '미사용'으로 지정된 Source는 제외 소스로 지정할 수 없습니다." />
+                                <CheckBox Foreground="{DynamicResource TextBrush}" IsChecked="{Binding ExcludedSource2, Mode=TwoWay}" IsEnabled="{Binding IsSource2Used}" Content="{Binding Source2CheckLabel}" Margin="0,0,16,0" ToolTip="별칭이 '미사용'으로 지정된 Source는 제외 소스로 지정할 수 없습니다." />
+                                <CheckBox Foreground="{DynamicResource TextBrush}" IsChecked="{Binding ExcludedSource3, Mode=TwoWay}" IsEnabled="{Binding IsSource3Used}" Content="{Binding Source3CheckLabel}" ToolTip="별칭이 '미사용'으로 지정된 Source는 제외 소스로 지정할 수 없습니다." />
                             </StackPanel>
                         </StackPanel>
                     </Border>

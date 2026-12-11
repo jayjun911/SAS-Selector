@@ -53,34 +53,77 @@ public sealed class PortAliases
 public static class PortAliasHelper
 {
     /// <summary>
-    /// Alias value that explicitly marks a port as unused. Blank / whitespace aliases are treated the same way.
+    /// Alias value that explicitly marks a port as unused, written into the settings boxes.
+    /// A BLANK alias does NOT mean unused: an empty box keeps the port selectable under its
+    /// default hardware name (IN 1 / AMP 1 / SPK A), because most users never fill the boxes in.
     /// </summary>
     public const string UnusedAliasName = "미사용";
 
-    /// <summary>
-    /// Returns true when the alias does not describe a real device (blank or the "미사용" marker).
-    /// </summary>
-    public static bool IsUnusedAlias(string? alias) =>
-        string.IsNullOrWhiteSpace(alias) ||
-        string.Equals(alias.Trim(), UnusedAliasName, StringComparison.Ordinal);
+    /// <summary>Tokens users can type to switch a port off (case-insensitive; tolerated inside brackets).</summary>
+    private static readonly string[] UnusedAliasTokens =
+    [
+        "미사용", "사용안함", "사용 안 함", "사용하지 않음", "없음",
+        "disable", "disabled", "unused", "none"
+    ];
 
     /// <summary>
-    /// A slot is selectable only when it has a real alias: blank and "미사용" slots are disabled in the UI
-    /// and excluded from shortcuts, sound chain profiles and event rules.
+    /// Returns true only when the alias explicitly marks the port as unused ("미사용", "disable", ...).
+    /// Blank / whitespace aliases are NOT unused: they fall back to the default hardware name so the
+    /// port stays selectable.
+    /// </summary>
+    public static bool IsUnusedAlias(string? alias)
+    {
+        var token = NormalizeAliasToken(alias);
+        if (token.Length == 0)
+            return false;
+
+        foreach (var unused in UnusedAliasTokens)
+        {
+            if (string.Equals(token, unused, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Trims the alias and strips wrapping brackets so "(미사용)" / "[ disable ]" are recognised too.
+    /// </summary>
+    private static string NormalizeAliasToken(string? alias)
+    {
+        if (string.IsNullOrWhiteSpace(alias))
+            return string.Empty;
+
+        var text = alias.Trim();
+        while (text.Length >= 2 &&
+               ((text[0] == '(' && text[^1] == ')') ||
+                (text[0] == '[' && text[^1] == ']') ||
+                (text[0] == '{' && text[^1] == '}') ||
+                (text[0] == '<' && text[^1] == '>')))
+        {
+            text = text[1..^1].Trim();
+        }
+
+        return text;
+    }
+
+    /// <summary>
+    /// A slot is selectable unless the alias explicitly says "미사용" (or disable/disabled/unused/none).
+    /// Blank aliases keep the port usable and simply show the default slot code.
     /// </summary>
     public static bool IsSlotUsed(PortAliases? aliases, PortKind kind, int index)
     {
-        if (index < 0)
+        if (index < 0 || index >= PortAliases.SlotCount)
             return false;
 
         return !IsUnusedAlias(GetAlias(aliases, kind, index));
     }
 
     /// <summary>
-    /// Short "미사용" label used by tiles / menus for disabled slots.
+    /// Tooltip used by tiles / menus for slots the user explicitly switched off.
     /// </summary>
     public static string GetUnusedTooltip(PortKind kind, int index) =>
-        $"{GetSlotCode(kind, index)} — 별칭이 없거나 '미사용'으로 지정되어 선택할 수 없습니다.";
+        $"{GetSlotCode(kind, index)} — 별칭이 '{UnusedAliasName}'(또는 disable)으로 지정되어 선택할 수 없습니다.";
 
     /// <summary>
     /// Short hardware slot tag used inside Main UI matrix tiles (e.g., IN 1, AMP 2, SPK A).

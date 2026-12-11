@@ -74,7 +74,7 @@
             <Border Style="{StaticResource CardBorderStyle}">
                 <VerticalStackLayout Spacing="10">
                     <Label Text="포트 별칭 (ALIAS)" Style="{StaticResource SectionTitleStyle}" />
-                    <Label Text="비워 두거나 '미사용'으로 입력한 포트는 메인 화면과 사운드 체인에서 선택할 수 없습니다."
+                    <Label Text="비워 두면 기본 이름(IN 1 · AMP 1 · SPK A)으로 사용됩니다. 사용하지 않는 포트만 '미사용'(또는 disable)으로 입력하세요."
                            FontSize="11" TextColor="{StaticResource TextMuted}" />
 
                     <Label Text="SOURCE (IN 1 ~ 3)" FontSize="11" FontAttributes="Bold" TextColor="{StaticResource TextMuted}" />

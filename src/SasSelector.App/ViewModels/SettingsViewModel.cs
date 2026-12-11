@@ -1020,7 +1020,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             new(ShortcutAction.PowerOff, null, "Power 끄기")
         };
 
-        // Ports without a real alias ("미사용" or blank) are disabled everywhere, so they are not shortcut targets.
+        // Ports marked "미사용" (disable) are skipped; blank aliases keep the default slot name.
         for (int i = 0; i < PortAliases.SlotCount; i++)
         {
             if (PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, i))

@@ -84,7 +84,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
     public bool CanTogglePower => IsConnected && !IsMenuLocked;
     public bool CanControlMatrix => IsConnected && PowerOn && !IsMenuLocked;
 
-    // Ports without a real alias ("미사용" or blank) are disabled on the remote deck too.
+    // Ports marked "미사용" are disabled on the remote deck too.
     public bool CanSelectSource1 => CanControlMatrix && IsSlotUsed(PortKind.Source, 0);
     public bool CanSelectSource2 => CanControlMatrix && IsSlotUsed(PortKind.Source, 1);
     public bool CanSelectSource3 => CanControlMatrix && IsSlotUsed(PortKind.Source, 2);

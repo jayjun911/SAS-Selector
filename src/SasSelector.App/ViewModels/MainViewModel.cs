@@ -910,7 +910,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         UpdatePortSlots(aliases, state);
     }
 
-    /// <summary>Summary chip label; unused ports ("미사용" / blank alias) are annotated.</summary>
+    /// <summary>Summary chip label; ports marked "미사용" are annotated.</summary>
     private static string FormatSummaryPort(PortAliases aliases, PortKind kind, int index, bool isSubwooferLocked = false)
     {
         var text = PortAliasHelper.FormatChip(aliases, kind, index, isSubwooferLocked);

@@ -71,7 +71,7 @@ public sealed class NotificationService : INotificationService, IDisposable
     }
 
     /// <summary>
-    /// Chain status label. Ports without a real alias ("미사용" or blank) are annotated for clarity.
+    /// Chain status label. Ports marked "미사용" (disable) are annotated for clarity.
     /// </summary>
     private static string FormatStatusPort(PortAliases aliases, PortKind kind, int index, bool isSubwooferLocked = false)
     {

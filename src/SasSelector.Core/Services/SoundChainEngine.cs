@@ -248,7 +248,7 @@ public sealed class SoundChainEngine : IDisposable
 
         if (targetAmp is int amp && amp >= 0 && amp < state.ChannelCount)
         {
-            // Ports marked "미사용" (or left blank) are disabled and must never be applied.
+            // Ports marked "미사용" are disabled and must never be applied.
             if (PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, amp) && state.AmpIndex != amp)
             {
                 await _syncService.SetAmpAsync(amp, ct).ConfigureAwait(false);
