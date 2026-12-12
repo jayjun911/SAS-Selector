@@ -25,6 +25,8 @@ public static class MauiProgram
         builder.Services.AddSingleton<MobileConfigService>();
         builder.Services.AddSingleton<MobileDiscoveryService>();
         builder.Services.AddSingleton<MobileChainService>();
+        builder.Services.AddSingleton<IMicLevelService, MicLevelService>();
+        builder.Services.AddSingleton<IMediaSessionService, MediaSessionService>();
         builder.Services.AddSingleton<MobileAppViewModel>();
 
         builder.Services.AddSingleton<ControlPage>();

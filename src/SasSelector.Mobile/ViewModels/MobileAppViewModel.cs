@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SasSelector.Core.Models;
@@ -15,16 +16,56 @@ public sealed record ProfileItemViewModel(SoundChainProfile Profile, string Summ
     public string Name => Profile.Name;
 }
 
+/// <summary>One lamp tile of a SRC / AMP / SPK row (rack deck).</summary>
+public sealed partial class PortTileViewModel : ObservableObject
+{
+    public PortKind Kind { get; init; }
+    public int Index { get; init; }
+
+    /// <summary>Parent deck command (assigned once so the XAML can stay compiled-binding friendly).</summary>
+    public ICommand? SelectCommand { get; init; }
+
+    [ObservableProperty] private string _slotCode = string.Empty;
+    [ObservableProperty] private string _title = string.Empty;
+    [ObservableProperty] private bool _isSelected;
+    [ObservableProperty] private bool _isTileEnabled = true;
+    [ObservableProperty] private bool _isUnused;
+    [ObservableProperty] private bool _isLocked;
+}
+
+/// <summary>One of the three sound-chain favourite slots (long-press to assign a profile).</summary>
+public sealed partial class ChainSlotViewModel : ObservableObject
+{
+    public int Slot { get; init; }
+
+    public ICommand? ApplyCommand { get; init; }
+    public ICommand? AssignCommand { get; init; }
+
+    [ObservableProperty] private Guid? _profileId;
+    [ObservableProperty] private string _name = "지정 안 됨";
+    [ObservableProperty] private string _slotCode = string.Empty;
+    [ObservableProperty] private bool _isAssigned;
+    [ObservableProperty] private bool _isActive;
+}
+
 public sealed partial class MobileAppViewModel : ObservableObject
 {
     private readonly ISasApiClient _apiClient;
     private readonly MobileConfigService _configService;
     private readonly MobileDiscoveryService _discoveryService;
     private readonly MobileChainService _chainService;
+    private readonly IMicLevelService _micLevel;
+    private readonly IMediaSessionService _mediaSession;
 
     private readonly SemaphoreSlim _syncLock = new(1, 1);
     private DateTimeOffset _lastAutoTrackAttempt = DateTimeOffset.MinValue;
     private IDispatcherTimer? _pollTimer;
+    private IDispatcherTimer? _vuTimer;
+    private IDispatcherTimer? _mediaTimer;
+    private bool _mediaPolling;
+    private byte[]? _lastMediaArt;
+    private int _vuSilenceTicks;
+    private bool _suppressMicSave;
     private MobileConfig _config = new();
     private bool _initialized;
 
@@ -32,12 +73,36 @@ public sealed partial class MobileAppViewModel : ObservableObject
         ISasApiClient apiClient,
         MobileConfigService configService,
         MobileDiscoveryService discoveryService,
-        MobileChainService chainService)
+        MobileChainService chainService,
+        IMicLevelService micLevel,
+        IMediaSessionService mediaSession)
     {
         _apiClient = apiClient;
         _configService = configService;
         _discoveryService = discoveryService;
         _chainService = chainService;
+        _micLevel = micLevel;
+        _mediaSession = mediaSession;
+
+        // Deck tiles are created once and updated in place - the XAML binds to stable properties
+        // (Src1..3 / Amp1..3 / Spk1..3 / Chain1..3) inside a fixed 3-column grid.
+        for (int i = 0; i < PortAliases.SlotCount; i++)
+        {
+            SourceTiles.Add(new PortTileViewModel { Kind = PortKind.Source, Index = i, SelectCommand = SelectPortCommand });
+            AmpTiles.Add(new PortTileViewModel { Kind = PortKind.Amp, Index = i, SelectCommand = SelectPortCommand });
+            SpeakerTiles.Add(new PortTileViewModel { Kind = PortKind.Speaker, Index = i, SelectCommand = SelectPortCommand });
+        }
+
+        for (int i = 0; i < 3; i++)
+        {
+            ChainSlots.Add(new ChainSlotViewModel
+            {
+                Slot = i,
+                SlotCode = $"CHAIN {i + 1}",
+                ApplyCommand = ApplyChainSlotCommand,
+                AssignCommand = AssignChainSlotCommand
+            });
+        }
     }
 
     // Connection & Discovery
@@ -79,6 +144,84 @@ public sealed partial class MobileAppViewModel : ObservableObject
     [ObservableProperty] private string _speakerCAlias = string.Empty;
 
     public ObservableCollection<ProfileItemViewModel> Profiles { get; } = [];
+
+    // --- Rack deck (2026-12-12 overhaul) ---
+    public ObservableCollection<PortTileViewModel> SourceTiles { get; } = [];
+    public ObservableCollection<PortTileViewModel> AmpTiles { get; } = [];
+    public ObservableCollection<PortTileViewModel> SpeakerTiles { get; } = [];
+    public ObservableCollection<ChainSlotViewModel> ChainSlots { get; } = [];
+
+    /// <summary>Logo artwork: SAS Selector or McIntosh, lit/unlit by the power state. Tap = power.</summary>
+    [ObservableProperty] private string _logoSource = "logo_sas_off.png";
+
+    /// <summary>Secondary controls (MODE / DISPLAY / SUB) live in a collapsible section.</summary>
+    [ObservableProperty] private bool _showAdvanced;
+
+    // Stable tile instances for the deck XAML (fixed 3-column grid, no BindableLayout).
+    public PortTileViewModel Src1 => SourceTiles[0];
+    public PortTileViewModel Src2 => SourceTiles[1];
+    public PortTileViewModel Src3 => SourceTiles[2];
+    public PortTileViewModel Amp1 => AmpTiles[0];
+    public PortTileViewModel Amp2 => AmpTiles[1];
+    public PortTileViewModel Amp3 => AmpTiles[2];
+    public PortTileViewModel Spk1 => SpeakerTiles[0];
+    public PortTileViewModel Spk2 => SpeakerTiles[1];
+    public PortTileViewModel Spk3 => SpeakerTiles[2];
+    public ChainSlotViewModel Chain1 => ChainSlots[0];
+    public ChainSlotViewModel Chain2 => ChainSlots[1];
+    public ChainSlotViewModel Chain3 => ChainSlots[2];
+
+    // Deck metrics - width driven (see Controls/DeckMetrics). Heights never depend on the screen height.
+    [ObservableProperty] private double _pagePadding = 14;
+    [ObservableProperty] private double _groupSpacing = 8;
+    [ObservableProperty] private double _lampSize = 56;
+    [ObservableProperty] private double _slotFont = 9.5;
+    [ObservableProperty] private double _titleFont = 11;
+    [ObservableProperty] private double _headerFont = 11;
+    [ObservableProperty] private double _vuHeight = 186;
+    [ObservableProperty] private double _barHeight = 64;
+
+    /// <summary>Deck content padding derived from the width breakpoint (thumb-friendly edges).</summary>
+    public Thickness DeckPadding => new(PagePadding, 4, PagePadding, 8);
+
+    private double _appliedDeckWidth = -1;
+
+    /// <summary>Recomputes the deck sizing rules for the current page width (called from SizeChanged).</summary>
+    public void ApplyDeckMetrics(double width)
+    {
+        // Guard: SizeChanged fires for height changes too. Re-applying the same metrics must not raise
+        // property notifications, otherwise the layout pass re-enters (black screen / dropped frames).
+        if (width <= 0 || Math.Abs(width - _appliedDeckWidth) < 0.5)
+            return;
+
+        _appliedDeckWidth = width;
+
+        var metrics = Controls.DeckMetrics.FromWidth(width);
+        PagePadding = metrics.PagePadding;
+        GroupSpacing = metrics.GroupSpacing;
+        LampSize = metrics.LampSize;
+        SlotFont = metrics.SlotFont;
+        TitleFont = metrics.TitleFont;
+        HeaderFont = metrics.HeaderFont;
+        VuHeight = metrics.VuHeight;
+        BarHeight = metrics.BarHeight;
+    }
+
+    /// <summary>VU needle angle in degrees (driven by the phone microphone).</summary>
+    [ObservableProperty] private double _vuAngle = VuMeterScale.MinAngle;
+
+    /// <summary>Microphone meter switch (settings card).</summary>
+    [ObservableProperty] private bool _micOn;
+
+    [ObservableProperty] private string _micStatus = "마이크 VU 꺼짐";
+
+    /// <summary>Live microphone level shown under the meter (dBFS, throttled).</summary>
+    [ObservableProperty] private string _micLevelText = "— dB";
+
+    /// <summary>Needle geometry shared with the GraphicsView on the deck.</summary>
+    public Controls.VuNeedleDrawable VuNeedle { get; } = new();
+
+    partial void OnVuAngleChanged(double value) => VuNeedle.Angle = value;
 
     // Derived UI helpers
     public bool CanTogglePower => IsConnected && !IsMenuLocked;
@@ -122,22 +265,48 @@ public sealed partial class MobileAppViewModel : ObservableObject
             return;
 
         _initialized = true;
-        _config = await _configService.LoadAsync();
-        LoadFieldsFromConfig();
-        RefreshAliasLabels();
-        RebuildProfileItems();
 
-        if (!string.IsNullOrWhiteSpace(_config.Host))
+        try
         {
-            ConfigureClientFromFields();
-            await RefreshStateAsync(allowAutoTrack: true);
-        }
-        else
-        {
-            StatusMessage = "기기 IP가 없습니다. [별칭 · 연결] 탭에서 자동 탐색을 눌러주세요.";
-        }
+            _config = await _configService.LoadAsync();
+            LoadFieldsFromConfig();
+            RefreshAliasLabels();
+            RebuildProfileItems();
+            RebuildPortTiles(CurrentState);
+            UpdateLogoSource();
 
-        StartPolling();
+            _suppressMicSave = true;
+            try
+            {
+                MicOn = _config.MicEnabled;
+            }
+            finally
+            {
+                _suppressMicSave = false;
+            }
+
+            MicStatus = _config.MicEnabled ? "마이크 VU 준비됨" : "마이크 VU 꺼짐";
+
+            // Media-session access is a system grant - restoring it must never block the first frame.
+            _ = InitializeMediaAsync();
+
+            if (!string.IsNullOrWhiteSpace(_config.Host))
+            {
+                ConfigureClientFromFields();
+                await RefreshStateAsync(allowAutoTrack: true);
+            }
+            else
+            {
+                StatusMessage = "기기 IP가 없습니다. [별칭 · 연결] 탭에서 자동 탐색을 눌러주세요.";
+            }
+
+            StartPolling();
+        }
+        catch (Exception ex)
+        {
+            // Never take the whole app down from the first appearance (bad config, permission, ...).
+            StatusMessage = $"초기화 오류: {ex.Message}";
+        }
     }
 
     private void StartPolling()
@@ -189,10 +358,11 @@ public sealed partial class MobileAppViewModel : ObservableObject
         try
         {
             ApplyConnectionInputsToConfig();
-            var hit = await _discoveryService.DiscoverDeviceAsync(
+            // The /24 sweep blocks on socket connects on Android - keep it off the UI thread.
+            var hit = await Task.Run(() => _discoveryService.DiscoverDeviceAsync(
                 _config.Port,
                 _config.ManualSubnetCidr,
-                probeTimeoutMs: 650);
+                probeTimeoutMs: 650));
 
             if (hit is null)
             {
@@ -241,10 +411,10 @@ public sealed partial class MobileAppViewModel : ObservableObject
             {
                 _lastAutoTrackAttempt = DateTimeOffset.UtcNow;
                 StatusMessage = "연결 끊김 — IP 자동 추적 중...";
-                var hit = await _discoveryService.DiscoverDeviceAsync(
+                var hit = await Task.Run(() => _discoveryService.DiscoverDeviceAsync(
                     _config.Port,
                     _config.ManualSubnetCidr,
-                    probeTimeoutMs: 550);
+                    probeTimeoutMs: 550));
 
                 if (hit is not null)
                 {
@@ -272,7 +442,19 @@ public sealed partial class MobileAppViewModel : ObservableObject
         if (!CanTogglePower)
             return;
 
-        await ExecuteCommandAsync(() => _apiClient.TogglePowerAsync());
+        bool target = !PowerOn;
+
+        // Optimistic: dot + logo artwork flip immediately. Firmware 'power' is a toggle, so a mismatch
+        // is NOT resent (one attempt only) - the confirmation read corrects the UI instead.
+        PowerOn = target;
+        UpdateLogoSource();
+        NotifyDerivedProperties();
+
+        await ExecuteCommandAsync(
+            () => _apiClient.TogglePowerAsync(),
+            target ? "POWER ON" : "POWER OFF",
+            verify: s => s.IsPoweredOn == target,
+            attempts: 1);
     }
 
     [RelayCommand]
@@ -395,6 +577,8 @@ public sealed partial class MobileAppViewModel : ObservableObject
         if (CurrentState is not null)
             UpdateChainSummary(CurrentState);
 
+        RebuildPortTiles(CurrentState);
+
         StatusMessage = "포트 별칭이 저장되었습니다.";
     }
 
@@ -464,22 +648,47 @@ public sealed partial class MobileAppViewModel : ObservableObject
         if (CurrentState is not null)
             UpdateChainSummary(CurrentState);
 
+        RebuildPortTiles(CurrentState);
+
         StatusMessage = sourceLabel;
 
         if (hostUpdated)
             await RefreshStateAsync(allowAutoTrack: false);
     }
 
-    private async Task ExecuteCommandAsync(Func<Task> action, string? successMessage = null)
+    /// <summary>
+    /// Sends a command and confirms it against /api/state. The caller has already updated the UI
+    /// optimistically, so there is no artificial settle delay; a mismatch resends once (the firmware
+    /// occasionally ACKs a command without applying it - see desktop commit ed124cf).
+    /// </summary>
+    private async Task ExecuteCommandAsync(
+        Func<Task> action,
+        string? successMessage = null,
+        Func<DeviceState, bool>? verify = null,
+        int attempts = 2)
     {
         await _syncLock.WaitAsync();
         try
         {
             IsBusy = true;
-            await action();
-            await Task.Delay(180);
-            var refreshed = await _apiClient.GetStateAsync();
-            ApplyDeviceState(refreshed);
+
+            DeviceState? fresh = null;
+            int totalAttempts = Math.Max(1, attempts);
+
+            for (int attempt = 1; attempt <= totalAttempts; attempt++)
+            {
+                await action();
+                fresh = await ReadStateSafeAsync();
+
+                if (verify is null || (fresh is not null && verify(fresh)))
+                    break;
+            }
+
+            if (fresh is not null)
+                ApplyDeviceState(fresh);
+            else
+                StatusMessage = "명령 확인 실패 (기기 응답 없음)";
+
             if (!string.IsNullOrWhiteSpace(successMessage))
                 StatusMessage = successMessage;
         }
@@ -493,6 +702,58 @@ public sealed partial class MobileAppViewModel : ObservableObject
             IsBusy = false;
             _syncLock.Release();
         }
+    }
+
+    private async Task<DeviceState?> ReadStateSafeAsync()
+    {
+        try
+        {
+            return await _apiClient.GetStateAsync();
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Lights the tapped lamp immediately; the confirmation read re-derives the row (~100 ms).</summary>
+    private void ApplyOptimisticSelection(PortKind kind, int index)
+    {
+        ObservableCollection<PortTileViewModel> row = kind switch
+        {
+            PortKind.Source => SourceTiles,
+            PortKind.Amp => AmpTiles,
+            _ => SpeakerTiles
+        };
+
+        for (int i = 0; i < row.Count; i++)
+            row[i].IsSelected = i == index;
+
+        switch (kind)
+        {
+            case PortKind.Source:
+                ActiveSource = index;
+                break;
+            case PortKind.Amp:
+                ActiveAmp = index;
+                break;
+            default:
+                ActiveSpeaker = index;
+                break;
+        }
+
+        UpdateChainSummaryOptimistic();
+    }
+
+    private void UpdateChainSummaryOptimistic()
+    {
+        bool subLocked = IsSubwooferLocked;
+        var source = PortAliasHelper.FormatDisplay(_config.Aliases, PortKind.Source, ActiveSource);
+        var amp = PortAliasHelper.FormatDisplay(_config.Aliases, PortKind.Amp, ActiveAmp);
+        var speaker = PortAliasHelper.FormatDisplay(
+            _config.Aliases, PortKind.Speaker, ActiveSpeaker, subLocked && ActiveSpeaker > 1);
+
+        ActiveChainSummary = $"{source}  ·  {amp}  ·  {speaker}";
     }
 
     private void ApplyDeviceState(DeviceState state)
@@ -517,6 +778,8 @@ public sealed partial class MobileAppViewModel : ObservableObject
 
         UpdateChainSummary(state);
         NotifyDerivedProperties();
+        RebuildPortTiles(state);
+        UpdateLogoSource();
     }
 
     private void UpdateChainSummary(DeviceState state)
@@ -586,6 +849,8 @@ public sealed partial class MobileAppViewModel : ObservableObject
         {
             Profiles.Add(new ProfileItemViewModel(profile, profile.FormatSasChainSummary(_config.Aliases)));
         }
+
+        RebuildChainSlots();
     }
 
     private void RefreshAliasLabels()
@@ -600,6 +865,664 @@ public sealed partial class MobileAppViewModel : ObservableObject
         OnPropertyChanged(nameof(SpeakerBDisplay));
         OnPropertyChanged(nameof(SpeakerCDisplay));
     }
+
+    // ----- Rack deck commands (2026-12-12 overhaul) -----
+
+    [RelayCommand]
+    private async Task TogglePowerFromLogoAsync()
+    {
+        try
+        {
+            HapticFeedback.Default.Perform(HapticFeedbackType.Click);
+        }
+        catch
+        {
+        }
+
+        await TogglePowerAsync();
+    }
+
+    [RelayCommand]
+    private Task OpenSettingsAsync() => Shell.Current.GoToAsync("settings");
+
+    [RelayCommand]
+    private Task OpenProfilesAsync() => Shell.Current.GoToAsync("profiles");
+
+    [RelayCommand]
+    private void ToggleAdvanced() => ShowAdvanced = !ShowAdvanced;
+
+    [RelayCommand]
+    private async Task SelectPortAsync(PortTileViewModel? tile)
+    {
+        if (tile is null || !tile.IsTileEnabled || !CanControlMatrix || !IsSlotUsed(tile.Kind, tile.Index))
+            return;
+
+        if (tile.Kind == PortKind.Speaker && tile.Index > 1 && IsSubwooferLocked)
+            return;
+
+        try
+        {
+            HapticFeedback.Default.Perform(HapticFeedbackType.Click);
+        }
+        catch
+        {
+        }
+
+        Func<Task> action = tile.Kind switch
+        {
+            PortKind.Source => () => _apiClient.SetSourceAsync(tile.Index),
+            PortKind.Amp => () => _apiClient.SetAmpAsync(tile.Index),
+            _ => () => _apiClient.SetSpeakerAsync(tile.Index)
+        };
+
+        // Light the lamp on the next frame; the confirmation read (~100 ms) re-derives the row.
+        ApplyOptimisticSelection(tile.Kind, tile.Index);
+
+        int index = tile.Index;
+        PortKind kind = tile.Kind;
+        await ExecuteCommandAsync(action, verify: s => SelectedIndex(s, kind) == index);
+    }
+
+    [RelayCommand]
+    private async Task ApplyChainSlotAsync(ChainSlotViewModel? slot)
+    {
+        if (slot?.ProfileId is not Guid id || string.IsNullOrWhiteSpace(_config.Host))
+            return;
+
+        var profile = _config.Profiles.FirstOrDefault(p => p.Id == id);
+        if (profile is null)
+        {
+            RebuildChainSlots();
+            return;
+        }
+
+        // Optimistic chain: light the lamps the profile selects before the device round trip.
+        if (profile.SasSourceIndex is int sourceIndex)
+            ApplyOptimisticSelection(PortKind.Source, sourceIndex);
+        if (profile.SasAmpIndex is int ampIndex)
+            ApplyOptimisticSelection(PortKind.Amp, ampIndex);
+        if (profile.SasSpeakerIndex is int speakerIndex)
+            ApplyOptimisticSelection(PortKind.Speaker, speakerIndex);
+        if (profile.SasSubwoofer is bool subOn)
+        {
+            IsSubwooferLocked = subOn;
+            NotifyDerivedProperties();
+        }
+
+        await ExecuteCommandAsync(
+            () => _chainService.ApplyProfileAsync(_apiClient, CurrentState, profile, CurrentAliases),
+            $"체인 적용됨: {profile.Name}",
+            verify: s => profile.SasAmpIndex is not int amp || s.AmpIndex == amp);
+
+        _config.LastAppliedProfileId = profile.Id;
+        await _configService.SaveAsync(_config);
+        RebuildChainSlots();
+    }
+
+    /// <summary>Long-press on a chain slot: assign (or clear) one of the saved profiles.</summary>
+    [RelayCommand]
+    private async Task AssignChainSlotAsync(ChainSlotViewModel? slot)
+    {
+        if (slot is null)
+            return;
+
+        // Shell.CurrentPage can be null inside Shell navigation; fall back to the Shell itself (a Page).
+        Page? page = Shell.Current?.CurrentPage
+                     ?? Shell.Current
+                     ?? Application.Current?.Windows.FirstOrDefault()?.Page;
+
+        if (page is null)
+            return;
+
+        if (_config.Profiles.Count == 0)
+        {
+            bool manage = await page.DisplayAlertAsync(
+                "저장된 프로파일 없음",
+                "먼저 사운드 체인 프로파일을 만들어 주세요.",
+                "프로파일 관리",
+                "취소");
+
+            if (manage && Shell.Current is { } shell)
+                await shell.GoToAsync("profiles");
+            return;
+        }
+
+        string[] options = _config.Profiles.Select(p => p.Name).ToArray();
+        string choice = await page.DisplayActionSheetAsync(
+            $"{slot.SlotCode} — 지정할 프로파일", "취소", "비우기", options);
+
+        if (string.IsNullOrEmpty(choice) || choice == "취소")
+            return;
+
+        while (_config.FavoriteChainIds.Count < 3)
+            _config.FavoriteChainIds.Add(null);
+
+        if (choice == "비우기")
+        {
+            _config.FavoriteChainIds[slot.Slot] = null;
+            StatusMessage = $"{slot.SlotCode} 지정 해제";
+        }
+        else
+        {
+            var match = _config.Profiles.FirstOrDefault(p => p.Name == choice);
+            if (match is null)
+                return;
+
+            _config.FavoriteChainIds[slot.Slot] = match.Id;
+            StatusMessage = $"{slot.SlotCode} 지정: {match.Name}";
+        }
+
+        await _configService.SaveAsync(_config);
+        RebuildChainSlots();
+    }
+
+    private void RebuildPortTiles(DeviceState? state)
+    {
+        RebuildPortRow(SourceTiles, PortKind.Source, state);
+        RebuildPortRow(AmpTiles, PortKind.Amp, state);
+        RebuildPortRow(SpeakerTiles, PortKind.Speaker, state);
+    }
+
+    private void RebuildPortRow(ObservableCollection<PortTileViewModel> row, PortKind kind, DeviceState? state)
+    {
+        int channels = state?.ChannelCount ?? PortAliases.SlotCount;
+        bool subLocked = state is { IsV333: true, IsSubwooferOn: true };
+
+        for (int i = 0; i < row.Count; i++)
+        {
+            var tile = row[i];
+            bool used = IsSlotUsed(kind, i);
+            bool inRange = i < channels;
+            bool locked = kind == PortKind.Speaker && subLocked && i > 1;
+
+            tile.SlotCode = PortAliasHelper.GetSlotCode(kind, i, locked);
+            tile.IsUnused = !used;
+            tile.IsLocked = locked;
+            // Slot code is the primary line; the second line is the user alias only (no duplication).
+            tile.Title = !used
+                ? "미사용"
+                : (PortAliasHelper.GetAlias(_config.Aliases, kind, i) ?? string.Empty);
+            tile.IsSelected = state is not null && inRange && SelectedIndex(state, kind) == i;
+            // An already selected lamp stays tappable (=no-op) but is not dimmed; only ports the user
+            // cannot switch to (unused / locked / off) are disabled.
+            tile.IsTileEnabled = CanControlMatrix && inRange && used && !locked;
+        }
+    }
+
+    private static int SelectedIndex(DeviceState state, PortKind kind) => kind switch
+    {
+        PortKind.Source => state.SourceIndex,
+        PortKind.Amp => state.AmpIndex,
+        _ => state.SpeakerIndex
+    };
+
+    private void RebuildChainSlots()
+    {
+        while (_config.FavoriteChainIds.Count < 3)
+            _config.FavoriteChainIds.Add(null);
+
+        for (int i = 0; i < ChainSlots.Count; i++)
+        {
+            var slot = ChainSlots[i];
+            Guid? id = _config.FavoriteChainIds[i];
+            var profile = id is Guid gid ? _config.Profiles.FirstOrDefault(p => p.Id == gid) : null;
+
+            slot.ProfileId = profile?.Id;
+            slot.IsAssigned = profile is not null;
+            slot.Name = profile?.Name ?? "지정 안 됨";
+            slot.IsActive = profile is not null && _config.LastAppliedProfileId == profile.Id;
+        }
+    }
+
+    private void UpdateLogoSource() =>
+        LogoSource = _config.LogoStyle == MobileLogoStyle.McIntosh
+            ? (PowerOn ? "logo_mcintosh.png" : "logo_mcintosh_off.png")
+            : (PowerOn ? "logo_sas.png" : "logo_sas_off.png");
+
+    // ----- Microphone VU (P2) -----
+
+    partial void OnMicOnChanged(bool value)
+    {
+        if (!_suppressMicSave)
+            _ = ApplyMicStateAsync(value);
+    }
+
+    /// <summary>Starts / stops the microphone meter and persists the switch.</summary>
+    public async Task ApplyMicStateAsync(bool enable)
+    {
+        if (enable)
+        {
+            bool ok = await _micLevel.StartAsync();
+            MicStatus = ok
+                ? $"폰 마이크 수음 중 · 감도 {_config.MicTrimDb:0} dB"
+                : "마이크 권한이 필요합니다 (설정 → 앱 권한)";
+
+            if (!ok)
+            {
+                _suppressMicSave = true;
+                try
+                {
+                    MicOn = false;
+                }
+                finally
+                {
+                    _suppressMicSave = false;
+                }
+
+                ParkVu();
+                return;
+            }
+        }
+        else
+        {
+            _micLevel.Stop();
+            MicStatus = "마이크 VU 꺼짐";
+            ParkVu();
+        }
+
+        if (_config.MicEnabled != enable)
+        {
+            _config.MicEnabled = enable;
+            await _configService.SaveAsync(_config);
+        }
+    }
+
+    /// <summary>Deck visible: run the 60 ms VU tick and (re)start the microphone if enabled.</summary>
+    public void StartVu()
+    {
+        if (_vuTimer is null)
+        {
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is null)
+                return;
+
+            _vuTimer = dispatcher.CreateTimer();
+            _vuTimer.Interval = TimeSpan.FromMilliseconds(60);
+            _vuTimer.Tick += (_, _) => UpdateVu();
+        }
+
+        _vuTimer.Start();
+
+        if (MicOn && !_micLevel.IsRunning)
+            _ = ApplyMicStateAsync(true);
+
+        // The media bar lives on the deck only - re-check access and poll while visible.
+        _ = RefreshMediaAccessAsync();
+    }
+
+    /// <summary>Deck hidden: stop the meter and release the microphone (battery / privacy).</summary>
+    public void StopVu()
+    {
+        _vuTimer?.Stop();
+        _mediaTimer?.Stop();
+        _micLevel.Stop();
+        ParkVu();
+
+        if (MicOn)
+            MicStatus = "마이크 VU 일시정지 (화면 복귀 시 재개)";
+    }
+
+    /// <summary>Phone microphones are ~18 dB quieter than a line/WASAPI peak - compensate so speech
+    /// and taps actually move the needle across the scale.</summary>
+    private const double MicBoostDb = 18.0;
+
+    /// <summary>Noise gate for the mic meter (~-50 dBFS): below this the needle parks at the left stop.</summary>
+    private const float MicGatePeak = 0.0032f;
+
+    private int _micTextTick;
+
+    private void UpdateVu()
+    {
+        if (!PowerOn || !_micLevel.IsRunning)
+        {
+            ParkVu();
+            UpdateMicLevelText(0f);
+            return;
+        }
+
+        float peak = _micLevel.Peak;
+        UpdateMicLevelText(peak);
+
+        if (peak <= MicGatePeak)
+        {
+            if (++_vuSilenceTicks >= 3)
+                ParkVu();
+            return;
+        }
+
+        _vuSilenceTicks = 0;
+        double db = VuMeterScale.DbFromPeak(peak) + _config.MicTrimDb + MicBoostDb;
+        VuAngle = VuMeterScale.StepAngle(VuAngle, VuMeterScale.ToAngleFromDb(db));
+    }
+
+    private void UpdateMicLevelText(float peak)
+    {
+        if (++_micTextTick < 15)   // ~4 x per second
+            return;
+
+        _micTextTick = 0;
+        MicLevelText = peak <= 0.0006f ? "— dB" : $"{VuMeterScale.DbFromPeak(peak):0} dB";
+    }
+
+    private void ParkVu()
+    {
+        _vuSilenceTicks = 0;
+        VuAngle = VuMeterScale.MinAngle;
+    }
+
+    // ----- Media bar (P5 rework): phone MediaSession only (no Spotify API, key or OAuth) -----
+
+    /// <summary>Fallback bar colour while no artwork tint is available (matches the rack panel).</summary>
+    private static readonly Color RackPanelColor = Color.FromArgb("#0E1116");
+
+    private long _mediaDurationMs;
+    private long _seekTargetMs = -1;
+    private DateTimeOffset _seekAt = DateTimeOffset.MinValue;
+    private bool _mediaSeeking;
+    private byte[]? _lastBackdrop;
+    private int _lastTint;
+
+    [ObservableProperty] private bool _mediaSupported = true;
+    [ObservableProperty] private bool _hasMediaAccess;
+    [ObservableProperty] private string _mediaAccessLabel = "알림 접근 허용";
+    [ObservableProperty] private string _mediaSourceLabel = "미디어";
+    [ObservableProperty] private bool _mediaHasSession;
+    [ObservableProperty] private bool _mediaHasTrack;
+    [ObservableProperty] private bool _mediaPlaying;
+    [ObservableProperty] private string _mediaTitle = "재생 중인 미디어 없음";
+    [ObservableProperty] private string _mediaArtist = "폰에서 음악을 재생하세요";
+    [ObservableProperty] private string _mediaAlbum = string.Empty;
+    [ObservableProperty] private string _mediaElapsed = "00:00";
+    [ObservableProperty] private string _mediaDuration = "--:--";
+    [ObservableProperty] private double _mediaProgress;
+    [ObservableProperty] private ImageSource? _mediaArt;
+    [ObservableProperty] private bool _showMediaSheet;
+
+    /// <summary>Blurred album art used as the panel backdrop (desktop ALBUM view parity).</summary>
+    [ObservableProperty] private ImageSource? _mediaBackdrop;
+
+    /// <summary>Alpha of the blurred backdrop over the rack panel colour.</summary>
+    [ObservableProperty] private double _backdropOpacity = 0.8;
+
+    /// <summary>Bar background = artwork's dominant colour blended towards the rack panel.</summary>
+    [ObservableProperty] private Color _mediaBarColor = RackPanelColor;
+
+    /// <summary>Panel height, set by the page so the sheet's top edge lands under the VU meter.</summary>
+    [ObservableProperty] private double _sheetHeight = 420;
+
+    /// <summary>Big album art in the panel: derived from the measured panel height.</summary>
+    public double SheetArtSize => Math.Clamp(SheetHeight * 0.40, 132, 280);
+
+    partial void OnSheetHeightChanged(double value) => OnPropertyChanged(nameof(SheetArtSize));
+
+    [ObservableProperty] private string _mediaStatus = "미디어 세션 대기";
+
+    public bool CanControlMedia => MediaHasSession;
+
+    /// <summary>Material transport icon (white circle + punched-out glyph, generated from the mockup).</summary>
+    public ImageSource MediaTransportSource => MediaPlaying
+        ? ImageSource.FromFile("media_pause.png")
+        : ImageSource.FromFile("media_play.png");
+
+    /// <summary>The "알림 접근 허용" button only shows while the grant is missing.</summary>
+    public bool ShowMediaAccessButton => MediaSupported && !HasMediaAccess;
+
+    partial void OnMediaPlayingChanged(bool value) => OnPropertyChanged(nameof(MediaTransportSource));
+
+    partial void OnMediaHasSessionChanged(bool value) => OnPropertyChanged(nameof(CanControlMedia));
+
+    partial void OnHasMediaAccessChanged(bool value) => OnPropertyChanged(nameof(ShowMediaAccessButton));
+
+    partial void OnMediaSupportedChanged(bool value) => OnPropertyChanged(nameof(ShowMediaAccessButton));
+
+
+    /// <summary>Checks the system notification-access grant. Never blocks the first frame.</summary>
+    private async Task InitializeMediaAsync()
+    {
+        try
+        {
+            MediaSupported = _mediaSession.IsSupported;
+
+            if (!MediaSupported)
+            {
+                MediaStatus = "이 플랫폼에서는 폰 미디어 세션을 지원하지 않습니다";
+                return;
+            }
+
+            await RefreshMediaAccessAsync();
+        }
+        catch (Exception ex)
+        {
+            MediaStatus = $"미디어 초기화 오류: {ex.Message}";
+        }
+    }
+
+    /// <summary>Re-checks the grant - the deck re-appears after the user returns from the system screen.</summary>
+    private async Task RefreshMediaAccessAsync()
+    {
+        bool access = _mediaSession.IsSupported && _mediaSession.HasAccess;
+        if (access != HasMediaAccess)
+        {
+            HasMediaAccess = access;
+            MediaAccessLabel = access ? "알림 접근 허용됨" : "알림 접근 허용";
+        }
+
+        if (!access)
+        {
+            _mediaTimer?.Stop();
+            MediaStatus = MediaSupported ? "설정에서 알림 접근을 허용하세요" : "미디어 세션 미지원";
+            return;
+        }
+
+        StartMediaPolling();
+        await RefreshMediaAsync();
+    }
+
+    private void StartMediaPolling()
+    {
+        if (!HasMediaAccess)
+            return;
+
+        if (_mediaTimer is null)
+        {
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is null)
+                return;
+
+            _mediaTimer = dispatcher.CreateTimer();
+            _mediaTimer.Interval = TimeSpan.FromSeconds(1);
+            _mediaTimer.Tick += async (_, _) => await RefreshMediaAsync();
+        }
+
+        _mediaTimer.Start();
+    }
+
+    private async Task RefreshMediaAsync()
+    {
+        if (!HasMediaAccess || _mediaPolling)
+            return;
+
+        _mediaPolling = true;
+        try
+        {
+            ApplyMediaSnapshot(await _mediaSession.ReadAsync());
+        }
+        catch (Exception ex)
+        {
+            MediaStatus = $"미디어 오류: {ex.Message}";
+        }
+        finally
+        {
+            _mediaPolling = false;
+        }
+    }
+
+    private void ApplyMediaSnapshot(PhoneMediaSnapshot snapshot)
+    {
+        MediaHasSession = snapshot.HasSession;
+        MediaHasTrack = snapshot.HasTrack;
+        MediaPlaying = snapshot.IsPlaying;
+        _mediaDurationMs = snapshot.DurationMs;
+
+        if (!string.IsNullOrWhiteSpace(snapshot.SourceApp))
+            MediaSourceLabel = snapshot.SourceApp;
+
+        MediaTitle = snapshot.HasTrack ? snapshot.Title : "재생 중인 미디어 없음";
+        MediaArtist = snapshot.HasTrack ? snapshot.Artist : "폰에서 음악을 재생하세요";
+        MediaAlbum = snapshot.Album;
+        MediaDuration = snapshot.DurationText;
+
+        // Seek must be reflected immediately: MediaSession keeps reporting the pre-seek position until
+        // the player catches up (worse on Spotify Connect), so hold the requested position briefly.
+        long position = snapshot.PositionMs;
+        bool seekPending = false;
+        if (_seekTargetMs >= 0)
+        {
+            bool fresh = DateTimeOffset.UtcNow - _seekAt < TimeSpan.FromSeconds(2.5);
+            bool caughtUp = Math.Abs(snapshot.PositionMs - _seekTargetMs) <= 1500;
+            if (fresh && !caughtUp)
+            {
+                position = _seekTargetMs;
+                seekPending = true;
+            }
+            else
+            {
+                _seekTargetMs = -1;
+            }
+        }
+
+        // Do not fight the user's finger: skip progress updates while the slider is being dragged.
+        if (!_mediaSeeking)
+        {
+            MediaElapsed = MediaPlaybackSnapshot.FormatClock(TimeSpan.FromMilliseconds(Math.Max(0, position)));
+            MediaProgress = snapshot.DurationMs <= 0
+                ? 0
+                : Math.Clamp((double)position / snapshot.DurationMs, 0, 1);
+        }
+
+        if (!ReferenceEquals(snapshot.ArtBytes, _lastMediaArt))
+        {
+            _lastMediaArt = snapshot.ArtBytes;
+            MediaArt = snapshot.ArtBytes is { Length: > 0 } bytes
+                ? ImageSource.FromStream(() => new MemoryStream(bytes))
+                : null;
+        }
+
+        if (!ReferenceEquals(snapshot.BackdropBytes, _lastBackdrop))
+        {
+            _lastBackdrop = snapshot.BackdropBytes;
+            MediaBackdrop = snapshot.BackdropBytes is { Length: > 0 } backdrop
+                ? ImageSource.FromStream(() => new MemoryStream(backdrop))
+                : null;
+        }
+
+        // Bar background: the artwork's dominant colour, blended dark so the text stays legible.
+        if (snapshot.TintColor != _lastTint)
+        {
+            _lastTint = snapshot.TintColor;
+            MediaBarColor = snapshot.HasTint
+                ? Color.FromArgb($"#{snapshot.TintColor & 0xFFFFFF:X6}")
+                : RackPanelColor;
+        }
+
+        MediaStatus = snapshot.HasTrack
+            ? $"{(snapshot.IsPlaying ? "재생 중" : "일시정지")} · {MediaSourceLabel}"
+            : "재생 대기 (폰에서 음악을 재생하세요)";
+
+        if (seekPending)
+            MediaStatus = $"이동 중 · {MediaElapsed}";
+    }
+
+    /// <summary>Sheet state for the page's slide-up animation (the page animates, the VM owns state).</summary>
+    public void SetMediaSheetOpen(bool open) => ShowMediaSheet = open;
+
+    /// <summary>
+    /// While the user drags the seek slider the 1 s poll must not fight the thumb, otherwise the
+    /// progress jumps back mid-drag (the slider is a TwoWay binding).
+    /// </summary>
+    public void BeginMediaSeek() => _mediaSeeking = true;
+
+    public void EndMediaSeek() => _mediaSeeking = false;
+    [RelayCommand]
+    private void ToggleMediaSheet() => ShowMediaSheet = !ShowMediaSheet;
+
+    /// <summary>Opens the system "notification access" screen - the only setup this feature needs.</summary>
+    [RelayCommand]
+    private async Task OpenMediaAccessAsync()
+    {
+        try
+        {
+            HapticFeedback.Default.Perform(HapticFeedbackType.Click);
+        }
+        catch
+        {
+        }
+
+        await _mediaSession.OpenAccessSettingsAsync();
+        MediaStatus = "알림 접근을 허용한 뒤 이 화면으로 돌아오세요";
+    }
+
+    [RelayCommand]
+    private async Task ToggleMediaPlayAsync()
+    {
+        if (!CanControlMedia)
+            return;
+
+        bool wasPlaying = MediaPlaying;
+        MediaPlaying = !wasPlaying;   // optimistic: the glyph flips on the next frame
+
+        if (wasPlaying)
+            await _mediaSession.PauseAsync();
+        else
+            await _mediaSession.PlayAsync();
+
+        await Task.Delay(150);
+        await RefreshMediaAsync();
+    }
+
+    [RelayCommand]
+    private async Task MediaNextAsync()
+    {
+        if (!CanControlMedia)
+            return;
+
+        await _mediaSession.NextAsync();
+        await Task.Delay(150);
+        await RefreshMediaAsync();
+    }
+
+    [RelayCommand]
+    private async Task MediaPreviousAsync()
+    {
+        if (!CanControlMedia)
+            return;
+
+        await _mediaSession.PreviousAsync();
+        await Task.Delay(150);
+        await RefreshMediaAsync();
+    }
+
+    /// <summary>Seek from the sheet slider (ratio 0..1 of the track duration).</summary>
+    [RelayCommand]
+    private async Task MediaSeekAsync(double ratio)
+    {
+        if (!CanControlMedia || _mediaDurationMs <= 0)
+            return;
+
+        double clamped = Math.Clamp(ratio, 0, 1);
+        long target = (long)(clamped * _mediaDurationMs);
+
+        // Show the jump immediately and keep it until the session reports the new position.
+        _seekTargetMs = target;
+        _seekAt = DateTimeOffset.UtcNow;
+
+        MediaProgress = clamped;
+        MediaElapsed = MediaPlaybackSnapshot.FormatClock(TimeSpan.FromMilliseconds(target));
+
+        await _mediaSession.SeekAsync(target);
+        await RefreshMediaAsync();
+    }
+
 
     private void NotifyDerivedProperties()
     {

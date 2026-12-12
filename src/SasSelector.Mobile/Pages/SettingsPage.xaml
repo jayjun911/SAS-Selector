@@ -9,6 +9,35 @@
     <ScrollView>
         <VerticalStackLayout Padding="14,12,14,28" Spacing="14">
 
+            <!-- VU meter source (phone microphone) -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                        <Label Text="VU 미터 · 폰 마이크" FontSize="13" FontAttributes="Bold"
+                               TextColor="{StaticResource TextPrimary}" />
+                        <Label Text="{Binding MicStatus}" FontSize="11" TextColor="{StaticResource TextMuted}" />
+                        <Label Text="랙의 VU 바늘이 폰 마이크로 수음한 소리에 반응합니다. 화면을 벗어나면 마이크를 닫습니다."
+                               FontSize="11" TextColor="{StaticResource TextMuted}" />
+                    </VerticalStackLayout>
+                    <Switch Grid.Column="1" IsToggled="{Binding MicOn, Mode=TwoWay}"
+                            OnColor="{StaticResource ChainGreen}" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Media bar source (phone MediaSession - no account/API key) -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="미디어 바 · 폰 MediaSession" Style="{StaticResource SectionTitleStyle}" />
+                    <Label Text="Spotify · Apple Music · YouTube Music · TIDAL 등 폰에서 재생 중인 앱의 곡·앨범 아트·재생 제어를 랙 하단 바에 표시합니다. 계정 로그인이나 API 키는 필요 없고, 시스템 설정에서 '알림 접근'만 한 번 허용하면 됩니다."
+                           FontSize="11" TextColor="{StaticResource TextMuted}" />
+                    <Label Text="{Binding MediaAccessLabel}" FontSize="12" FontAttributes="Bold"
+                           TextColor="{StaticResource AccentBlue}" />
+                    <Button Text="알림 접근 허용" Style="{StaticResource PrimaryButtonStyle}"
+                            IsVisible="{Binding ShowMediaAccessButton}" Command="{Binding OpenMediaAccessCommand}" />
+                    <Label Text="{Binding MediaStatus}" FontSize="11" TextColor="{StaticResource TextMuted}" />
+                </VerticalStackLayout>
+            </Border>
+
             <!-- Network & Auto IP Discovery -->
             <Border Style="{StaticResource CardBorderStyle}">
                 <VerticalStackLayout Spacing="10">

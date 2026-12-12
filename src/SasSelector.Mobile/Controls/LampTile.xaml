@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="SasSelector.Mobile.Controls.LampTile"
+             x:Name="Root">
+
+    <!-- Lamp only - no text under the button (same as the Windows rack). The slot code / alias are kept
+         as the accessibility description instead of drawing labels. -->
+    <Grid x:Name="RootGrid" RowDefinitions="Auto" HorizontalOptions="Fill" VerticalOptions="Center"
+          InputTransparent="True">
+        <Grid x:Name="LampBox" HorizontalOptions="Center" InputTransparent="True">
+            <Image x:Name="OffImage" Source="lamp_off.png" Aspect="AspectFit" InputTransparent="True" />
+            <Image x:Name="OnImage" Source="lamp_on.png" Aspect="AspectFit" IsVisible="False" InputTransparent="True" />
+        </Grid>
+    </Grid>
+
+</ContentView>

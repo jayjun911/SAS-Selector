@@ -15,4 +15,22 @@
     <Color x:Key="TextPrimary">#EBF4FF</Color>
     <Color x:Key="TextMuted">#8BA2BE</Color>
 
+    <!-- ===== Rack skin palette (2026-12-12 mobile overhaul, matches assets/skin) ===== -->
+    <!-- Background / panel / text -->
+    <Color x:Key="RackBg">#0A0B0D</Color>
+    <Color x:Key="RackPanel">#0E1116</Color>
+    <Color x:Key="RackPanelEdge">#2A2D33</Color>
+    <Color x:Key="RackGroupBorder">#23262C</Color>
+    <Color x:Key="RackText">#E8E6E3</Color>
+    <Color x:Key="RackMuted">#9A9EA6</Color>
+    <!-- Lamps (amber = SRC/AMP/SPK, green = sound chain favourites) -->
+    <Color x:Key="LampAmber">#FFB020</Color>
+    <Color x:Key="LampAmberDim">#7E7A6E</Color>
+    <Color x:Key="ChainGreen">#46CD5A</Color>
+    <Color x:Key="ChainGreenDim">#5D7561</Color>
+    <!-- Power / VU -->
+    <Color x:Key="PowerOn">#46CD5A</Color>
+    <Color x:Key="PowerOff">#6B7078</Color>
+    <Color x:Key="VuBezel">#05070A</Color>
+
 </ResourceDictionary>

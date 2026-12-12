@@ -6,19 +6,13 @@
     xmlns:pages="clr-namespace:SasSelector.Mobile.Pages"
     Title="S.A.S Selector">
 
-    <TabBar>
-        <ShellContent
-            Title="제어"
-            ContentTemplate="{DataTemplate pages:ControlPage}"
-            Route="ControlPage" />
-        <ShellContent
-            Title="프로파일"
-            ContentTemplate="{DataTemplate pages:ProfilesPage}"
-            Route="ProfilesPage" />
-        <ShellContent
-            Title="별칭 · 연결"
-            ContentTemplate="{DataTemplate pages:SettingsPage}"
-            Route="SettingsPage" />
-    </TabBar>
+    <!-- Single-screen deck (rack mockup): the gear navigates to the "settings" route, chain
+         favourites open the "profiles" route. No tab bar.
+         NOTE: ContentTemplate is assigned in code with a DI factory - DataTemplate(Type) uses
+         Activator.CreateInstance and cannot build pages that take injected services. -->
+    <ShellContent
+        x:Name="RootContent"
+        Title="S.A.S"
+        Route="ControlPage" />
 
 </Shell>

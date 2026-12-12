@@ -32,7 +32,9 @@ public sealed class MobileDiscoveryService
             return null;
 
         using var sweepCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        using var gate = new SemaphoreSlim(48, 48);
+        // Hard ceiling: a /24 sweep at 650 ms/host must never run for minutes on a bad network.
+        sweepCts.CancelAfter(TimeSpan.FromSeconds(12));
+        using var gate = new SemaphoreSlim(12, 12);
         MobileDiscoveryHit? found = null;
 
         foreach (var prefix in prefixes)
@@ -46,9 +48,14 @@ public sealed class MobileDiscoveryService
                 var ip = $"{prefix}.{host}";
                 tasks.Add(Task.Run(async () =>
                 {
-                    await gate.WaitAsync(sweepCts.Token).ConfigureAwait(false);
+                    // Only release the gate when it was actually acquired - releasing a slot that was
+                    // never taken (cancelled wait) overflows the semaphore and used to kill the app.
+                    bool acquired = false;
                     try
                     {
+                        await gate.WaitAsync(sweepCts.Token).ConfigureAwait(false);
+                        acquired = true;
+
                         if (found is not null || sweepCts.IsCancellationRequested)
                             return;
 
@@ -68,9 +75,14 @@ public sealed class MobileDiscoveryService
                     catch (OperationCanceledException)
                     {
                     }
+                    catch
+                    {
+                        // A probe failure (socket exhaustion, DNS, ...) must never take the scan down.
+                    }
                     finally
                     {
-                        gate.Release();
+                        if (acquired)
+                            gate.Release();
                     }
                 }, sweepCts.Token));
             }
@@ -82,6 +94,10 @@ public sealed class MobileDiscoveryService
             catch (OperationCanceledException) when (found is not null)
             {
                 break;
+            }
+            catch
+            {
+                // Keep whatever the probes already decided; the next prefix (if any) still runs.
             }
         }
 
