@@ -66,6 +66,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
     private byte[]? _lastMediaArt;
     private int _vuSilenceTicks;
     private bool _suppressMicSave;
+    private bool _micStartQueued;
     private MobileConfig _config = new();
     private bool _initialized;
 
@@ -156,6 +157,13 @@ public sealed partial class MobileAppViewModel : ObservableObject
 
     /// <summary>Secondary controls (MODE / DISPLAY / SUB) live in a collapsible section.</summary>
     [ObservableProperty] private bool _showAdvanced;
+
+    /// <summary>MORE toggle artwork (provided skin: on = expanded, off = collapsed).</summary>
+    public ImageSource MoreButtonSource => ShowAdvanced
+        ? ImageSource.FromFile("more_on.png")
+        : ImageSource.FromFile("more_off.png");
+
+    partial void OnShowAdvancedChanged(bool value) => OnPropertyChanged(nameof(MoreButtonSource));
 
     // Stable tile instances for the deck XAML (fixed 3-column grid, no BindableLayout).
     public PortTileViewModel Src1 => SourceTiles[0];
@@ -287,8 +295,12 @@ public sealed partial class MobileAppViewModel : ObservableObject
 
             MicStatus = _config.MicEnabled ? "마이크 VU 준비됨" : "마이크 VU 꺼짐";
 
-            // Media-session access is a system grant - restoring it must never block the first frame.
-            _ = InitializeMediaAsync();
+            // Media-session access is a system grant; check it after the first frame (deck paints first).
+            var mediaDispatcher = Application.Current?.Dispatcher;
+            if (mediaDispatcher is not null)
+                mediaDispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(600), () => _ = InitializeMediaAsync());
+            else
+                _ = InitializeMediaAsync();
 
             if (!string.IsNullOrWhiteSpace(_config.Host))
             {
@@ -1143,8 +1155,24 @@ public sealed partial class MobileAppViewModel : ObservableObject
 
         _vuTimer.Start();
 
-        if (MicOn && !_micLevel.IsRunning)
-            _ = ApplyMicStateAsync(true);
+        // Open the microphone one tick later: AudioRecord init is slow and the deck must paint first.
+        if (MicOn && !_micLevel.IsRunning && !_micStartQueued)
+        {
+            var dispatcher = Application.Current?.Dispatcher;
+            if (dispatcher is not null)
+            {
+                _micStartQueued = true;
+                dispatcher.DispatchDelayed(TimeSpan.FromMilliseconds(400), () =>
+                {
+                    _micStartQueued = false;
+                    _ = ApplyMicStateAsync(true);
+                });
+            }
+            else
+            {
+                _ = ApplyMicStateAsync(true);
+            }
+        }
 
         // The media bar lives on the deck only - re-check access and poll while visible.
         _ = RefreshMediaAccessAsync();

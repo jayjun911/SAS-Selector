@@ -151,6 +151,16 @@ internal static class MediaSessionBridge
             MediaController? best = null;
             int bestScore = int.MinValue;
             long bestUpdate = long.MinValue;
+            bool preferredExists = false;
+
+            foreach (var session in sessions)
+            {
+                if (Array.IndexOf(PreferredPackages, session.PackageName) >= 0)
+                {
+                    preferredExists = true;
+                    break;
+                }
+            }
 
             foreach (var session in sessions)
             {
@@ -159,6 +169,13 @@ internal static class MediaSessionBridge
 
                 bool playing = state?.State == PlaybackStateCode.Playing;
                 bool hasTitle = !string.IsNullOrWhiteSpace(metadata?.GetString(KeyTitle));
+
+                // Ignore random browser/assistant sessions when a known player is present.
+                if (preferredExists && Array.IndexOf(PreferredPackages, session.PackageName) < 0)
+                {
+                    Release(session);
+                    continue;
+                }
 
                 // Playing first, then a real title, then the app we expect - newest wins on ties.
                 int score = (playing ? 4 : 0) + (hasTitle ? 3 : 0) + PackageWeight(session.PackageName);
@@ -225,12 +242,15 @@ internal static class MediaSessionBridge
             long duration = metadata?.GetLong(KeyDuration) ?? 0;
 
             long position = state?.Position ?? 0;
-            if (state?.State == PlaybackStateCode.Playing && state.PlaybackSpeed > 0)
+            long now = SystemClock.ElapsedRealtime();
+            long lastUpdate = state?.LastPositionUpdateTime ?? 0;
+            if (state?.State == PlaybackStateCode.Playing && state.PlaybackSpeed > 0 &&
+                lastUpdate > 0 && now >= lastUpdate && now - lastUpdate < 60_000)
             {
-                // MediaSession only reports the position when the state changes - extrapolate.
-                long elapsed = Java.Lang.JavaSystem.CurrentTimeMillis() - state.LastPositionUpdateTime;
-                if (elapsed > 0)
-                    position += (long)(elapsed * state.PlaybackSpeed);
+                // Extrapolate only from a sane anchor: LastPositionUpdateTime is SystemClock
+                // elapsedRealtime (ms since boot). Some players report 0/stale values - then the raw
+                // position is safer than a runaway interpolation (the bar used to sit at 100%).
+                position += (long)((now - lastUpdate) * state.PlaybackSpeed);
             }
 
             position = duration > 0

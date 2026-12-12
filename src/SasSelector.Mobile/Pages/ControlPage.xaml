@@ -139,30 +139,62 @@
                 <Label Text="SND CHAIN" Style="{StaticResource DeckSectionHeader}" FontSize="{Binding HeaderFont}" />
                 <Grid>
                     <Border Style="{StaticResource DeckGroupBorder}" InputTransparent="True" />
-                    <Grid ColumnDefinitions="*,*,*" Padding="8,6" ColumnSpacing="{Binding GroupSpacing}">
-                        <controls:LampTile Grid.Column="0" Title="{Binding Chain1.Name}" SlotCode="{Binding Chain1.SlotCode}"
+                    <Grid ColumnDefinitions="*,*,*" RowDefinitions="Auto,Auto" Padding="8,6,8,4" ColumnSpacing="{Binding GroupSpacing}" RowSpacing="4">
+                        <controls:LampTile Grid.Row="0" OnImageSource="chain_on.png" Grid.Column="0" Title="{Binding Chain1.Name}" SlotCode="{Binding Chain1.SlotCode}"
                                            IsSelected="{Binding Chain1.IsActive}" IsTileEnabled="True"
                                            AccentColor="{StaticResource ChainGreen}" LampSize="{Binding LampSize}"
                                            SlotFont="{Binding SlotFont}" TitleFont="{Binding TitleFont}"
                                            Command="{Binding ApplyChainSlotCommand}" CommandParameter="{Binding Chain1}"
                                            LongPressCommand="{Binding AssignChainSlotCommand}" LongPressCommandParameter="{Binding Chain1}" />
-                        <controls:LampTile Grid.Column="1" Title="{Binding Chain2.Name}" SlotCode="{Binding Chain2.SlotCode}"
+                        <Grid Grid.Row="1" Grid.Column="0" HorizontalOptions="Center" HeightRequest="10">
+                            <Ellipse WidthRequest="14" HeightRequest="14" Fill="#2246CD5A" IsVisible="{Binding Chain1.IsAssigned}" VerticalOptions="Center" HorizontalOptions="Center" />
+                            <Ellipse WidthRequest="7" HeightRequest="7" Fill="#3A3F45" VerticalOptions="Center" HorizontalOptions="Center">
+                                <Ellipse.Triggers>
+                                    <DataTrigger TargetType="Ellipse" Binding="{Binding Chain1.IsAssigned}" Value="True">
+                                        <Setter Property="Fill" Value="{StaticResource ChainGreen}" />
+                                    </DataTrigger>
+                                </Ellipse.Triggers>
+                            </Ellipse>
+                        </Grid>
+                        <controls:LampTile Grid.Row="0" OnImageSource="chain_on.png" Grid.Column="1" Title="{Binding Chain2.Name}" SlotCode="{Binding Chain2.SlotCode}"
                                            IsSelected="{Binding Chain2.IsActive}" IsTileEnabled="True"
                                            AccentColor="{StaticResource ChainGreen}" LampSize="{Binding LampSize}"
                                            SlotFont="{Binding SlotFont}" TitleFont="{Binding TitleFont}"
                                            Command="{Binding ApplyChainSlotCommand}" CommandParameter="{Binding Chain2}"
                                            LongPressCommand="{Binding AssignChainSlotCommand}" LongPressCommandParameter="{Binding Chain2}" />
-                        <controls:LampTile Grid.Column="2" Title="{Binding Chain3.Name}" SlotCode="{Binding Chain3.SlotCode}"
+                        <Grid Grid.Row="1" Grid.Column="1" HorizontalOptions="Center" HeightRequest="10">
+                            <Ellipse WidthRequest="14" HeightRequest="14" Fill="#2246CD5A" IsVisible="{Binding Chain2.IsAssigned}" VerticalOptions="Center" HorizontalOptions="Center" />
+                            <Ellipse WidthRequest="7" HeightRequest="7" Fill="#3A3F45" VerticalOptions="Center" HorizontalOptions="Center">
+                                <Ellipse.Triggers>
+                                    <DataTrigger TargetType="Ellipse" Binding="{Binding Chain2.IsAssigned}" Value="True">
+                                        <Setter Property="Fill" Value="{StaticResource ChainGreen}" />
+                                    </DataTrigger>
+                                </Ellipse.Triggers>
+                            </Ellipse>
+                        </Grid>
+                        <controls:LampTile Grid.Row="0" OnImageSource="chain_on.png" Grid.Column="2" Title="{Binding Chain3.Name}" SlotCode="{Binding Chain3.SlotCode}"
                                            IsSelected="{Binding Chain3.IsActive}" IsTileEnabled="True"
                                            AccentColor="{StaticResource ChainGreen}" LampSize="{Binding LampSize}"
                                            SlotFont="{Binding SlotFont}" TitleFont="{Binding TitleFont}"
                                            Command="{Binding ApplyChainSlotCommand}" CommandParameter="{Binding Chain3}"
                                            LongPressCommand="{Binding AssignChainSlotCommand}" LongPressCommandParameter="{Binding Chain3}" />
+                        <Grid Grid.Row="1" Grid.Column="2" HorizontalOptions="Center" HeightRequest="10">
+                            <Ellipse WidthRequest="14" HeightRequest="14" Fill="#2246CD5A" IsVisible="{Binding Chain3.IsAssigned}" VerticalOptions="Center" HorizontalOptions="Center" />
+                            <Ellipse WidthRequest="7" HeightRequest="7" Fill="#3A3F45" VerticalOptions="Center" HorizontalOptions="Center">
+                                <Ellipse.Triggers>
+                                    <DataTrigger TargetType="Ellipse" Binding="{Binding Chain3.IsAssigned}" Value="True">
+                                        <Setter Property="Fill" Value="{StaticResource ChainGreen}" />
+                                    </DataTrigger>
+                                </Ellipse.Triggers>
+                            </Ellipse>
+                        </Grid>
                     </Grid>
                 </Grid>
 
                 <!-- ============ MORE (secondary controls) ============ -->
-                <Button Text="MORE" Style="{StaticResource DeckSmallButton}" HorizontalOptions="End" Command="{Binding ToggleAdvancedCommand}" />
+                <ImageButton Source="{Binding MoreButtonSource}" WidthRequest="150" HeightRequest="90"
+                             Padding="0" BackgroundColor="Transparent" HorizontalOptions="Center"
+                             Command="{Binding ToggleAdvancedCommand}" />
 
                 <Border Style="{StaticResource DeckCardBorder}" IsVisible="{Binding ShowAdvanced}">
                     <VerticalStackLayout Spacing="8">
@@ -264,7 +296,7 @@
 
         <!-- ============ MEDIA PANEL (slide-up, blurred album art backdrop) ============ -->
         <Grid x:Name="MediaSheetHost" Grid.RowSpan="2" IsVisible="{Binding ShowMediaSheet}">
-            <BoxView x:Name="MediaSheetScrim" Color="#D9000000">
+            <BoxView x:Name="MediaSheetScrim" Color="Transparent">
                 <BoxView.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnMediaSheetScrimTapped" />
                 </BoxView.GestureRecognizers>

@@ -15,6 +15,7 @@ public partial class LampTile : ContentView
 {
 private bool _longPressHandled;
 private bool _inputAttached;
+private string? _appliedOnSource;
 
 public LampTile()
 {
@@ -62,6 +63,17 @@ nameof(CommandParameter), typeof(object), typeof(LampTile));
 
 public static readonly BindableProperty LongPressCommandProperty = BindableProperty.Create(
 nameof(LongPressCommand), typeof(ICommand), typeof(LampTile));
+
+public static readonly BindableProperty OnImageSourceProperty = BindableProperty.Create(
+nameof(OnImageSource), typeof(string), typeof(LampTile), "lamp_on.png",
+propertyChanged: (b, _, _) => ((LampTile)b).Apply());
+
+/// <summary>Artwork shown while selected (chain favourites use the green glowing button).</summary>
+public string OnImageSource
+{
+get => (string)GetValue(OnImageSourceProperty);
+set => SetValue(OnImageSourceProperty, value);
+}
 
 public static readonly BindableProperty LongPressCommandParameterProperty = BindableProperty.Create(
 nameof(LongPressCommandParameter), typeof(object), typeof(LampTile));
@@ -206,6 +218,13 @@ if (OffImage is null || RootGrid is null)
 return;
 
 OnImage.IsVisible = IsSelected;
+
+string onSource = string.IsNullOrWhiteSpace(OnImageSource) ? "lamp_on.png" : OnImageSource;
+if (!string.Equals(onSource, _appliedOnSource, StringComparison.Ordinal))
+{
+_appliedOnSource = onSource;
+OnImage.Source = ImageSource.FromFile(onSource);
+}
 OffImage.IsVisible = !IsSelected;
 
 double lamp = Math.Clamp(LampSize <= 0 ? 56 : LampSize, 32, 96);
