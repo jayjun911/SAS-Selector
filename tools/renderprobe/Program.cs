@@ -113,6 +113,98 @@ namespace RenderProbe
             using (var fs = System.IO.File.Create(path))
                 encoder.Save(fs);
             Console.WriteLine("png                : " + path);
+
+            // --- VU view: logo baseline must not move, the media badge sits right below it ---
+            vmType.GetProperty("AlbumView").SetValue(vm, false);
+            vmType.GetProperty("IsPoweredOn").SetValue(vm, true);
+            vmType.GetProperty("IsVuActive").SetValue(vm, false);
+            vmType.GetProperty("ShowMediaExclusiveLabel").SetValue(vm, true);
+            vmType.GetProperty("MediaExclusiveLabelText").SetValue(vm, "ROON");
+
+            root.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            var vuSize = root.DesiredSize;
+            root.Arrange(new Rect(0, 0, vuSize.Width, vuSize.Height));
+            root.UpdateLayout();
+
+            var logo = win.FindName("RackLogoImage") as FrameworkElement;
+            var badge = win.FindName("MediaBadgeText") as FrameworkElement;
+            if (logo is not null && badge is not null)
+            {
+                var logoBox = Bounds(logo, root);
+                var badgeBox = Bounds(badge, root);
+                Console.WriteLine(FormattableString.Invariant($"vu root size       : {vuSize.Width:0.#} x {vuSize.Height:0.#}"));
+                Console.WriteLine(FormattableString.Invariant(
+                    $"vu logo            : x {logoBox.X:0.#} y {logoBox.Y:0.#} w {logoBox.Width:0.#} h {logoBox.Height:0.#} (center y {logoBox.Y + (logoBox.Height / 2):0.#})"));
+                Console.WriteLine(FormattableString.Invariant(
+                    $"media badge        : x {badgeBox.X:0.#} y {badgeBox.Y:0.#} w {badgeBox.Width:0.#} h {badgeBox.Height:0.#} (under logo: {badgeBox.Y >= logoBox.Bottom - 0.6})"));
+            }
+            else
+            {
+                Console.WriteLine("FAIL: RackLogoImage / MediaBadgeText not found");
+                return 3;
+            }
+
+            // Pixel-verify the unlit face swap: the same plate rectangle must be darker with IsVuActive=false.
+            var tree = new List<(FrameworkElement Element, Rect Bounds)>();
+            Collect(root, root, tree);
+            var vuFaces = tree
+                .Select(e => e.Element)
+                .OfType<Image>()
+                .Where(img => Math.Abs(img.ActualWidth - 185) < 1 && Math.Abs(img.ActualHeight - 92) < 1)
+                .ToList();
+
+            if (vuFaces.Count < 2)
+            {
+                Console.WriteLine("FAIL: VU face images (185x92) not found: " + vuFaces.Count);
+                return 4;
+            }
+
+            double FaceBrightness()
+            {
+                root.UpdateLayout();
+                var snap = new RenderTargetBitmap(
+                    (int)Math.Ceiling(root.ActualWidth), (int)Math.Ceiling(root.ActualHeight),
+                    96, 96, PixelFormats.Pbgra32);
+                snap.Render(root);
+
+                var box = Bounds(vuFaces[0], root);
+                int px = (int)Math.Round(box.X + (box.Width * 0.12));
+                int py = (int)Math.Round(box.Y + (box.Height * 0.78));
+                int pw = Math.Max(1, (int)Math.Round(box.Width * 0.18));
+                int ph = Math.Max(1, (int)Math.Round(box.Height * 0.12));
+
+                var pixels = new byte[pw * ph * 4];
+                snap.CopyPixels(new Int32Rect(px, py, pw, ph), pixels, pw * 4, 0);
+
+                double sum = 0;
+                for (int i = 0; i < pixels.Length; i += 4)
+                    sum += (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3.0;
+                return sum / (pw * ph);
+            }
+
+            double unlitBrightness = FaceBrightness();
+            vmType.GetProperty("IsVuActive").SetValue(vm, true);
+            root.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            root.Arrange(new Rect(0, 0, root.DesiredSize.Width, root.DesiredSize.Height));
+            root.UpdateLayout();
+            double litBrightness = FaceBrightness();
+            vmType.GetProperty("IsVuActive").SetValue(vm, false);
+            root.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            root.Arrange(new Rect(0, 0, root.DesiredSize.Width, root.DesiredSize.Height));
+            root.UpdateLayout();
+
+            Console.WriteLine(FormattableString.Invariant(
+                $"vu face brightness : unlit {unlitBrightness:0.0} vs lit {litBrightness:0.0} (swap works: {Math.Abs(unlitBrightness - litBrightness) > 2.0})"));
+
+            var vuPng = new RenderTargetBitmap((int)Math.Ceiling(vuSize.Width), (int)Math.Ceiling(vuSize.Height), 96, 96, PixelFormats.Pbgra32);
+            vuPng.Render(root);
+            var vuEncoder = new PngBitmapEncoder();
+            vuEncoder.Frames.Add(BitmapFrame.Create(vuPng));
+            var vuPath = System.IO.Path.Combine(AppContext.BaseDirectory, "rack-vu-media-badge.png");
+            using (var fs = System.IO.File.Create(vuPath))
+                vuEncoder.Save(fs);
+            Console.WriteLine("png (vu view)      : " + vuPath);
+
             return 0;
         }
 

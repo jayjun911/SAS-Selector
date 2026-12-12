@@ -168,8 +168,21 @@
                         </Canvas>
                     </Grid>
 
-                    <Image Grid.Column="2" Source="{Binding RackLogoSource}" Width="90" Height="30"
-                           Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                    <!-- Skin logo + "media only" badge (app name) under it. The badge row is always
+                         reserved (30 + 14 = 44 < 92 VU height) and the block keeps the logo on the same
+                         baseline as before, so nothing shifts when the badge appears. -->
+                    <Grid Grid.Column="2" Width="100" VerticalAlignment="Center" Margin="0,14,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="30" />
+                            <RowDefinition Height="14" />
+                        </Grid.RowDefinitions>
+                        <Image Grid.Row="0" x:Name="RackLogoImage" Source="{Binding RackLogoSource}" Width="90" Height="30"
+                               Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                        <TextBlock x:Name="MediaBadgeText" Grid.Row="1"
+                                   Text="{Binding MediaExclusiveLabelText}"
+                                   Style="{StaticResource RackMediaBadgeStyle}"
+                                   ToolTip="PC 오디오는 이 기기로 나오지 않지만 미디어 세션이 재생 중입니다" />
+                    </Grid>
 
                     <Grid Grid.Column="4" Width="185" Height="92">
                         <Image Style="{StaticResource RackVuFaceStyle}" />

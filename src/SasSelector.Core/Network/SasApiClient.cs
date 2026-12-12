@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Text.Json;
+using SasSelector.Core.Diagnostics;
 using SasSelector.Core.Models;
 
 namespace SasSelector.Core.Network;
@@ -21,7 +23,15 @@ public sealed class SasApiClient : ISasApiClient, IDisposable
     {
         if (httpClient is null)
         {
-            var handler = new SocketsHttpHandler { UseProxy = false };
+            var handler = new SocketsHttpHandler
+            {
+                UseProxy = false,
+                // The device closes idle keep-alive sockets. A short pool lifetime plus a bounded connect
+                // timeout keeps the first request after an idle period from stalling (or dying on a
+                // half-open socket); commands additionally force "Connection: close".
+                PooledConnectionIdleTimeout = TimeSpan.FromSeconds(10),
+                ConnectTimeout = TimeSpan.FromSeconds(2)
+            };
             _http = new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
             _ownsHttpClient = true;
         }
@@ -117,7 +127,11 @@ public sealed class SasApiClient : ISasApiClient, IDisposable
         if (string.IsNullOrWhiteSpace(_baseUri))
             throw new InvalidOperationException("Device endpoint is not configured.");
 
+        var waitStart = Stopwatch.GetTimestamp();
         await _commandGate.WaitAsync(ct).ConfigureAwait(false);
+        var gateMs = Stopwatch.GetElapsedTime(waitStart).TotalMilliseconds;
+        var sentStart = Stopwatch.GetTimestamp();
+
         try
         {
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -127,8 +141,23 @@ public sealed class SasApiClient : ISasApiClient, IDisposable
             using var request = new HttpRequestMessage(HttpMethod.Post, url);
             request.Headers.CacheControl = new System.Net.Http.Headers.CacheControlHeaderValue { NoStore = true };
 
+            // Never ride a pooled keep-alive socket: a stale connection is exactly what swallows the
+            // first command after a long idle period. One extra TCP handshake on the LAN is free.
+            request.Headers.ConnectionClose = true;
+
             using var response = await _http.SendAsync(request, timeoutCts.Token).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
+
+            DiagnosticsLog.Write(
+                "http",
+                $"POST {command} a={a} b={b} k={k} -> {(int)response.StatusCode} in {Stopwatch.GetElapsedTime(sentStart).TotalMilliseconds:0}ms (gate {gateMs:0}ms)");
+        }
+        catch (Exception ex) when (!(ex is OperationCanceledException && ct.IsCancellationRequested))
+        {
+            DiagnosticsLog.Write(
+                "http",
+                $"POST {command} a={a} b={b} k={k} FAILED after {Stopwatch.GetElapsedTime(sentStart).TotalMilliseconds:0}ms (gate {gateMs:0}ms): {ex.GetType().Name}: {ex.Message}");
+            throw;
         }
         finally
         {

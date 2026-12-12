@@ -54,6 +54,11 @@ public partial class MainWindow : Window
             WindowState = WindowState.Normal;
 
         _syncService.SetWindowVisible(true);
+
+        // Post-idle warm-up: burn the first (stale-socket / sleeping device) request before the user
+        // clicks, so the first selection click is not the one that pays for it.
+        _ = _syncService.WarmUpAsync();
+
         Activate();
         Topmost = true;
         Topmost = false;
@@ -70,6 +75,13 @@ public partial class MainWindow : Window
 
     private void OnIsVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
-        _syncService.SetWindowVisible(IsVisible && WindowState != WindowState.Minimized);
+        bool visible = IsVisible && WindowState != WindowState.Minimized;
+        _syncService.SetWindowVisible(visible);
+
+        if (visible)
+        {
+            // Same warm-up as RestoreFromTray: keep the first user click from paying the idle cost.
+            _ = _syncService.WarmUpAsync();
+        }
     }
 }

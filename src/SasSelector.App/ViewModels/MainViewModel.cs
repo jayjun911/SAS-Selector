@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using SasSelector.App.Services;
+using SasSelector.Core.Diagnostics;
 using SasSelector.Core.Models;
 using SasSelector.Core.Services;
 
@@ -165,6 +166,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double _vuLeftAngle = VuMeterScale.MinAngle;
     [ObservableProperty] private double _vuRightAngle = VuMeterScale.MinAngle;
 
+    // "Media only" centre section: the PC endpoint stays silent while a GSMTC session plays
+    // (Roon exclusive mode, Spotify Connect on another device). The VU cannot move, so it is unlit
+    // and the owning app name glows under the skin logo instead of a dead needle.
+    [ObservableProperty] private bool _isVuActive = true;
+    [ObservableProperty] private bool _showMediaExclusiveLabel;
+    [ObservableProperty] private string _mediaExclusiveLabelText = string.Empty;
+
+    /// <summary>~1 s (60 ms UI tick x 16) between the cheap synchronous GSMTC reads.</summary>
+    private const int ActivityPollTicks = 16;
+
+    private readonly RackMediaIndicator _mediaIndicator = new();
+    private int _activityTick;
+    private bool _lastPeaksSilent = true;
+
     // Album view (rack centre section): the ALBUM lamp swaps the VU meters for the PC media session.
     [ObservableProperty] private bool _albumView;
     [ObservableProperty] private string _albumTitleText = string.Empty;
@@ -300,6 +315,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             VuLeftAngle = VuMeterScale.MinAngle;
             VuRightAngle = VuMeterScale.MinAngle;
             _vuSilenceTicks = 0;
+            _lastPeaksSilent = true;
             return;
         }
 
@@ -312,7 +328,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         // Nothing playing: park. Without this the needle only creeps towards the left stop on the
         // smoothing tail and appears to rest mid-scale.
         bool silent = VuMeterScale.IsSilent(left) && VuMeterScale.IsSilent(right);
+        _lastPeaksSilent = silent;
         _vuSilenceTicks = silent ? _vuSilenceTicks + 1 : 0;
+
+        // Media is playing somewhere else (Roon exclusive mode, Spotify Connect on another device):
+        // the meter is unlit and the rack shows the app name under the logo. Peaks keep being sampled
+        // above so a return to local playback is picked up on the next tick.
+        if (!IsVuActive)
+        {
+            VuLeftAngle = VuMeterScale.MinAngle;
+            VuRightAngle = VuMeterScale.MinAngle;
+            return;
+        }
+
         if (_vuSilenceTicks >= VuSilenceParkTicks)
         {
             VuLeftAngle = VuMeterScale.MinAngle;
@@ -325,9 +353,38 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         VuRightAngle = VuMeterScale.StepAngle(VuRightAngle, VuMeterScale.ToAngle(right, trimDb));
     }
 
+    /// <summary>
+    /// Keeps the rack's "media only" presentation in sync with the PC media session. Runs about once a
+    /// second from the 60 ms UI tick, before the needle update, so the meter unlights on the same tick
+    /// the exclusive/remote session is detected.
+    /// </summary>
+    private void UpdateMediaActivity()
+    {
+        MediaSessionActivity activity;
+        try
+        {
+            activity = _mediaService.GetActivity();
+        }
+        catch
+        {
+            activity = MediaSessionActivity.Empty;
+        }
+
+        var state = _mediaIndicator.Observe(IsPoweredOn, AlbumView, _lastPeaksSilent, activity);
+        IsVuActive = state.IsVuActive;
+        ShowMediaExclusiveLabel = state.ShowSourceLabel;
+        MediaExclusiveLabelText = state.Label;
+    }
+
     /// <summary>60 ms UI tick: VU ballistics, or the album view progress bar while it is visible.</summary>
     private void OnUiTick()
     {
+        if (++_activityTick >= ActivityPollTicks)
+        {
+            _activityTick = 0;
+            UpdateMediaActivity();
+        }
+
         if (AlbumView)
         {
             // The VU meters are hidden - keep the progress bar moving instead of sampling peaks.
@@ -548,108 +605,189 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task TogglePowerAsync()
     {
         if (!IsOnline || IsHardwareMenuLocked)
+        {
+            DiagnosticsLog.Write("click", $"power ignored (online={IsOnline} menuLocked={IsHardwareMenuLocked})");
             return;
+        }
 
         bool wasOn = _lastState?.IsPoweredOn ?? false;
-        await _syncService.TogglePowerAsync();
+        DiagnosticsLog.Write("click", $"POWER toggle (wasOn={wasOn})");
+
+        if (!await _syncService.TogglePowerAsync())
+        {
+            ReportCommandFailure("전원 전환", wasOn ? "OFF" : "ON");
+            return;
+        }
+
         if (wasOn)
         {
             _autoPowerController.NotifyManualPowerOff(_configService.Current.AutoPower);
         }
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task SelectModeAsync(string modeName)
     {
         if (!AreControlsEnabled || !Enum.TryParse<OperatingMode>(modeName, out var mode))
+        {
+            DiagnosticsLog.Write("click", $"mode '{modeName}' ignored (controls={AreControlsEnabled})");
             return;
+        }
 
-        await _syncService.SetModeAsync(mode);
+        DiagnosticsLog.Write("click", $"mode -> {mode}");
+
+        if (!await _syncService.SetModeAsync(mode))
+            ReportCommandFailure("모드 전환", mode.ToString());
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task SelectSourceAsync(int index)
     {
         var aliases = _configService.Current.PortAliases;
         if (!AreControlsEnabled ||
             !PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, index) ||
             (_lastState?.IsSourceDisabled ?? true))
+        {
+            DiagnosticsLog.Write("click",
+                $"src {index} ignored (controls={AreControlsEnabled} used={PortAliasHelper.IsSlotUsed(aliases, PortKind.Source, index)} " +
+                $"disabled={_lastState?.IsSourceDisabled.ToString() ?? "no-state"} powered={_lastState?.IsPoweredOn.ToString() ?? "?"} " +
+                $"menu={_lastState?.IsHardwareMenuLocked.ToString() ?? "?"})");
             return;
+        }
 
-        await _syncService.SetSourceAsync(index);
+        DiagnosticsLog.Write("click", $"src -> {index}");
+
+        if (!await _syncService.SetSourceAsync(index))
+        {
+            ReportCommandFailure("입력 전환", PortAliasHelper.FormatDisplay(aliases, PortKind.Source, index));
+            return;
+        }
+
         NotifyIfUiEnabled("입력 전환", PortAliasHelper.FormatDisplay(aliases, PortKind.Source, index));
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task SelectAmpAsync(int index)
     {
         var aliases = _configService.Current.PortAliases;
         if (!AreControlsEnabled ||
             !PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, index) ||
             (_lastState?.IsAmpSlotDisabled(index) ?? true))
+        {
+            DiagnosticsLog.Write("click",
+                $"amp {index} ignored (controls={AreControlsEnabled} used={PortAliasHelper.IsSlotUsed(aliases, PortKind.Amp, index)} " +
+                $"disabled={_lastState?.IsAmpSlotDisabled(index).ToString() ?? "no-state"} powered={_lastState?.IsPoweredOn.ToString() ?? "?"} " +
+                $"menu={_lastState?.IsHardwareMenuLocked.ToString() ?? "?"})");
             return;
+        }
 
-        await _syncService.SetAmpAsync(index);
+        DiagnosticsLog.Write("click", $"amp -> {index}");
+
+        if (!await _syncService.SetAmpAsync(index))
+        {
+            ReportCommandFailure("앰프 전환", PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, index));
+            return;
+        }
+
         NotifyIfUiEnabled("앰프 전환", PortAliasHelper.FormatDisplay(aliases, PortKind.Amp, index));
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task SelectSpeakerAsync(int index)
     {
         var aliases = _configService.Current.PortAliases;
         if (!AreControlsEnabled ||
             !PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, index) ||
             (_lastState?.IsSpeakerSlotDisabled(index) ?? true))
+        {
+            DiagnosticsLog.Write("click",
+                $"spk {index} ignored (controls={AreControlsEnabled} used={PortAliasHelper.IsSlotUsed(aliases, PortKind.Speaker, index)} " +
+                $"disabled={_lastState?.IsSpeakerSlotDisabled(index).ToString() ?? "no-state"} powered={_lastState?.IsPoweredOn.ToString() ?? "?"} " +
+                $"menu={_lastState?.IsHardwareMenuLocked.ToString() ?? "?"})");
             return;
+        }
 
-        await _syncService.SetSpeakerAsync(index);
+        DiagnosticsLog.Write("click", $"spk -> {index}");
+
+        if (!await _syncService.SetSpeakerAsync(index))
+        {
+            ReportCommandFailure("스피커 전환", PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, index));
+            return;
+        }
+
         NotifyIfUiEnabled("스피커 전환", PortAliasHelper.FormatDisplay(aliases, PortKind.Speaker, index));
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task SelectDisplayAsync(string displayName)
     {
         if (!IsDisplayEnabled || !Enum.TryParse<DisplayMode>(displayName, out var disp))
+        {
+            DiagnosticsLog.Write("click", $"disp '{displayName}' ignored (enabled={IsDisplayEnabled})");
             return;
+        }
 
-        await _syncService.SetDisplayAsync(disp);
+        DiagnosticsLog.Write("click", $"disp -> {disp}");
+
+        if (!await _syncService.SetDisplayAsync(disp))
+            ReportCommandFailure("디스플레이 전환", disp.ToString());
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ToggleSubwooferAsync()
     {
         if (!AreControlsEnabled || !(_lastState?.IsV333 ?? false))
+        {
+            DiagnosticsLog.Write("click", $"sub ignored (controls={AreControlsEnabled} v333={_lastState?.IsV333.ToString() ?? "?"})");
             return;
+        }
 
         bool target = !(_lastState?.IsSubwooferOn ?? false);
-        await _syncService.SetSubwooferOnAsync(target);
+        DiagnosticsLog.Write("click", $"sub -> {(target ? "ON" : "OFF")}");
+
+        if (!await _syncService.SetSubwooferOnAsync(target))
+        {
+            ReportCommandFailure("Subwoofer", target ? "ON" : "OFF");
+            return;
+        }
+
         NotifyIfUiEnabled("Subwoofer", target ? "서브우퍼 ON (Speaker C [SUB])" : "서브우퍼 OFF");
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task ApplyQuickProfileAsync(Guid profileId)
     {
+        DiagnosticsLog.Write("click", $"profile -> {profileId}");
         await _chainEngine.ApplyProfileByIdAsync(profileId, isExplicitUserOrShortcut: true);
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task SelectTestViewAsync(string viewName)
     {
         if (!AreControlsEnabled || !Enum.TryParse<TestViewMode>(viewName, out var tv))
+        {
+            DiagnosticsLog.Write("click", $"testview '{viewName}' ignored (controls={AreControlsEnabled})");
             return;
+        }
 
-        await _syncService.SetTestViewAsync(tv);
+        DiagnosticsLog.Write("click", $"testview -> {tv}");
+
+        if (!await _syncService.SetTestViewAsync(tv))
+            ReportCommandFailure("TEST VIEW", tv.ToString());
     }
 
-    [RelayCommand]
+    [RelayCommand(AllowConcurrentExecutions = true)]
     private async Task SendTuneAsync(string cmd)
     {
         if (!AreControlsEnabled)
+        {
+            DiagnosticsLog.Write("click", $"tune '{cmd}' ignored (controls=False)");
             return;
+        }
 
         int action = cmd switch
         {
@@ -658,6 +796,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             "Stop" => 2,
             _ => 0
         };
+
+        DiagnosticsLog.Write("click", $"tune -> {cmd}");
         await _syncService.SendAutoTuneAsync(action);
     }
 
@@ -687,6 +827,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             _notificationService.Show(NotificationCategory.UiAction, title, body);
         }
+    }
+
+    /// <summary>
+    /// User-visible failure for a command the device acknowledged but never applied (after the automatic
+    /// retry). Silence would look like "the click did nothing".
+    /// </summary>
+    private void ReportCommandFailure(string title, string detail)
+    {
+        DiagnosticsLog.Write("click", $"{title} ({detail}) NOT confirmed after retry");
+        _notificationService.Show(
+            NotificationCategory.UiAction,
+            $"{title} 실패",
+            "기기가 명령을 적용하지 않았습니다. 다시 시도해 주세요.",
+            isError: true);
     }
 
     partial void OnSelectedPlaybackDeviceChanged(AudioEndpointInfo? value)

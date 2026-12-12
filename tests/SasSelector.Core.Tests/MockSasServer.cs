@@ -57,6 +57,22 @@ public sealed class MockSasServer : IAsyncDisposable
     public string BaseUri { get; }
     public List<(string Command, int A, int B, int K)> RecordedCommands { get; } = [];
 
+    /// <summary>Commands that were acknowledged with 200 OK but NOT applied (simulates the firmware
+    /// swallowing the first command after a long idle).</summary>
+    public List<(string Command, int A, int B, int K)> IgnoredCommands { get; } = [];
+
+    /// <summary>Number of upcoming commands that are acknowledged but ignored.</summary>
+    public int IgnoreNextCommands { get; set; }
+
+    /// <summary>Number of upcoming commands answered with 503 (device busy / send failure path).</summary>
+    public int FailNextCommands { get; set; }
+
+    /// <summary>Artificial latency for POST /api/cmd.</summary>
+    public int CommandDelayMs { get; set; }
+
+    /// <summary>Artificial latency for GET /api/state.</summary>
+    public int StateDelayMs { get; set; }
+
     public void SetState(Func<DeviceStateDto, DeviceStateDto> mutate)
     {
         lock (_gate)
@@ -126,6 +142,9 @@ public sealed class MockSasServer : IAsyncDisposable
                     json = JsonSerializer.Serialize(_state);
                 }
 
+                if (StateDelayMs > 0)
+                    await Task.Delay(StateDelayMs, ct).ConfigureAwait(false);
+
                 await WriteHttpResponseAsync(stream, 200, "OK", "application/json", json, ct).ConfigureAwait(false);
                 return;
             }
@@ -137,6 +156,23 @@ public sealed class MockSasServer : IAsyncDisposable
                 int a = int.TryParse(query["a"], out var va) ? va : 0;
                 int b = int.TryParse(query["b"], out var vb) ? vb : 0;
                 int k = int.TryParse(query["k"], out var vk) ? vk : 0;
+
+                if (CommandDelayMs > 0)
+                    await Task.Delay(CommandDelayMs, ct).ConfigureAwait(false);
+
+                bool fail;
+                lock (_gate)
+                {
+                    fail = FailNextCommands > 0;
+                    if (fail)
+                        FailNextCommands--;
+                }
+
+                if (fail)
+                {
+                    await WriteHttpResponseAsync(stream, 503, "Service Unavailable", "text/plain", "busy", ct).ConfigureAwait(false);
+                    return;
+                }
 
                 ApplyCommand(cmd, a, b, k);
                 await WriteHttpResponseAsync(stream, 200, "OK", "text/plain", "OK", ct).ConfigureAwait(false);
@@ -152,6 +188,15 @@ public sealed class MockSasServer : IAsyncDisposable
         lock (_gate)
         {
             RecordedCommands.Add((cmd, a, b, k));
+
+            // Simulates the firmware acknowledging a command without applying it (the "first command
+            // after a long idle is swallowed" case). The HTTP layer still answers 200 OK.
+            if (IgnoreNextCommands > 0)
+            {
+                IgnoreNextCommands--;
+                IgnoredCommands.Add((cmd, a, b, k));
+                return;
+            }
 
             if (_state.Menu != 0)
                 return;

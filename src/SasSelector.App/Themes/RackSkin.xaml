@@ -10,12 +10,17 @@
 
     <!-- VU meter face: lit (POWER ON) / unlit dark-blue (POWER OFF, "불이 꺼진" 상태).
          Unlit 상태에서는 바늘을 흐리게(0.7) — VM이 바늘을 왼쪽 스톱(-60°)으로 주차시킨다.
-         0.5는 어두운 면에 묻혀 바늘이 짧게/사라진 것처럼 보여서 0.7로 올렸다. -->
+         0.5는 어두운 면에 묻혀 바늘이 짧게/사라진 것처럼 보여서 0.7로 올렸다.
+         IsVuActive=False: PC 오디오가 이 기기로 나오지 않지만 미디어 세션이 재생 중(독점모드/원격재생)
+         → 바늘이 움직일 수 없으므로 미등면으로 내리고 로고 아래에 앱 이름을 표시한다. -->
     <Style x:Key="RackVuFaceStyle" TargetType="Image">
         <Setter Property="Stretch" Value="Fill" />
         <Setter Property="Source" Value="/Assets/Skin/vu-face.png" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsPoweredOn}" Value="False">
+                <Setter Property="Source" Value="/Assets/Skin/vu-face-off.png" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsVuActive}" Value="False">
                 <Setter Property="Source" Value="/Assets/Skin/vu-face-off.png" />
             </DataTrigger>
         </Style.Triggers>
@@ -26,6 +31,46 @@
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsPoweredOn}" Value="False">
                 <Setter Property="Opacity" Value="0.7" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsVuActive}" Value="False">
+                <Setter Property="Opacity" Value="0.7" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Media-session-only badge (app name under the skin logo): small red glowing text. The
+         visibility is driven by the VM (ShowMediaExclusiveLabel) and the glow "breathes" while shown. -->
+    <Style x:Key="RackMediaBadgeStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="9" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="#FF4B3A" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="MaxWidth" Value="96" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Effect">
+            <Setter.Value>
+                <DropShadowEffect Color="#FF2A18" BlurRadius="9" ShadowDepth="0" Opacity="0.95" />
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding ShowMediaExclusiveLabel}" Value="True">
+                <!-- Fallback value first: even if the glow storyboard never ticks (off-screen render,
+                     system animations disabled) the label stays readable. -->
+                <Setter Property="Opacity" Value="1" />
+                <DataTrigger.EnterActions>
+                    <BeginStoryboard x:Name="MediaBadgeGlow">
+                        <Storyboard>
+                            <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                             From="0.72" To="1.0" Duration="0:0:1.8"
+                                             AutoReverse="True" RepeatBehavior="Forever" />
+                        </Storyboard>
+                    </BeginStoryboard>
+                </DataTrigger.EnterActions>
+                <DataTrigger.ExitActions>
+                    <RemoveStoryboard BeginStoryboardName="MediaBadgeGlow" />
+                </DataTrigger.ExitActions>
             </DataTrigger>
         </Style.Triggers>
     </Style>

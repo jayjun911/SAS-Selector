@@ -1,9 +1,11 @@
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using SasSelector.App.Services;
 using SasSelector.App.ViewModels;
 using SasSelector.App.Views;
+using SasSelector.Core.Diagnostics;
 using SasSelector.Core.Network;
 using SasSelector.Core.Services;
 
@@ -28,6 +30,14 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        DiagnosticsLog.Write("app", $"start v{typeof(App).Assembly.GetName().Version} args=[{string.Join(' ', e.Args)}]");
+
+        // Global safety nets. A failed command (network hiccup) used to terminate the process with a WER
+        // crash report; keep the rack alive and leave a trace in the diagnostics log instead.
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
 
         _instanceMutex = new Mutex(initiallyOwned: true, SingleInstanceMutexName, out bool isFirstInstance);
         _ownsInstanceMutex = isFirstInstance;
@@ -115,6 +125,25 @@ public partial class App : Application
             _mainWindow.Show();
             syncService.SetWindowVisible(true);
         }
+    }
+
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        DiagnosticsLog.WriteException("crash", e.Exception);
+        e.Handled = true;   // a failed command must never close the rack
+    }
+
+    private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+    {
+        var ex = e.Exception.InnerExceptions.Count > 0 ? e.Exception.InnerExceptions[0] : e.Exception;
+        DiagnosticsLog.WriteException("task", ex);
+        e.SetObserved();
+    }
+
+    private void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    {
+        if (e.ExceptionObject is Exception ex)
+            DiagnosticsLog.WriteException("domain", ex);
     }
 
     private static ServiceProvider ConfigureServices()
@@ -333,6 +362,11 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        DispatcherUnhandledException -= OnDispatcherUnhandledException;
+        TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
+        AppDomain.CurrentDomain.UnhandledException -= OnDomainUnhandledException;
+        DiagnosticsLog.Write("app", "exit");
+
         _ipcCts?.Cancel();
         _ipcCts?.Dispose();
         _showWindowEvent?.Dispose();
