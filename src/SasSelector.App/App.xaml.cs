@@ -125,6 +125,26 @@ public partial class App : Application
             _mainWindow.Show();
             syncService.SetWindowVisible(true);
         }
+
+        // Diagnostics hook: SAS_OPEN_SETTINGS=1 opens the settings window right after startup
+        // (used to verify the settings XAML on a build without touching the UI by hand).
+        if (Environment.GetEnvironmentVariable("SAS_OPEN_SETTINGS") == "1")
+        {
+            DiagnosticsLog.Write("app", "open-settings hook: queued");
+            Dispatcher.BeginInvoke(() =>
+            {
+                try
+                {
+                    DiagnosticsLog.Write("app", "open-settings hook: invoking");
+                    OpenSettingsWindow();
+                    DiagnosticsLog.Write("app", "open-settings hook: returned");
+                }
+                catch (Exception ex)
+                {
+                    DiagnosticsLog.WriteException("app", ex);
+                }
+            });
+        }
     }
 
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
