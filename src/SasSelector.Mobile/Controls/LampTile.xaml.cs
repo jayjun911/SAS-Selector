@@ -216,8 +216,8 @@ command.Execute(parameter);
 
 /// <summary>
 /// Coalesces the many property-changed callbacks fired during XAML inflation into ONE apply on the
-/// next dispatcher tick. Applying per property invalidated the whole page measure hundreds of times,
-/// which is what made the first layout take tens of seconds on Android.
+/// next dispatcher tick, so setting six bindable properties on a tile invalidates the page measure
+/// once instead of six times.
 /// </summary>
 private void ScheduleApply()
 {
@@ -240,13 +240,14 @@ _applyQueued = false;
 Apply();
 });
 }
+
 private void Apply()
 {
 if (LampImage is null || RootGrid is null)
 return;
 
-// DIAG: only the image is sized. Setting WidthRequest/HeightRequest on the tile itself while the
-// parent grid was measuring re-entered layout and pinned the UI thread at 100% CPU for ~23s.
+// Only the image is sized: the tile stays layout-neutral (it is centred in a star-sized grid
+// column), so a size change can never re-enter the parent's measure pass.
 double lamp = Math.Clamp(LampSize <= 0 ? 56 : LampSize, 32, 96);
 LampImage.WidthRequest = lamp;
 LampImage.HeightRequest = lamp;
