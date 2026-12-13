@@ -9,9 +9,12 @@ public partial class ControlPage : ContentPage
 
     public ControlPage(MobileAppViewModel vm)
     {
+        SasSelector.Mobile.Services.PerfTrace.Mark("ControlPage ctor: begin");
         InitializeComponent();
+        SasSelector.Mobile.Services.PerfTrace.Mark("ControlPage ctor: InitializeComponent done");
         _vm = vm;
         BindingContext = vm;
+        SasSelector.Mobile.Services.PerfTrace.Mark("ControlPage ctor: BindingContext set");
 
         // The GraphicsView draws the needle with the artwork geometry; repaint when the angle moves.
         vm.PropertyChanged += OnViewModelPropertyChanged;
@@ -24,13 +27,19 @@ public partial class ControlPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
+        SasSelector.Mobile.Services.PerfTrace.Mark("ControlPage.OnAppearing: begin");
         await _vm.InitializeAsync();
+        SasSelector.Mobile.Services.PerfTrace.Mark("ControlPage.OnAppearing: InitializeAsync done");
 
         if (Width > 0)
             _vm.ApplyDeckMetrics(Width);
 
         _vm.StartVu();
         VuGraphics.Invalidate();
+        SasSelector.Mobile.Services.PerfTrace.Mark("ControlPage.OnAppearing: VU started");
+
+        // Breadcrumb for the first free UI-thread tick (= first frame actually drawn).
+        Dispatcher.Dispatch(() => SasSelector.Mobile.Services.PerfTrace.Mark("first idle tick (frame drawn)"));
     }
 
     protected override void OnDisappearing()

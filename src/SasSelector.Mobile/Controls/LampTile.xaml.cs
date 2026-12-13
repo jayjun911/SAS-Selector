@@ -15,6 +15,7 @@ public partial class LampTile : ContentView
 {
 private bool _longPressHandled;
 private bool _inputAttached;
+private bool _applyQueued;
 private string? _appliedSource;
 
 public LampTile()
@@ -25,35 +26,35 @@ Apply();
 
 public static readonly BindableProperty TitleProperty = BindableProperty.Create(
 nameof(Title), typeof(string), typeof(LampTile), string.Empty,
-propertyChanged: (b, _, _) => ((LampTile)b).Apply());
+propertyChanged: (b, _, _) => ((LampTile)b).ScheduleApply());
 
 public static readonly BindableProperty SlotCodeProperty = BindableProperty.Create(
 nameof(SlotCode), typeof(string), typeof(LampTile), string.Empty,
-propertyChanged: (b, _, _) => ((LampTile)b).Apply());
+propertyChanged: (b, _, _) => ((LampTile)b).ScheduleApply());
 
 public static readonly BindableProperty IsSelectedProperty = BindableProperty.Create(
 nameof(IsSelected), typeof(bool), typeof(LampTile), false,
-propertyChanged: (b, _, _) => ((LampTile)b).Apply());
+propertyChanged: (b, _, _) => ((LampTile)b).ScheduleApply());
 
 public static readonly BindableProperty IsTileEnabledProperty = BindableProperty.Create(
 nameof(IsTileEnabled), typeof(bool), typeof(LampTile), true,
-propertyChanged: (b, _, _) => ((LampTile)b).Apply());
+propertyChanged: (b, _, _) => ((LampTile)b).ScheduleApply());
 
 public static readonly BindableProperty AccentColorProperty = BindableProperty.Create(
 nameof(AccentColor), typeof(Color), typeof(LampTile), Colors.Orange,
-propertyChanged: (b, _, _) => ((LampTile)b).Apply());
+propertyChanged: (b, _, _) => ((LampTile)b).ScheduleApply());
 
 public static readonly BindableProperty LampSizeProperty = BindableProperty.Create(
 nameof(LampSize), typeof(double), typeof(LampTile), 56d,
-propertyChanged: (b, _, _) => ((LampTile)b).Apply());
+propertyChanged: (b, _, _) => ((LampTile)b).ScheduleApply());
 
 public static readonly BindableProperty SlotFontProperty = BindableProperty.Create(
 nameof(SlotFont), typeof(double), typeof(LampTile), 9.5d,
-propertyChanged: (b, _, _) => ((LampTile)b).Apply());
+propertyChanged: (b, _, _) => ((LampTile)b).ScheduleApply());
 
 public static readonly BindableProperty TitleFontProperty = BindableProperty.Create(
 nameof(TitleFont), typeof(double), typeof(LampTile), 11d,
-propertyChanged: (b, _, _) => ((LampTile)b).Apply());
+propertyChanged: (b, _, _) => ((LampTile)b).ScheduleApply());
 
 public static readonly BindableProperty CommandProperty = BindableProperty.Create(
 nameof(Command), typeof(ICommand), typeof(LampTile));
@@ -66,7 +67,7 @@ nameof(LongPressCommand), typeof(ICommand), typeof(LampTile));
 
 public static readonly BindableProperty OnImageSourceProperty = BindableProperty.Create(
 nameof(OnImageSource), typeof(string), typeof(LampTile), "lamp_on.png",
-propertyChanged: (b, _, _) => ((LampTile)b).Apply());
+propertyChanged: (b, _, _) => ((LampTile)b).ScheduleApply());
 
 /// <summary>Artwork shown while selected (chain favourites use the green glowing button).</summary>
 public string OnImageSource
@@ -212,16 +213,41 @@ if (command.CanExecute(parameter))
 command.Execute(parameter);
 }
 
+
+/// <summary>
+/// Coalesces the many property-changed callbacks fired during XAML inflation into ONE apply on the
+/// next dispatcher tick. Applying per property invalidated the whole page measure hundreds of times,
+/// which is what made the first layout take tens of seconds on Android.
+/// </summary>
+private void ScheduleApply()
+{
+if (_applyQueued)
+return;
+
+_applyQueued = true;
+
+var dispatcher = Dispatcher;
+if (dispatcher is null)
+{
+_applyQueued = false;
+Apply();
+return;
+}
+
+dispatcher.Dispatch(() =>
+{
+_applyQueued = false;
+Apply();
+});
+}
 private void Apply()
 {
 if (LampImage is null || RootGrid is null)
 return;
 
+// DIAG: only the image is sized. Setting WidthRequest/HeightRequest on the tile itself while the
+// parent grid was measuring re-entered layout and pinned the UI thread at 100% CPU for ~23s.
 double lamp = Math.Clamp(LampSize <= 0 ? 56 : LampSize, 32, 96);
-LampBox.WidthRequest = lamp;
-LampBox.HeightRequest = lamp;
-WidthRequest = lamp;
-HeightRequest = lamp;
 LampImage.WidthRequest = lamp;
 LampImage.HeightRequest = lamp;
 

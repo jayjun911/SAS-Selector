@@ -61,11 +61,8 @@
                     <Grid>
                         <Image x:Name="VuFaceImage" Source="vu_face.png" Aspect="AspectFit" HeightRequest="{Binding VuHeight}" />
 
-                        <!-- Needle: a rotated thin bar (no GraphicsView/Skia: Skia's first draw blocked the
-                             main thread for tens of seconds on this device). Placement is computed in code
-                             from the face size so the pivot matches the desktop rack (0.524, 0.872). -->
-<Image Source="vu_face.png" Aspect="AspectFit" HeightRequest="{Binding VuHeight}" />
-<GraphicsView x:Name="VuGraphics" Drawable="{Binding VuNeedle}" InputTransparent="True" />
+                        <!-- Needle: GraphicsView + VuNeedleDrawable (aspect-correct pivot 0.524/0.872). -->
+                        <GraphicsView x:Name="VuGraphics" Drawable="{Binding VuNeedle}" InputTransparent="True" />
 
                         <Label Text="{Binding MicLevelText}" FontSize="9" FontAutoScalingEnabled="False"
                                TextColor="#7FA6C8" HorizontalOptions="End" VerticalOptions="End" Margin="0,0,10,4" />

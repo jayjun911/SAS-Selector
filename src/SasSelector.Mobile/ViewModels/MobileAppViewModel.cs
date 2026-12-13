@@ -276,12 +276,19 @@ public sealed partial class MobileAppViewModel : ObservableObject
 
         try
         {
+            SasSelector.Mobile.Services.PerfTrace.Mark("Init: before config load");
             _config = await _configService.LoadAsync();
+            SasSelector.Mobile.Services.PerfTrace.Mark("Init: config loaded");
             LoadFieldsFromConfig();
+            SasSelector.Mobile.Services.PerfTrace.Mark("Init: fields loaded");
             RefreshAliasLabels();
+            SasSelector.Mobile.Services.PerfTrace.Mark("Init: alias labels");
             RebuildProfileItems();
+            SasSelector.Mobile.Services.PerfTrace.Mark("Init: profile items");
             RebuildPortTiles(CurrentState);
+            SasSelector.Mobile.Services.PerfTrace.Mark("Init: port tiles");
             UpdateLogoSource();
+            SasSelector.Mobile.Services.PerfTrace.Mark("Init: logo");
 
             _suppressMicSave = true;
             try
@@ -305,7 +312,9 @@ public sealed partial class MobileAppViewModel : ObservableObject
             if (!string.IsNullOrWhiteSpace(_config.Host))
             {
                 ConfigureClientFromFields();
+                SasSelector.Mobile.Services.PerfTrace.Mark("Init: client configured, state refresh start");
                 await RefreshStateAsync(allowAutoTrack: true);
+                SasSelector.Mobile.Services.PerfTrace.Mark("Init: state refresh done");
             }
             else
             {
@@ -313,6 +322,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
             }
 
             StartPolling();
+            SasSelector.Mobile.Services.PerfTrace.Mark("Init: polling started");
         }
         catch (Exception ex)
         {

@@ -7,15 +7,19 @@ public partial class AppShell : Shell
 {
 	public AppShell(IServiceProvider services)
 	{
+		SasSelector.Mobile.Services.PerfTrace.Mark("AppShell ctor: begin");
 		InitializeComponent();
+		SasSelector.Mobile.Services.PerfTrace.Mark("AppShell ctor: InitializeComponent done");
 
 		// DataTemplate(Type) is created with Activator.CreateInstance (no DI), so the root deck page is
 		// built through the service provider explicitly. Shell routes already resolve via DI
 		// (TypeRouteFactory -> ActivatorUtilities.GetServiceOrCreateInstance).
 		RootContent.ContentTemplate = new DataTemplate(() => CreateRoot(services));
+		SasSelector.Mobile.Services.PerfTrace.Mark("AppShell ctor: template set");
 
 		Routing.RegisterRoute("settings", typeof(SettingsPage));
 		Routing.RegisterRoute("profiles", typeof(ProfilesPage));
+		SasSelector.Mobile.Services.PerfTrace.Mark("AppShell ctor: done");
 	}
 
 	/// <summary>
