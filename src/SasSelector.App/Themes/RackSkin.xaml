@@ -90,14 +90,7 @@
                 <ControlTemplate TargetType="Button">
                     <Grid Background="Transparent">
                         <Image x:Name="OffImage" Source="/Assets/Skin/lamp-off.png" Stretch="Uniform" />
-                        <Image x:Name="OnImage" Source="/Assets/Skin/lamp-on.png" Stretch="Uniform" Visibility="Collapsed"
-                               RenderTransformOrigin="0.5,0.5">
-                            <Image.RenderTransform>
-                                <!-- The lit artwork has glow above the plate, which made the switch look
-                                     a few px higher when ON: nudge it back onto the same baseline. -->
-                                <TranslateTransform Y="3" />
-                            </Image.RenderTransform>
-                        </Image>
+                        <Image x:Name="OnImage" Source="/Assets/Skin/lamp-on.png" Stretch="Uniform" Visibility="Collapsed" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Tag" Value="True">
@@ -131,11 +124,7 @@
                 <ControlTemplate TargetType="Button">
                     <Grid Background="Transparent">
                         <Image x:Name="OffImage" Source="/Assets/Skin/power-off.png" Stretch="Uniform" />
-                        <Image x:Name="OnImage" Source="/Assets/Skin/power-on.png" Stretch="Uniform" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
-                            <Image.RenderTransform>
-                                <TranslateTransform Y="2" />
-                            </Image.RenderTransform>
-                        </Image>
+                        <Image x:Name="OnImage" Source="/Assets/Skin/power-on.png" Stretch="Uniform" Visibility="Collapsed" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Tag" Value="True">

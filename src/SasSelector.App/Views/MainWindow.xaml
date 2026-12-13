@@ -12,10 +12,14 @@
         MinHeight="180"
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
-        Background="#050607"
         Foreground="#E8E6E3"
         UseLayoutRounding="True"
         SnapsToDevicePixels="True">
+
+    <!-- Brushed panel behind everything: any area without content still reads as rack metal. -->
+    <Window.Background>
+        <ImageBrush ImageSource="/Assets/Skin/panel-bg.png" Stretch="Fill" />
+    </Window.Background>
 
     <Window.Resources>
         <ResourceDictionary>
@@ -65,7 +69,7 @@
 
                 <!-- POWER -->
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <Border Height="18.7" Background="Transparent" />
+                    <Border Height="18.3" Background="Transparent" />
                     <Button Style="{StaticResource RackPowerStyle}"
                             ToolTip="POWER"
                             Tag="{Binding IsPoweredOn, Converter={StaticResource BoolToStr}}"
@@ -80,7 +84,7 @@
 
                 <!-- MODE (SELECT / COMPARE / TEST) -->
                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                    <Border Height="18.7" Background="Transparent" />
+                    <Border Height="18.3" Background="Transparent" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                         <Button Style="{StaticResource RackLampStyle}" Margin="0,0,6,0"
                                 Tag="{Binding IsModeSelect, Converter={StaticResource BoolToStr}}"
@@ -102,7 +106,7 @@
 
                 <!-- SRC (IN 1..3) -->
                 <StackPanel Grid.Column="4" VerticalAlignment="Center">
-                    <Border Height="18.7" Background="Transparent" />
+                    <Border Height="18.3" Background="Transparent" />
                     <ItemsControl ItemsSource="{Binding Sources}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -150,8 +154,10 @@
 
                 <!-- VU L / LOGO / VU R  ·  ALBUM VIEW (ALBUM lamp swaps this section) -->
                 <StackPanel Grid.Column="6" VerticalAlignment="Center">
-                    <!-- The VU/album block sits ~12 dip above the band centre; this top spacer recentres it. -->
-                    <Border Height="24" Background="Transparent" />
+                    <!-- The hidden nbsp label below shifts the block up by half a label; this spacer (VU view
+                         only, like the label) puts the block back on the band centre. -->
+                    <Border Height="18.3" Background="Transparent"
+                            Visibility="{Binding AlbumView, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
                     <Grid Height="156" VerticalAlignment="Center">
                         <!-- A) VU meters + skin logo (default) -->
                         <Grid Visibility="{Binding AlbumView, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
@@ -339,7 +345,7 @@
 
                 <!-- AMP -->
                 <StackPanel Grid.Column="8" VerticalAlignment="Center">
-                    <Border Height="18.7" Background="Transparent" />
+                    <Border Height="18.3" Background="Transparent" />
                     <ItemsControl ItemsSource="{Binding Amps}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -364,7 +370,7 @@
 
                 <!-- SPK (A..C) -->
                 <StackPanel Grid.Column="10" VerticalAlignment="Center">
-                    <Border Height="18.7" Background="Transparent" />
+                    <Border Height="18.3" Background="Transparent" />
                     <ItemsControl ItemsSource="{Binding Speakers}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -389,7 +395,7 @@
 
                 <!-- ALBUM VIEW TOGGLE (centre section: VU meters <-> PC media album art) -->
                 <StackPanel Grid.Column="12" VerticalAlignment="Center">
-                    <Border Height="18.7" Background="Transparent" />
+                    <Border Height="18.3" Background="Transparent" />
                     <Button Style="{StaticResource RackLampStyle}"
                             ToolTip="ALBUM — 앨범 아트 보기 (VU 미터와 전환)"
                             Tag="{Binding AlbumView, Converter={StaticResource BoolToStr}}"
@@ -399,7 +405,7 @@
 
                 <!-- SOUND CHAIN DRAWER TOGGLE (MORE) -->
                 <StackPanel Grid.Column="13" VerticalAlignment="Center">
-                    <Border Height="18.7" Background="Transparent" />
+                    <Border Height="18.3" Background="Transparent" />
                     <Button Style="{StaticResource RackLampStyle}"
                             ToolTip="MORE"
                             Tag="{Binding IsChainDrawerOpen, Converter={StaticResource BoolToStr}}"
