@@ -31,7 +31,8 @@
 
 	<ItemGroup>
 		<!-- App Icon -->
-		<MauiIcon Include="Resources\AppIcon\appicon.png" ForegroundFile="Resources\AppIcon\appiconfg.png" Color="#32353C" ForegroundScale="0.80" />
+		<!-- Single 1024 artwork that already contains the rack face, VU and buttons. -->
+		<MauiIcon Include="Resources\AppIcon\appicon.png" />
 
 		<!-- Splash Screen -->
 		<MauiSplashScreen Include="Resources\Splash\splash.png" Color="#0A0F16" BaseSize="200,200" />

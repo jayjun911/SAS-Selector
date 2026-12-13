@@ -1,5 +1,5 @@
 param(
-    [string]$SourcePath = (Join-Path $PSScriptRoot "..\VUMeter.jpg"),
+    [string]$SourcePath = (Join-Path $PSScriptRoot "sas-selector-icon_2230.png"),
     [string]$OutIcoPath = (Join-Path $PSScriptRoot "app.ico"),
     [string]$OutPreviewPng = (Join-Path $PSScriptRoot "app-256.png")
 )
