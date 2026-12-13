@@ -59,8 +59,18 @@
                 <Border BackgroundColor="{StaticResource VuBezel}" Stroke="{StaticResource RackPanelEdge}"
                         StrokeThickness="1" StrokeShape="RoundRectangle 8" Padding="8">
                     <Grid>
-                        <Image Source="vu_face.png" Aspect="AspectFit" HeightRequest="{Binding VuHeight}" />
-                        <GraphicsView x:Name="VuGraphics" Drawable="{Binding VuNeedle}" InputTransparent="True" />
+                        <Image x:Name="VuFaceImage" Source="vu_face.png" Aspect="AspectFit" HeightRequest="{Binding VuHeight}" />
+
+                        <!-- Needle: a rotated thin bar (no GraphicsView/Skia: Skia's first draw blocked the
+                             main thread for tens of seconds on this device). Placement is computed in code
+                             from the face size so the pivot matches the desktop rack (0.524, 0.872). -->
+                        <BoxView x:Name="VuNeedleBar" Color="#0E1620" WidthRequest="3" HeightRequest="120"
+                                 HorizontalOptions="Center" VerticalOptions="Center"
+                                 AnchorX="0.5" AnchorY="1" InputTransparent="True"
+                                 Rotation="{Binding VuAngle}" />
+                        <Ellipse x:Name="VuNeedlePivot" Fill="#0E1620" WidthRequest="8" HeightRequest="8"
+                                 HorizontalOptions="Center" VerticalOptions="Center" InputTransparent="True" />
+
                         <Label Text="{Binding MicLevelText}" FontSize="9" FontAutoScalingEnabled="False"
                                TextColor="#7FA6C8" HorizontalOptions="End" VerticalOptions="End" Margin="0,0,10,4" />
                     </Grid>
@@ -329,7 +339,8 @@
 
                         <Border Grid.Row="1" StrokeThickness="0" StrokeShape="RoundRectangle 14"
                                 HorizontalOptions="Fill" VerticalOptions="Fill">
-                            <Image Source="{Binding MediaArt}" Aspect="AspectFill" InputTransparent="True" />
+                            <!-- keep the cover's aspect ratio; the blurred backdrop fills the rest -->
+                            <Image Source="{Binding MediaArt}" Aspect="AspectFit" InputTransparent="True" />
                         </Border>
 
                         <VerticalStackLayout Grid.Row="2" Spacing="6">

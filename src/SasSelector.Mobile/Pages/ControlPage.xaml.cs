@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using SasSelector.Mobile.ViewModels;
 
 namespace SasSelector.Mobile.Pages;
@@ -13,12 +12,10 @@ public partial class ControlPage : ContentPage
         _vm = vm;
         BindingContext = vm;
 
-        // The GraphicsView draws the needle with the artwork geometry; repaint when the angle moves.
-        vm.PropertyChanged += OnViewModelPropertyChanged;
-
         // Deck sizing rules are derived from the width (see DeckMetrics) so every device/DPI gets the
         // same proportions without clipping.
         SizeChanged += OnPageSizeChanged;
+        VuFaceImage.SizeChanged += OnVuFaceSizeChanged;
     }
 
     protected override async void OnAppearing()
@@ -30,7 +27,7 @@ public partial class ControlPage : ContentPage
             _vm.ApplyDeckMetrics(Width);
 
         _vm.StartVu();
-        VuGraphics.Invalidate();
+        PlaceVuNeedle();
     }
 
     protected override void OnDisappearing()
@@ -56,10 +53,23 @@ public partial class ControlPage : ContentPage
         }
     }
 
-    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnVuFaceSizeChanged(object? sender, EventArgs e) => PlaceVuNeedle();
+
+    /// <summary>Places the needle bar so its bottom pivot matches the face artwork (0.524, 0.872).</summary>
+    private void PlaceVuNeedle()
     {
-        if (e.PropertyName == nameof(MobileAppViewModel.VuAngle))
-            VuGraphics.Invalidate();
+        double w = VuFaceImage.Width;
+        double h = VuFaceImage.Height;
+        if (w <= 0 || h <= 0)
+            return;
+
+        double length = h * 0.733;
+        VuNeedleBar.HeightRequest = length;
+        double offsetX = (w * 0.524) - (w / 2);
+        VuNeedleBar.TranslationX = offsetX;
+        VuNeedleBar.TranslationY = (h * 0.872) - (h / 2) - (length / 2);
+        VuNeedlePivot.TranslationX = offsetX;
+        VuNeedlePivot.TranslationY = (h * 0.872) - (h / 2);
     }
 
     // Sliders only fire once the finger lifts - seeking on every intermediate value would hammer
@@ -144,7 +154,7 @@ public partial class ControlPage : ContentPage
     private double MeasureVuBottom()
     {
         double contentY = 0;
-        VisualElement? element = VuGraphics;
+        VisualElement? element = VuFaceImage;
         while (element is not null && element != DeckScroll)
         {
             contentY += element.Y;
@@ -153,7 +163,7 @@ public partial class ControlPage : ContentPage
 
         double scrollTop = DeckScroll?.Y ?? 0;
         double scrollOffset = DeckScroll?.ScrollY ?? 0;
-        double vuHeight = VuGraphics.Height > 0 ? VuGraphics.Height : 0;
+        double vuHeight = VuFaceImage.Height > 0 ? VuFaceImage.Height : 0;
 
         return scrollTop + contentY - scrollOffset + vuHeight + 8;
     }

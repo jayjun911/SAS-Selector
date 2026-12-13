@@ -226,11 +226,6 @@ public sealed partial class MobileAppViewModel : ObservableObject
     /// <summary>Live microphone level shown under the meter (dBFS, throttled).</summary>
     [ObservableProperty] private string _micLevelText = "— dB";
 
-    /// <summary>Needle geometry shared with the GraphicsView on the deck.</summary>
-    public Controls.VuNeedleDrawable VuNeedle { get; } = new();
-
-    partial void OnVuAngleChanged(double value) => VuNeedle.Angle = value;
-
     // Derived UI helpers
     public bool CanTogglePower => IsConnected && !IsMenuLocked;
     public bool CanControlMatrix => IsConnected && PowerOn && !IsMenuLocked;
