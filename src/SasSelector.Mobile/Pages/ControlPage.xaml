@@ -279,14 +279,17 @@
         </ScrollView>
 
         <!-- ============ MEDIA BAR (phone MediaSession, tap = slide-up panel) ============ -->
-        <Border Grid.Row="3" Margin="12,0,12,8" Padding="8,8,8,0"
+        <!-- Padding lives on the content row (8 all round) so the album art can fill the content box:
+             top / bottom (progress bar excluded) / left gaps are then all exactly 8dp. -->
+        <Border Grid.Row="3" Margin="12,0,12,8" Padding="0"
                 BackgroundColor="{Binding MediaBarColor}" Stroke="{StaticResource RackPanelEdge}"
                 StrokeThickness="1" StrokeShape="RoundRectangle 12"
                 HeightRequest="{Binding BarHeight}">
             <Grid RowDefinitions="*,Auto">
-                <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                <Grid Grid.Row="0" Padding="8" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                     <Border BackgroundColor="#3312151B" Stroke="{StaticResource RackGroupBorder}" StrokeThickness="1"
-                            StrokeShape="RoundRectangle 6" WidthRequest="42" HeightRequest="42" Padding="0"
+                            StrokeShape="RoundRectangle 6"
+                            WidthRequest="{Binding MediaArtSize}" HeightRequest="{Binding MediaArtSize}" Padding="0"
                             VerticalOptions="Center" HorizontalOptions="Center">
                         <Image Source="{Binding MediaArt}" Aspect="AspectFill" InputTransparent="True" />
                     </Border>
@@ -307,7 +310,7 @@
                 </Grid>
 
                 <ProgressBar Grid.Row="1" Progress="{Binding MediaProgress}" HeightRequest="2"
-                             Margin="-8,0,-8,0" ProgressColor="#FFFFFF" BackgroundColor="#26FFFFFF" />
+                             Margin="0" ProgressColor="#FFFFFF" BackgroundColor="#26FFFFFF" />
 
                 <Grid.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnMediaBarTapped" />

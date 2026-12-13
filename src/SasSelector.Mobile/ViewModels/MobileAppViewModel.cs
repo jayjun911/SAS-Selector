@@ -244,6 +244,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
     [ObservableProperty] private double _headerFont = 11;
     [ObservableProperty] private double _vuHeight = 186;
     [ObservableProperty] private double _barHeight = 64;
+    [ObservableProperty] private double _mediaArtSize = 46;
 
     /// <summary>Deck content padding derived from the width breakpoint (thumb-friendly edges).</summary>
     public Thickness DeckPadding => new(PagePadding, 4, PagePadding, 8);
@@ -269,6 +270,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
         HeaderFont = metrics.HeaderFont;
         VuHeight = metrics.VuHeight;
         BarHeight = metrics.BarHeight;
+        MediaArtSize = metrics.MediaArtSize;
     }
 
     /// <summary>VU needle angle in degrees (driven by the phone microphone).</summary>

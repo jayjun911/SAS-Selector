@@ -22,6 +22,14 @@ public sealed class DeckMetrics
     public double VuHeight { get; init; } = 186;
     public double BarHeight { get; init; } = 64;
 
+    /// <summary>
+    /// Album art size inside the media bar. The bar's content box is <c>BarHeight - 2 (progress row) -
+    /// 2 (1dp stroke top/bottom)</c>; removing the 8dp content padding on both sides leaves 52dp of art
+    /// at the 72dp (large) breakpoint, which makes the top / bottom (progress bar excluded) / left gaps
+    /// all read as the same 8dp. Measured on a 640dp-wide device: gaps 20/20/20 px at 1dp = 2.5px.
+    /// </summary>
+    public double MediaArtSize => BarHeight - 20;
+
     public static DeckMetrics FromWidth(double width)
     {
         if (double.IsNaN(width) || width <= 0)
