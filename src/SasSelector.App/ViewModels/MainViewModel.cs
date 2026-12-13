@@ -115,6 +115,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         };
         _mediaTimer.Tick += (_, _) => _ = PollMediaAsync();
 
+        UiScale = _configService.Current.UiScale;
         RebuildViewFromState(_syncService.Status, _syncService.CurrentState, _syncService.ActiveBaseUri);
         _vuTimer = new DispatcherTimer(DispatcherPriority.Render)
         {
@@ -304,6 +305,31 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private const int VuSilenceParkTicks = 3;
 
     private int _vuSilenceTicks;
+
+    // ----- Window / rack scale (settings › 일반) -----
+    /// <summary>UI 크기 (0.6 - 1.0): 1.0 = as large as the window allows, lower leaves a margin.</summary>
+    [ObservableProperty]
+    private double _uiScale = 1.0;
+
+
+    partial void OnUiScaleChanged(double value)
+    {
+        double clamped = Math.Clamp(value, 0.6, 1.0);
+        if (Math.Abs(clamped - value) > 0.0001)
+        {
+            UiScale = clamped;   // re-enter once with the clamped value
+            return;
+        }
+
+        if (Math.Abs(_configService.Current.UiScale - clamped) > 0.0001)
+            _configService.Update(c => c.UiScale = clamped);
+    }
+
+    private void SyncUiScale(AppConfig cfg)
+    {
+        if (Math.Abs(UiScale - cfg.UiScale) > 0.0001)
+            UiScale = cfg.UiScale;
+    }
 
     private readonly System.Diagnostics.Stopwatch _vuClock = System.Diagnostics.Stopwatch.StartNew();
     private long _lastVuTickMs;
@@ -948,6 +974,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         SyncRackSkin(cfg);
         SyncAlbumView(cfg);
+        SyncUiScale(cfg);
 
         RebuildQuickProfiles(cfg);
 

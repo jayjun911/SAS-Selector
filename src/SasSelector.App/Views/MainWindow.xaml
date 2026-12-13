@@ -8,9 +8,9 @@
         mc:Ignorable="d"
         Title="S.A.S SELECTOR"
         Icon="pack://application:,,,/Assets/app.ico"
-        SizeToContent="WidthAndHeight"
-        MinHeight="180"
-        ResizeMode="CanMinimize"
+        MinWidth="760"
+        MinHeight="240"
+        ResizeMode="CanResizeWithGrip"
         WindowStartupLocation="CenterScreen"
         Background="#050607"
         Foreground="#E8E6E3"
@@ -29,12 +29,15 @@
         </ResourceDictionary>
     </Window.Resources>
 
+    <!-- The whole deck (rack + media/info row) is drawn at its natural size inside a Viewbox, so it
+         scales with the window: narrow/portrait screens never clip, 4K fills the space. -->
+    <Viewbox x:Name="RackViewbox" Stretch="Uniform" StretchDirection="Both"
+             HorizontalAlignment="Center" VerticalAlignment="Center">
     <Grid>
         <Grid.RowDefinitions>
-            <RowDefinition Height="180" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-
         <!-- ================= RACK PANEL (single row) ================= -->
         <Border Grid.Row="0" BorderBrush="#2A2D33" BorderThickness="0,0,0,1">
             <Border.Background>
@@ -121,7 +124,7 @@
                      vertical dividers (column 5..7 = divider line to divider line) behind an alpha
                      gradient so the track info stays legible. Drawn BEFORE the separators so the
                      divider lines stay on top; CacheMode avoids re-blurring every frame. -->
-                <Grid Grid.Column="5" Grid.ColumnSpan="3" Margin="10,0,10,0" ClipToBounds="True"
+                <Grid Grid.Column="5" Grid.ColumnSpan="3" Margin="10,6,10,6" ClipToBounds="True"
                       Visibility="{Binding AlbumView, Converter={StaticResource BoolToVis}}">
                     <Image Source="{Binding AlbumArtSource}" Stretch="UniformToFill" Opacity="0.8"
                            RenderOptions.BitmapScalingMode="LowQuality" CacheMode="BitmapCache">
@@ -520,4 +523,5 @@
             </StackPanel>
         </Border>
     </Grid>
+    </Viewbox>
 </Window>

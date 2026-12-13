@@ -245,6 +245,42 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] private string _vuSlewLabel = "2300 °/s";
     [ObservableProperty] private double _vuTickMs = 60;
     [ObservableProperty] private string _vuTickLabel = "60 ms";
+
+    // Window / rack UI scale (percent; 100 = natural size, the rack still fits smaller windows)
+    [ObservableProperty] private double _uiScalePercent = 100;
+    [ObservableProperty] private string _uiScaleLabel = "100 %";
+
+    /// <summary>Set while the value comes from the config (no write-back loop while loading).</summary>
+    private bool _suppressUiScaleApply;
+
+    partial void OnUiScalePercentChanged(double value)
+    {
+        UiScaleLabel = $"{value:0} %";
+
+        if (_suppressUiScaleApply)
+            return;
+
+        // Live preview: the main view model watches ConfigChanged and re-caps the rack Viewbox.
+        double scale = Math.Clamp(value / 100.0, 0.6, 1.0);
+        if (Math.Abs(_configService.Current.UiScale - scale) > 0.0001)
+            _configService.Update(c => c.UiScale = scale);
+    }
+
+    [RelayCommand]
+    private void ResetWindowLayout()
+    {
+        WindowLayoutService.Reset(_configService);
+
+        _suppressUiScaleApply = true;
+        try
+        {
+            UiScalePercent = Math.Round(_configService.Current.UiScale * 100);
+        }
+        finally
+        {
+            _suppressUiScaleApply = false;
+        }
+    }
     [ObservableProperty] private bool _launchOnWindowsStartup;
     [ObservableProperty] private bool _startMinimizedToTray;
     [ObservableProperty] private bool _minimizeToTrayOnClose = true;
@@ -800,6 +836,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             c.VuReleaseMs = VuReleaseMs;
             c.VuSlewDegPerSec = VuSlewDegPerSec;
             c.VuTickMs = (int)Math.Round(VuTickMs);
+            c.UiScale = Math.Clamp(UiScalePercent / 100.0, 0.6, 1.0);
             c.AutoPowerOnViaShortcut = AutoPowerOnViaShortcut;
             c.CheckUpdatesOnStartup = CheckUpdatesOnStartup;
             c.EqualizerApoConfigPath = EqualizerApoConfigPath.Trim();
@@ -880,6 +917,16 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         VuReleaseMs = cfg.VuReleaseMs;
         VuSlewDegPerSec = cfg.VuSlewDegPerSec;
         VuTickMs = cfg.VuTickMs;
+
+        _suppressUiScaleApply = true;
+        try
+        {
+            UiScalePercent = Math.Round(cfg.UiScale * 100);
+        }
+        finally
+        {
+            _suppressUiScaleApply = false;
+        }
         AutoPowerOnViaShortcut = cfg.AutoPowerOnViaShortcut;
         CheckUpdatesOnStartup = cfg.CheckUpdatesOnStartup;
         EqualizerApoConfigPath = cfg.EqualizerApoConfigPath;

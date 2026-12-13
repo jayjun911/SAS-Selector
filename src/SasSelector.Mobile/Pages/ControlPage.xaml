@@ -286,7 +286,8 @@
             <Grid RowDefinitions="*,Auto">
                 <Grid Grid.Row="0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
                     <Border BackgroundColor="#3312151B" Stroke="{StaticResource RackGroupBorder}" StrokeThickness="1"
-                            StrokeShape="RoundRectangle 6" WidthRequest="42" HeightRequest="42" Padding="0">
+                            StrokeShape="RoundRectangle 6" WidthRequest="42" HeightRequest="42" Padding="0"
+                            VerticalOptions="Center" HorizontalOptions="Center">
                         <Image Source="{Binding MediaArt}" Aspect="AspectFill" InputTransparent="True" />
                     </Border>
 

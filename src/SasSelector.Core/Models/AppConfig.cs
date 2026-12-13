@@ -101,6 +101,19 @@ public sealed class AppConfig
 
     public double VuSlewDegPerSec { get; set; } = 2300;
 
+    /// <summary>
+    /// Rack UI scale (0.6 - 2.5). 1.0 = the original rack size. The rack always shrinks to fit the
+    /// window (so narrow/portrait screens never clip); this value only caps how far it may grow.
+    /// </summary>
+    public double UiScale { get; set; } = 1.0;
+
+    // --- Main window geometry (0 / null = auto) ---
+    public double WindowWidth { get; set; }
+    public double WindowHeight { get; set; }
+    public double? WindowLeft { get; set; }
+    public double? WindowTop { get; set; }
+    public bool WindowMaximized { get; set; }
+
     public int VuTickMs { get; set; } = 60;
 
     /// <summary>
@@ -166,6 +179,14 @@ public sealed class AppConfig
         VuReleaseMs = Math.Clamp(double.IsNaN(VuReleaseMs) ? 115 : VuReleaseMs, 25, 2000);
         VuSlewDegPerSec = Math.Clamp(double.IsNaN(VuSlewDegPerSec) ? 2300 : VuSlewDegPerSec, 100, 10000);
         VuTickMs = Math.Clamp(VuTickMs <= 0 ? 60 : VuTickMs, 8, 200);
+
+        UiScale = Math.Clamp(double.IsNaN(UiScale) || UiScale <= 0 ? 1.0 : UiScale, 0.6, 1.0);
+        WindowWidth = double.IsNaN(WindowWidth) || WindowWidth < 0 ? 0 : Math.Clamp(WindowWidth, 0, 20000);
+        WindowHeight = double.IsNaN(WindowHeight) || WindowHeight < 0 ? 0 : Math.Clamp(WindowHeight, 0, 20000);
+        if (WindowLeft is double left)
+            WindowLeft = double.IsNaN(left) ? null : Math.Clamp(left, -30000, 30000);
+        if (WindowTop is double top)
+            WindowTop = double.IsNaN(top) ? null : Math.Clamp(top, -30000, 30000);
 
         Notifications ??= new NotificationOptions();
         Notifications.DurationMs = Math.Clamp(Notifications.DurationMs, 1000, 10000);
@@ -235,6 +256,12 @@ public sealed class AppConfig
             VuReleaseMs = VuReleaseMs,
             VuSlewDegPerSec = VuSlewDegPerSec,
             VuTickMs = VuTickMs,
+            UiScale = UiScale,
+            WindowWidth = WindowWidth,
+            WindowHeight = WindowHeight,
+            WindowLeft = WindowLeft,
+            WindowTop = WindowTop,
+            WindowMaximized = WindowMaximized,
             AlbumView = AlbumView,
             StartMinimizedToTray = StartMinimizedToTray,
             MinimizeToTrayOnClose = MinimizeToTrayOnClose,
