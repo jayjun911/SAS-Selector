@@ -390,6 +390,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
             LoadFieldsFromConfig();
             SasSelector.Mobile.Services.PerfTrace.Mark("Init: fields loaded");
             SyncSkinFromConfig();
+            LoadVuTuningFromConfig();
             _suppressMicTrimSave = true;
             try
             {
@@ -1022,28 +1023,41 @@ public sealed partial class MobileAppViewModel : ObservableObject
         await TogglePowerAsync();
     }
 
-    /// <summary>Settings page tab: false = connection/aliases, true = sound-chain profiles.</summary>
+    /// <summary>Settings tabs: 0 = general (connection/aliases), 1 = sound-chain profiles, 2 = VU meter.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowConnectionTab))]
-    private bool _isProfilesTab;
+    [NotifyPropertyChangedFor(nameof(ShowProfilesTab))]
+    [NotifyPropertyChangedFor(nameof(ShowVuTab))]
+    private int _settingsTab;
 
-    public bool ShowConnectionTab => !IsProfilesTab;
+    public bool ShowConnectionTab => SettingsTab == 0;
+    public bool ShowProfilesTab => SettingsTab == 1;
+    public bool ShowVuTab => SettingsTab == 2;
 
     [RelayCommand]
-    private void SelectSettingsTab(string? tab) => IsProfilesTab = tab == "profiles";
+    private void SelectSettingsTab(string? tab) => SettingsTab = tab switch
+    {
+        "profiles" => 1,
+        "vu" => 2,
+        _ => 0
+    };
 
     [RelayCommand]
-    private Task OpenSettingsAsync() => OpenSettingsTabAsync(profiles: false);
+    private Task OpenSettingsAsync() => OpenSettingsTabAsync(0);
 
-    /// <summary>The old standalone profiles page now lives in the settings page's second tab.</summary>
+    /// <summary>Sound-chain profiles live in the settings page's second tab.</summary>
     [RelayCommand]
-    private Task OpenProfilesAsync() => OpenSettingsTabAsync(profiles: true);
+    private Task OpenProfilesAsync() => OpenSettingsTabAsync(1);
 
-    private async Task OpenSettingsTabAsync(bool profiles)
+    /// <summary>VU meter reaction settings live in the settings page's third tab.</summary>
+    [RelayCommand]
+    private Task OpenVuSettingsAsync() => OpenSettingsTabAsync(2);
+
+    private async Task OpenSettingsTabAsync(int tab)
     {
         // Every page binds the same singleton view model, so the tab can be selected up front - no
         // need to look at whatever page happens to be current.
-        IsProfilesTab = profiles;
+        SettingsTab = tab;
 
         if (Shell.Current is { } shell)
             await shell.GoToAsync("settings");
@@ -1330,21 +1344,97 @@ public sealed partial class MobileAppViewModel : ObservableObject
     public string MicEnvAttackLabel => $"{MicEnvAttackMs:0} ms";
     public string MicEnvReleaseLabel => $"{MicEnvReleaseMs:0} ms";
 
-    partial void OnVuAttackMsChanged(double value) => VuMeterScale.Tuning.AttackMs = value;
+    partial void OnVuAttackMsChanged(double value)
+    {
+        VuMeterScale.Tuning.AttackMs = value;
+        SaveVuTuningThrottled();
+    }
 
-    partial void OnVuReleaseMsChanged(double value) => VuMeterScale.Tuning.ReleaseMs = value;
+    partial void OnVuReleaseMsChanged(double value)
+    {
+        VuMeterScale.Tuning.ReleaseMs = value;
+        SaveVuTuningThrottled();
+    }
 
-    partial void OnVuSlewDegPerSecChanged(double value) => VuMeterScale.Tuning.MaxSlewDegPerSec = value;
+    partial void OnVuSlewDegPerSecChanged(double value)
+    {
+        VuMeterScale.Tuning.MaxSlewDegPerSec = value;
+        SaveVuTuningThrottled();
+    }
 
     partial void OnVuTickMsChanged(double value)
     {
         if (_vuTimer is not null)
             _vuTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(value, 8, 120));
+
+        SaveVuTuningThrottled();
     }
 
-    partial void OnMicEnvAttackMsChanged(double value) => MicLevelTuning.AttackMs = value;
+    partial void OnVuBoostDbChanged(double value) => SaveVuTuningThrottled();
 
-    partial void OnMicEnvReleaseMsChanged(double value) => MicLevelTuning.ReleaseMs = value;
+    partial void OnVuGateDbChanged(double value) => SaveVuTuningThrottled();
+
+    partial void OnMicEnvAttackMsChanged(double value)
+    {
+        MicLevelTuning.AttackMs = value;
+        SaveVuTuningThrottled();
+    }
+
+    partial void OnMicEnvReleaseMsChanged(double value)
+    {
+        MicLevelTuning.ReleaseMs = value;
+        SaveVuTuningThrottled();
+    }
+
+    /// <summary>Set while the values come from the config (no immediate write-back).</summary>
+    private bool _suppressVuTuningSave;
+
+    private DateTimeOffset _lastVuTuningSave = DateTimeOffset.MinValue;
+
+    /// <summary>Persists the VU settings, throttled so dragging a slider does not hammer the file.</summary>
+    private void SaveVuTuningThrottled()
+    {
+        if (_suppressVuTuningSave)
+            return;
+
+        var now = DateTimeOffset.UtcNow;
+        if (now - _lastVuTuningSave < TimeSpan.FromMilliseconds(500))
+            return;
+
+        _lastVuTuningSave = now;
+        _config.VuAttackMs = VuAttackMs;
+        _config.VuReleaseMs = VuReleaseMs;
+        _config.VuSlewDegPerSec = VuSlewDegPerSec;
+        _config.VuTickMs = (int)Math.Round(VuTickMs);
+        _config.VuBoostDb = VuBoostDb;
+        _config.VuGateDb = VuGateDb;
+        _config.MicEnvAttackMs = MicEnvAttackMs;
+        _config.MicEnvReleaseMs = MicEnvReleaseMs;
+        _ = SaveConfigQuietlyAsync();
+    }
+
+    /// <summary>Pulls the persisted VU reaction values into the sliders and the tuners.</summary>
+    private void LoadVuTuningFromConfig()
+    {
+        _suppressVuTuningSave = true;
+        try
+        {
+            VuAttackMs = _config.VuAttackMs;
+            VuReleaseMs = _config.VuReleaseMs;
+            VuSlewDegPerSec = _config.VuSlewDegPerSec;
+            VuTickMs = _config.VuTickMs;
+            VuBoostDb = _config.VuBoostDb;
+            VuGateDb = _config.VuGateDb;
+            MicEnvAttackMs = _config.MicEnvAttackMs;
+            MicEnvReleaseMs = _config.MicEnvReleaseMs;
+        }
+        finally
+        {
+            _suppressVuTuningSave = false;
+        }
+
+        ApplyVuTuning();
+    }
 
     /// <summary>Pushes the slider values into the (shared) ballistics / smoothing tuners.</summary>
     private void ApplyVuTuning()
@@ -1357,7 +1447,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private void ResetVuDebugTuning()
+    private void ResetVuTuning()
     {
         VuAttackMs = 20;
         VuReleaseMs = 115;

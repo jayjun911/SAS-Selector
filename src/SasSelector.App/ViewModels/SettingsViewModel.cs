@@ -235,6 +235,16 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     // VU meter sensitivity (dB trim; 0 = 0 dBFS at the right stop)
     [ObservableProperty] private double _vuSensitivityDb = -12;
     [ObservableProperty] private string _vuSensitivityLabel = "-12 dB";
+
+    // VU needle reaction (settings › VU 미터)
+    [ObservableProperty] private double _vuAttackMs = 20;
+    [ObservableProperty] private string _vuAttackLabel = "20 ms";
+    [ObservableProperty] private double _vuReleaseMs = 115;
+    [ObservableProperty] private string _vuReleaseLabel = "115 ms";
+    [ObservableProperty] private double _vuSlewDegPerSec = 2300;
+    [ObservableProperty] private string _vuSlewLabel = "2300 °/s";
+    [ObservableProperty] private double _vuTickMs = 60;
+    [ObservableProperty] private string _vuTickLabel = "60 ms";
     [ObservableProperty] private bool _launchOnWindowsStartup;
     [ObservableProperty] private bool _startMinimizedToTray;
     [ObservableProperty] private bool _minimizeToTrayOnClose = true;
@@ -304,6 +314,14 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     partial void OnVuSensitivityDbChanged(double value) =>
         VuSensitivityLabel = $"{value:0} dB";
+
+    partial void OnVuAttackMsChanged(double value) => VuAttackLabel = $"{value:0} ms";
+
+    partial void OnVuReleaseMsChanged(double value) => VuReleaseLabel = $"{value:0} ms";
+
+    partial void OnVuSlewDegPerSecChanged(double value) => VuSlewLabel = $"{value:0} °/s";
+
+    partial void OnVuTickMsChanged(double value) => VuTickLabel = $"{value:0} ms";
 
     partial void OnSourceAlias1Changed(string value) => RefreshAliasDependentLabels();
     partial void OnSourceAlias2Changed(string value) => RefreshAliasDependentLabels();
@@ -778,6 +796,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             c.StartMinimizedToTray = StartMinimizedToTray;
             c.MinimizeToTrayOnClose = MinimizeToTrayOnClose;
             c.VuSensitivityDb = VuSensitivityDb;
+            c.VuAttackMs = VuAttackMs;
+            c.VuReleaseMs = VuReleaseMs;
+            c.VuSlewDegPerSec = VuSlewDegPerSec;
+            c.VuTickMs = (int)Math.Round(VuTickMs);
             c.AutoPowerOnViaShortcut = AutoPowerOnViaShortcut;
             c.CheckUpdatesOnStartup = CheckUpdatesOnStartup;
             c.EqualizerApoConfigPath = EqualizerApoConfigPath.Trim();
@@ -854,6 +876,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         StartMinimizedToTray = cfg.StartMinimizedToTray;
         MinimizeToTrayOnClose = cfg.MinimizeToTrayOnClose;
         VuSensitivityDb = cfg.VuSensitivityDb;
+        VuAttackMs = cfg.VuAttackMs;
+        VuReleaseMs = cfg.VuReleaseMs;
+        VuSlewDegPerSec = cfg.VuSlewDegPerSec;
+        VuTickMs = cfg.VuTickMs;
         AutoPowerOnViaShortcut = cfg.AutoPowerOnViaShortcut;
         CheckUpdatesOnStartup = cfg.CheckUpdatesOnStartup;
         EqualizerApoConfigPath = cfg.EqualizerApoConfigPath;

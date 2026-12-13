@@ -30,6 +30,16 @@ public sealed class MobileConfig
     /// <summary>VU sensitivity trim in dB (-36..+6, same scale as the desktop rack).</summary>
     public double MicTrimDb { get; set; } = -15;
 
+    // --- VU meter reaction (settings › VU 미터) ---
+    public double VuAttackMs { get; set; } = 20;
+    public double VuReleaseMs { get; set; } = 115;
+    public double VuSlewDegPerSec { get; set; } = 2300;
+    public int VuTickMs { get; set; } = 10;
+    public double VuBoostDb { get; set; } = 20;
+    public double VuGateDb { get; set; } = -66;
+    public double MicEnvAttackMs { get; set; } = 15;
+    public double MicEnvReleaseMs { get; set; } = 210;
+
     /// <summary>Three chain-favourite slots (profile ids assigned by long-press).</summary>
     public List<Guid?> FavoriteChainIds { get; set; } = [null, null, null];
 
@@ -68,6 +78,15 @@ public sealed class MobileConfig
             double.IsNaN(MicTrimDb) ? -15 : MicTrimDb,
             VuMeterScale.MinTrimDb,
             VuMeterScale.MaxTrimDb);
+
+        VuAttackMs = Math.Clamp(double.IsNaN(VuAttackMs) ? 20 : VuAttackMs, 5, 500);
+        VuReleaseMs = Math.Clamp(double.IsNaN(VuReleaseMs) ? 115 : VuReleaseMs, 25, 2000);
+        VuSlewDegPerSec = Math.Clamp(double.IsNaN(VuSlewDegPerSec) ? 2300 : VuSlewDegPerSec, 100, 10000);
+        VuTickMs = Math.Clamp(VuTickMs <= 0 ? 10 : VuTickMs, 8, 200);
+        VuBoostDb = Math.Clamp(double.IsNaN(VuBoostDb) ? 20 : VuBoostDb, -20, 40);
+        VuGateDb = Math.Clamp(double.IsNaN(VuGateDb) ? -66 : VuGateDb, -80, -20);
+        MicEnvAttackMs = Math.Clamp(double.IsNaN(MicEnvAttackMs) ? 15 : MicEnvAttackMs, 2, 200);
+        MicEnvReleaseMs = Math.Clamp(double.IsNaN(MicEnvReleaseMs) ? 210 : MicEnvReleaseMs, 20, 1000);
 
         FavoriteChainIds ??= [];
         while (FavoriteChainIds.Count < 3)

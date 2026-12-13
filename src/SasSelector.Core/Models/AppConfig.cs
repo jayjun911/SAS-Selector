@@ -92,6 +92,18 @@ public sealed class AppConfig
     public double VuSensitivityDb { get; set; } = -15;
 
     /// <summary>
+    /// VU needle ballistics (settings › VU 미터): rise/fall time constants in ms, slew-rate limit in
+    /// degrees per second and the UI tick interval. Shared defaults with the mobile deck.
+    /// </summary>
+    public double VuAttackMs { get; set; } = 20;
+
+    public double VuReleaseMs { get; set; } = 115;
+
+    public double VuSlewDegPerSec { get; set; } = 2300;
+
+    public int VuTickMs { get; set; } = 60;
+
+    /// <summary>
     /// Rack centre section shows the album art view (true) instead of the VU meters (false).
     /// Toggled by the ALBUM lamp button left of MORE.
     /// </summary>
@@ -149,6 +161,11 @@ public sealed class AppConfig
             double.IsNaN(VuSensitivityDb) ? -15 : VuSensitivityDb,
             VuMeterScale.MinTrimDb,
             VuMeterScale.MaxTrimDb);
+
+        VuAttackMs = Math.Clamp(double.IsNaN(VuAttackMs) ? 20 : VuAttackMs, 5, 500);
+        VuReleaseMs = Math.Clamp(double.IsNaN(VuReleaseMs) ? 115 : VuReleaseMs, 25, 2000);
+        VuSlewDegPerSec = Math.Clamp(double.IsNaN(VuSlewDegPerSec) ? 2300 : VuSlewDegPerSec, 100, 10000);
+        VuTickMs = Math.Clamp(VuTickMs <= 0 ? 60 : VuTickMs, 8, 200);
 
         Notifications ??= new NotificationOptions();
         Notifications.DurationMs = Math.Clamp(Notifications.DurationMs, 1000, 10000);
@@ -214,6 +231,10 @@ public sealed class AppConfig
             Theme = Theme,
             RackSkin = RackSkin,
             VuSensitivityDb = VuSensitivityDb,
+            VuAttackMs = VuAttackMs,
+            VuReleaseMs = VuReleaseMs,
+            VuSlewDegPerSec = VuSlewDegPerSec,
+            VuTickMs = VuTickMs,
             AlbumView = AlbumView,
             StartMinimizedToTray = StartMinimizedToTray,
             MinimizeToTrayOnClose = MinimizeToTrayOnClose,

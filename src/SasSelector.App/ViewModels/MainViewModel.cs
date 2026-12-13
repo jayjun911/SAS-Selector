@@ -305,6 +305,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private int _vuSilenceTicks;
 
+    private readonly System.Diagnostics.Stopwatch _vuClock = System.Diagnostics.Stopwatch.StartNew();
+    private long _lastVuTickMs;
+    private int _appliedVuTickMs = -1;
+
     private void UpdateVuMeters()
     {
         // POWER OFF: the meter is unlit -> park both needles at the left stop (the XAML style
@@ -348,9 +352,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        double trimDb = _configService.Current.VuSensitivityDb;
-        VuLeftAngle = VuMeterScale.StepAngle(VuLeftAngle, VuMeterScale.ToAngle(left, trimDb));
-        VuRightAngle = VuMeterScale.StepAngle(VuRightAngle, VuMeterScale.ToAngle(right, trimDb));
+        // Ballistics come from the VU 미터 settings tab, and the step is time based so the needle
+        // behaves the same whatever tick interval the user picked.
+        var vuCfg = _configService.Current;
+        VuMeterScale.Tuning.AttackMs = vuCfg.VuAttackMs;
+        VuMeterScale.Tuning.ReleaseMs = vuCfg.VuReleaseMs;
+        VuMeterScale.Tuning.MaxSlewDegPerSec = vuCfg.VuSlewDegPerSec;
+
+        long nowMs = _vuClock.ElapsedMilliseconds;
+        double dtMs = _lastVuTickMs == 0 ? 60.0 : nowMs - _lastVuTickMs;
+        _lastVuTickMs = nowMs;
+
+        double trimDb = vuCfg.VuSensitivityDb;
+        VuLeftAngle = VuMeterScale.StepAngleTimed(VuLeftAngle, VuMeterScale.ToAngle(left, trimDb), dtMs);
+        VuRightAngle = VuMeterScale.StepAngleTimed(VuRightAngle, VuMeterScale.ToAngle(right, trimDb), dtMs);
     }
 
     /// <summary>
@@ -376,9 +391,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         MediaExclusiveLabelText = state.Label;
     }
 
-    /// <summary>60 ms UI tick: VU ballistics, or the album view progress bar while it is visible.</summary>
+    /// <summary>UI tick (configurable, 60 ms by default): VU ballistics, or the album view progress bar.</summary>
     private void OnUiTick()
     {
+        // The tick interval is a user setting (settings › VU 미터); apply it without restarting the timer.
+        var cfg = _configService.Current;
+        if (cfg.VuTickMs != _appliedVuTickMs)
+        {
+            _appliedVuTickMs = cfg.VuTickMs;
+            _vuTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(cfg.VuTickMs, 8, 200));
+        }
+
         if (++_activityTick >= ActivityPollTicks)
         {
             _activityTick = 0;

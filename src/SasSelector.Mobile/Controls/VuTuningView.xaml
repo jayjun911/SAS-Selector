@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:SasSelector.Mobile.ViewModels"
+             x:Class="SasSelector.Mobile.Controls.VuTuningView"
+             x:DataType="vm:MobileAppViewModel">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="14,12,14,24" Spacing="14">
+
+            <!-- Phone microphone switch -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                        <Label Text="VU 미터 · 폰 마이크" FontSize="13" FontAttributes="Bold"
+                               TextColor="{StaticResource TextPrimary}" />
+                        <Label Text="{Binding MicStatus}" FontSize="11" TextColor="{StaticResource TextMuted}" />
+                        <Label Text="랙의 VU 바늘이 폰 마이크로 수음한 소리에 반응합니다. 화면을 벗어나면 마이크를 닫습니다."
+                               FontSize="11" TextColor="{StaticResource TextMuted}" />
+                    </VerticalStackLayout>
+                    <Switch Grid.Column="1" IsToggled="{Binding MicOn, Mode=TwoWay}"
+                            OnColor="{StaticResource ChainGreen}" VerticalOptions="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Sensitivity trim -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="8">
+                    <Label Text="바늘 감도" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid ColumnDefinitions="*,64" ColumnSpacing="10">
+                        <Slider Grid.Column="0" Minimum="{Binding MicTrimMin}" Maximum="{Binding MicTrimMax}"
+                                Value="{Binding MicTrimDb}" VerticalOptions="Center"
+                                MinimumTrackColor="{StaticResource AccentBlue}"
+                                MaximumTrackColor="{StaticResource BorderSubtle}"
+                                ThumbColor="{StaticResource AccentBlue}" />
+                        <Label Grid.Column="1" Text="{Binding MicTrimLabel}" FontSize="13" FontAttributes="Bold"
+                               FontAutoScalingEnabled="False" TextColor="{StaticResource TextPrimary}"
+                               VerticalOptions="Center" HorizontalTextAlignment="End" />
+                    </Grid>
+                    <Label Text="감도를 음수로 낮추면 큰 소리에서도 바늘이 끝까지 붙지 않습니다 (0 dB = 0 dBFS가 오른쪽 끝)."
+                           FontSize="11" TextColor="{StaticResource TextMuted}" />
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Needle reaction -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <VerticalStackLayout Spacing="2">
+                            <Label Text="바늘 반응" Style="{StaticResource SectionTitleStyle}" />
+                            <Label Text="상승/하강 시상수(ms)가 작을수록 빠르게 따라갑니다. 슬루 상한은 바늘의 최대 이동 속도입니다."
+                                   FontSize="11" TextColor="{StaticResource TextMuted}" />
+                        </VerticalStackLayout>
+                        <Button Grid.Column="1" Text="기본값" Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="12,6" FontSize="11" Command="{Binding ResetVuTuningCommand}" />
+                    </Grid>
+
+                    <Grid ColumnDefinitions="110,*,70" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                          ColumnSpacing="8" RowSpacing="2">
+                        <Label Grid.Row="0" Grid.Column="0" Text="상승 τ" FontSize="12" FontAutoScalingEnabled="False"
+                               TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
+                        <Slider Grid.Row="0" Grid.Column="1" Minimum="5" Maximum="200" HeightRequest="32"
+                                Value="{Binding VuAttackMs}" MinimumTrackColor="{StaticResource AccentBlue}"
+                                MaximumTrackColor="{StaticResource BorderSubtle}" ThumbColor="{StaticResource AccentBlue}" />
+                        <Label Grid.Row="0" Grid.Column="2" Text="{Binding VuAttackLabel}" FontSize="12"
+                               FontAutoScalingEnabled="False" TextColor="{StaticResource TextMuted}"
+                               HorizontalTextAlignment="End" VerticalOptions="Center" />
+
+                        <Label Grid.Row="1" Grid.Column="0" Text="하강 τ" FontSize="12" FontAutoScalingEnabled="False"
+                               TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
+                        <Slider Grid.Row="1" Grid.Column="1" Minimum="25" Maximum="600" HeightRequest="32"
+                                Value="{Binding VuReleaseMs}" MinimumTrackColor="{StaticResource AccentBlue}"
+                                MaximumTrackColor="{StaticResource BorderSubtle}" ThumbColor="{StaticResource AccentBlue}" />
+                        <Label Grid.Row="1" Grid.Column="2" Text="{Binding VuReleaseLabel}" FontSize="12"
+                               FontAutoScalingEnabled="False" TextColor="{StaticResource TextMuted}"
+                               HorizontalTextAlignment="End" VerticalOptions="Center" />
+
+                        <Label Grid.Row="2" Grid.Column="0" Text="슬루 상한" FontSize="12" FontAutoScalingEnabled="False"
+                               TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
+                        <Slider Grid.Row="2" Grid.Column="1" Minimum="200" Maximum="6000" HeightRequest="32"
+                                Value="{Binding VuSlewDegPerSec}" MinimumTrackColor="{StaticResource AccentBlue}"
+                                MaximumTrackColor="{StaticResource BorderSubtle}" ThumbColor="{StaticResource AccentBlue}" />
+                        <Label Grid.Row="2" Grid.Column="2" Text="{Binding VuSlewLabel}" FontSize="12"
+                               FontAutoScalingEnabled="False" TextColor="{StaticResource TextMuted}"
+                               HorizontalTextAlignment="End" VerticalOptions="Center" />
+
+                        <Label Grid.Row="3" Grid.Column="0" Text="틱 주기" FontSize="12" FontAutoScalingEnabled="False"
+                               TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
+                        <Slider Grid.Row="3" Grid.Column="1" Minimum="8" Maximum="60" HeightRequest="32"
+                                Value="{Binding VuTickMs}" MinimumTrackColor="{StaticResource AccentBlue}"
+                                MaximumTrackColor="{StaticResource BorderSubtle}" ThumbColor="{StaticResource AccentBlue}" />
+                        <Label Grid.Row="3" Grid.Column="2" Text="{Binding VuTickLabel}" FontSize="12"
+                               FontAutoScalingEnabled="False" TextColor="{StaticResource TextMuted}"
+                               HorizontalTextAlignment="End" VerticalOptions="Center" />
+
+                        <Label Grid.Row="4" Grid.Column="0" Text="마이크 부스트" FontSize="12" FontAutoScalingEnabled="False"
+                               TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
+                        <Slider Grid.Row="4" Grid.Column="1" Minimum="0" Maximum="30" HeightRequest="32"
+                                Value="{Binding VuBoostDb}" MinimumTrackColor="{StaticResource AccentBlue}"
+                                MaximumTrackColor="{StaticResource BorderSubtle}" ThumbColor="{StaticResource AccentBlue}" />
+                        <Label Grid.Row="4" Grid.Column="2" Text="{Binding VuBoostLabel}" FontSize="12"
+                               FontAutoScalingEnabled="False" TextColor="{StaticResource TextMuted}"
+                               HorizontalTextAlignment="End" VerticalOptions="Center" />
+
+                        <Label Grid.Row="5" Grid.Column="0" Text="무음 게이트" FontSize="12" FontAutoScalingEnabled="False"
+                               TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
+                        <Slider Grid.Row="5" Grid.Column="1" Minimum="-80" Maximum="-20" HeightRequest="32"
+                                Value="{Binding VuGateDb}" MinimumTrackColor="{StaticResource AccentBlue}"
+                                MaximumTrackColor="{StaticResource BorderSubtle}" ThumbColor="{StaticResource AccentBlue}" />
+                        <Label Grid.Row="5" Grid.Column="2" Text="{Binding VuGateLabel}" FontSize="12"
+                               FontAutoScalingEnabled="False" TextColor="{StaticResource TextMuted}"
+                               HorizontalTextAlignment="End" VerticalOptions="Center" />
+
+                        <Label Grid.Row="6" Grid.Column="0" Text="마이크 상승 τ" FontSize="12" FontAutoScalingEnabled="False"
+                               TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
+                        <Slider Grid.Row="6" Grid.Column="1" Minimum="2" Maximum="80" HeightRequest="32"
+                                Value="{Binding MicEnvAttackMs}" MinimumTrackColor="{StaticResource AccentBlue}"
+                                MaximumTrackColor="{StaticResource BorderSubtle}" ThumbColor="{StaticResource AccentBlue}" />
+                        <Label Grid.Row="6" Grid.Column="2" Text="{Binding MicEnvAttackLabel}" FontSize="12"
+                               FontAutoScalingEnabled="False" TextColor="{StaticResource TextMuted}"
+                               HorizontalTextAlignment="End" VerticalOptions="Center" />
+
+                        <Label Grid.Row="7" Grid.Column="0" Text="마이크 하강 τ" FontSize="12" FontAutoScalingEnabled="False"
+                               TextColor="{StaticResource TextPrimary}" VerticalOptions="Center" />
+                        <Slider Grid.Row="7" Grid.Column="1" Minimum="40" Maximum="500" HeightRequest="32"
+                                Value="{Binding MicEnvReleaseMs}" MinimumTrackColor="{StaticResource AccentBlue}"
+                                MaximumTrackColor="{StaticResource BorderSubtle}" ThumbColor="{StaticResource AccentBlue}" />
+                        <Label Grid.Row="7" Grid.Column="2" Text="{Binding MicEnvReleaseLabel}" FontSize="12"
+                               FontAutoScalingEnabled="False" TextColor="{StaticResource TextMuted}"
+                               HorizontalTextAlignment="End" VerticalOptions="Center" />
+                    </Grid>
+
+                    <Label Text="변경 사항은 자동 저장됩니다. 기본값: 상승 20ms · 하강 115ms · 슬루 2300°/s · 틱 10ms · 부스트 20dB · 게이트 −66dB · 마이크 15/210ms."
+                           FontSize="10" TextColor="{StaticResource TextMuted}" />
+                </VerticalStackLayout>
+            </Border>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentView>

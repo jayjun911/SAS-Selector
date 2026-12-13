@@ -149,21 +149,19 @@ public partial class ControlPage : ContentPage
         _vm.SheetHeight = Math.Clamp(height, 320, Math.Max(340, Height - 120));
     }
 
-    /// <summary>VU bezel bottom in page coordinates (walks up the visual tree, honours the scroll offset).</summary>
+    /// <summary>VU bezel bottom in page coordinates (the meter is pinned above the scrolling deck).</summary>
     private double MeasureVuBottom()
     {
-        double contentY = 0;
+        double y = 0;
         VisualElement? element = VuGraphics;
-        while (element is not null && element != DeckScroll)
+        while (element is not null && element != this)
         {
-            contentY += element.Y;
+            y += element.Y;
             element = element.Parent as VisualElement;
         }
 
-        double scrollTop = DeckScroll?.Y ?? 0;
-        double scrollOffset = DeckScroll?.ScrollY ?? 0;
         double vuHeight = VuGraphics.Height > 0 ? VuGraphics.Height : 0;
 
-        return scrollTop + contentY - scrollOffset + vuHeight + 8;
+        return y + vuHeight + 8;
     }
 }

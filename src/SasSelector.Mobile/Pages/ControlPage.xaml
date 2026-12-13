@@ -15,16 +15,14 @@
         <conv:EqualEnumToColorConverter x:Key="EqEnumColor" />
     </ContentPage.Resources>
 
-    <Grid RowDefinitions="*,Auto">
+    <!-- Header + VU are pinned; only the lamp groups / MORE drawer scroll below them. -->
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
 
         <!-- Brushed rack panel behind the whole deck -->
-        <Image Grid.RowSpan="2" Source="panel_bg.png" Aspect="AspectFill" InputTransparent="True" Opacity="0.85" />
+        <Image Grid.RowSpan="4" Source="panel_bg.png" Aspect="AspectFill" InputTransparent="True" Opacity="0.85" />
 
-        <ScrollView x:Name="DeckScroll" Grid.Row="0">
-            <VerticalStackLayout Padding="14,4,14,8" Spacing="{Binding GroupSpacing}">
-
-                <!-- ============ HEADER : logo = power, gear = settings ============ -->
-                <Grid ColumnDefinitions="*,Auto" Margin="0,20,0,0">
+        <!-- ============ HEADER : logo = power, gear = settings ============ -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="14,20,14,2">
                     <VerticalStackLayout HorizontalOptions="Center" Spacing="0">
                         <Image Source="{Binding LogoSource}" HeightRequest="44" Aspect="AspectFit" HorizontalOptions="Center">
                             <Image.GestureRecognizers>
@@ -55,8 +53,8 @@
                                  Command="{Binding OpenSettingsCommand}" />
                 </Grid>
 
-                <!-- ============ VU METER (phone microphone) - height derived from width ============ -->
-                <Border BackgroundColor="{StaticResource VuBezel}" Stroke="{StaticResource RackPanelEdge}"
+                <!-- ============ VU METER (pinned; region below scrolls) - height from width ============ -->
+                <Border Grid.Row="1" Margin="14,6,14,2" BackgroundColor="{StaticResource VuBezel}" Stroke="{StaticResource RackPanelEdge}"
                         StrokeThickness="1" StrokeShape="RoundRectangle 8" Padding="8">
                     <Grid>
                         <Image x:Name="VuFaceImage" Source="vu_face.png" Aspect="AspectFit" HeightRequest="{Binding VuHeight}" />
@@ -68,6 +66,9 @@
                                TextColor="#7FA6C8" HorizontalOptions="End" VerticalOptions="End" Margin="0,0,10,4" />
                     </Grid>
                 </Border>
+
+        <ScrollView x:Name="DeckScroll" Grid.Row="2">
+            <VerticalStackLayout Padding="14,2,14,8" Spacing="{Binding GroupSpacing}">
 
                 <!-- ============ SRC ============ -->
                 <Label Text="SRC" Style="{StaticResource DeckSectionHeader}" FontSize="{Binding HeaderFont}" />
@@ -271,99 +272,6 @@
                         <Label Text="{Binding ActiveChainSummary}" FontSize="11" TextColor="{StaticResource RackMuted}" />
                         <Label Text="{Binding StatusMessage}" FontSize="11" TextColor="{StaticResource RackMuted}" />
                         <Button Text="PROFILES" Style="{StaticResource DeckSmallButton}" HorizontalOptions="Start" Command="{Binding OpenProfilesCommand}" />
-
-                        <!-- ===== TEMP: VU responsiveness debug knobs (remove before release) ===== -->
-                        <Border StrokeThickness="1" Stroke="{StaticResource RackGroupBorder}"
-                                StrokeShape="RoundRectangle 8" BackgroundColor="#22000000" Padding="10,8">
-                            <VerticalStackLayout Spacing="2">
-                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                                    <Label Text="DEBUG · VU 반응 (임시)" FontSize="11" FontAttributes="Bold"
-                                           FontAutoScalingEnabled="False" TextColor="{StaticResource LampAmber}"
-                                           VerticalOptions="Center" />
-                                    <Button Grid.Column="1" Text="리셋" Style="{StaticResource DeckSmallButton}"
-                                            Padding="10,2" FontSize="10" HeightRequest="28"
-                                            Command="{Binding ResetVuDebugTuningCommand}" />
-                                </Grid>
-
-                                <Grid ColumnDefinitions="100,*,64" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
-                                      ColumnSpacing="6" RowSpacing="0">
-                                    <Label Grid.Row="0" Grid.Column="0" Text="상승 τ" FontSize="10" FontAutoScalingEnabled="False"
-                                           TextColor="{StaticResource RackText}" VerticalOptions="Center" />
-                                    <Slider Grid.Row="0" Grid.Column="1" Minimum="10" Maximum="200" HeightRequest="28"
-                                            Value="{Binding VuAttackMs}" MinimumTrackColor="{StaticResource LampAmber}"
-                                            MaximumTrackColor="{StaticResource RackGroupBorder}" ThumbColor="{StaticResource LampAmber}" />
-                                    <Label Grid.Row="0" Grid.Column="2" Text="{Binding VuAttackLabel}" FontSize="10"
-                                           FontAutoScalingEnabled="False" TextColor="{StaticResource RackMuted}"
-                                           HorizontalTextAlignment="End" VerticalOptions="Center" />
-
-                                    <Label Grid.Row="1" Grid.Column="0" Text="하강 τ" FontSize="10" FontAutoScalingEnabled="False"
-                                           TextColor="{StaticResource RackText}" VerticalOptions="Center" />
-                                    <Slider Grid.Row="1" Grid.Column="1" Minimum="50" Maximum="600" HeightRequest="28"
-                                            Value="{Binding VuReleaseMs}" MinimumTrackColor="{StaticResource LampAmber}"
-                                            MaximumTrackColor="{StaticResource RackGroupBorder}" ThumbColor="{StaticResource LampAmber}" />
-                                    <Label Grid.Row="1" Grid.Column="2" Text="{Binding VuReleaseLabel}" FontSize="10"
-                                           FontAutoScalingEnabled="False" TextColor="{StaticResource RackMuted}"
-                                           HorizontalTextAlignment="End" VerticalOptions="Center" />
-
-                                    <Label Grid.Row="2" Grid.Column="0" Text="슬루 상한" FontSize="10" FontAutoScalingEnabled="False"
-                                           TextColor="{StaticResource RackText}" VerticalOptions="Center" />
-                                    <Slider Grid.Row="2" Grid.Column="1" Minimum="200" Maximum="3000" HeightRequest="28"
-                                            Value="{Binding VuSlewDegPerSec}" MinimumTrackColor="{StaticResource LampAmber}"
-                                            MaximumTrackColor="{StaticResource RackGroupBorder}" ThumbColor="{StaticResource LampAmber}" />
-                                    <Label Grid.Row="2" Grid.Column="2" Text="{Binding VuSlewLabel}" FontSize="10"
-                                           FontAutoScalingEnabled="False" TextColor="{StaticResource RackMuted}"
-                                           HorizontalTextAlignment="End" VerticalOptions="Center" />
-
-                                    <Label Grid.Row="3" Grid.Column="0" Text="틱 주기" FontSize="10" FontAutoScalingEnabled="False"
-                                           TextColor="{StaticResource RackText}" VerticalOptions="Center" />
-                                    <Slider Grid.Row="3" Grid.Column="1" Minimum="8" Maximum="60" HeightRequest="28"
-                                            Value="{Binding VuTickMs}" MinimumTrackColor="{StaticResource LampAmber}"
-                                            MaximumTrackColor="{StaticResource RackGroupBorder}" ThumbColor="{StaticResource LampAmber}" />
-                                    <Label Grid.Row="3" Grid.Column="2" Text="{Binding VuTickLabel}" FontSize="10"
-                                           FontAutoScalingEnabled="False" TextColor="{StaticResource RackMuted}"
-                                           HorizontalTextAlignment="End" VerticalOptions="Center" />
-
-                                    <Label Grid.Row="4" Grid.Column="0" Text="마이크 부스트" FontSize="10" FontAutoScalingEnabled="False"
-                                           TextColor="{StaticResource RackText}" VerticalOptions="Center" />
-                                    <Slider Grid.Row="4" Grid.Column="1" Minimum="0" Maximum="30" HeightRequest="28"
-                                            Value="{Binding VuBoostDb}" MinimumTrackColor="{StaticResource LampAmber}"
-                                            MaximumTrackColor="{StaticResource RackGroupBorder}" ThumbColor="{StaticResource LampAmber}" />
-                                    <Label Grid.Row="4" Grid.Column="2" Text="{Binding VuBoostLabel}" FontSize="10"
-                                           FontAutoScalingEnabled="False" TextColor="{StaticResource RackMuted}"
-                                           HorizontalTextAlignment="End" VerticalOptions="Center" />
-
-                                    <Label Grid.Row="5" Grid.Column="0" Text="무음 게이트" FontSize="10" FontAutoScalingEnabled="False"
-                                           TextColor="{StaticResource RackText}" VerticalOptions="Center" />
-                                    <Slider Grid.Row="5" Grid.Column="1" Minimum="-70" Maximum="-20" HeightRequest="28"
-                                            Value="{Binding VuGateDb}" MinimumTrackColor="{StaticResource LampAmber}"
-                                            MaximumTrackColor="{StaticResource RackGroupBorder}" ThumbColor="{StaticResource LampAmber}" />
-                                    <Label Grid.Row="5" Grid.Column="2" Text="{Binding VuGateLabel}" FontSize="10"
-                                           FontAutoScalingEnabled="False" TextColor="{StaticResource RackMuted}"
-                                           HorizontalTextAlignment="End" VerticalOptions="Center" />
-
-                                    <Label Grid.Row="6" Grid.Column="0" Text="마이크 상승 τ" FontSize="10" FontAutoScalingEnabled="False"
-                                           TextColor="{StaticResource RackText}" VerticalOptions="Center" />
-                                    <Slider Grid.Row="6" Grid.Column="1" Minimum="2" Maximum="80" HeightRequest="28"
-                                            Value="{Binding MicEnvAttackMs}" MinimumTrackColor="{StaticResource LampAmber}"
-                                            MaximumTrackColor="{StaticResource RackGroupBorder}" ThumbColor="{StaticResource LampAmber}" />
-                                    <Label Grid.Row="6" Grid.Column="2" Text="{Binding MicEnvAttackLabel}" FontSize="10"
-                                           FontAutoScalingEnabled="False" TextColor="{StaticResource RackMuted}"
-                                           HorizontalTextAlignment="End" VerticalOptions="Center" />
-
-                                    <Label Grid.Row="7" Grid.Column="0" Text="마이크 하강 τ" FontSize="10" FontAutoScalingEnabled="False"
-                                           TextColor="{StaticResource RackText}" VerticalOptions="Center" />
-                                    <Slider Grid.Row="7" Grid.Column="1" Minimum="40" Maximum="500" HeightRequest="28"
-                                            Value="{Binding MicEnvReleaseMs}" MinimumTrackColor="{StaticResource LampAmber}"
-                                            MaximumTrackColor="{StaticResource RackGroupBorder}" ThumbColor="{StaticResource LampAmber}" />
-                                    <Label Grid.Row="7" Grid.Column="2" Text="{Binding MicEnvReleaseLabel}" FontSize="10"
-                                           FontAutoScalingEnabled="False" TextColor="{StaticResource RackMuted}"
-                                           HorizontalTextAlignment="End" VerticalOptions="Center" />
-                                </Grid>
-
-                                <Label Text="임시 디버그 값(저장 안 됨 · 재시작 시 기본값)."
-                                       FontSize="9" TextColor="{StaticResource RackMuted}" />
-                            </VerticalStackLayout>
-                        </Border>
                     </VerticalStackLayout>
                 </Border>
 
@@ -371,7 +279,7 @@
         </ScrollView>
 
         <!-- ============ MEDIA BAR (phone MediaSession, tap = slide-up panel) ============ -->
-        <Border Grid.Row="1" Margin="12,0,12,8" Padding="8,8,8,0"
+        <Border Grid.Row="3" Margin="12,0,12,8" Padding="8,8,8,0"
                 BackgroundColor="{Binding MediaBarColor}" Stroke="{StaticResource RackPanelEdge}"
                 StrokeThickness="1" StrokeShape="RoundRectangle 12"
                 HeightRequest="{Binding BarHeight}">
@@ -407,7 +315,7 @@
         </Border>
 
         <!-- ============ MEDIA PANEL (slide-up, blurred album art backdrop) ============ -->
-        <Grid x:Name="MediaSheetHost" Grid.RowSpan="2" IsVisible="{Binding ShowMediaSheet}">
+        <Grid x:Name="MediaSheetHost" Grid.RowSpan="4" IsVisible="{Binding ShowMediaSheet}">
             <BoxView x:Name="MediaSheetScrim" Color="Transparent">
                 <BoxView.GestureRecognizers>
                     <TapGestureRecognizer Tapped="OnMediaSheetScrimTapped" />

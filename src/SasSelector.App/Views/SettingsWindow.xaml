@@ -172,42 +172,6 @@
                             </StackPanel>
                         </Border>
 
-                        <!-- Attenuation Sliders -->
-                        <Border Style="{StaticResource HiFiCardStyle}" Margin="0,0,0,12">
-                            <StackPanel>
-                                <TextBlock Text="VU 미터 (PC 재생 레벨)" Style="{StaticResource SectionLabelStyle}" />
-
-                                <Grid Margin="0,4,0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="165" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="74" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                                        <TextBlock Text="바늘 감도" FontWeight="Bold" FontSize="13.5" />
-                                        <TextBlock Text="작을수록 덜 움직임"
-                                                   FontSize="11.5"
-                                                   Foreground="{DynamicResource MutedBrush}" />
-                                    </StackPanel>
-                                    <Slider Grid.Column="1"
-                                            Minimum="-36" Maximum="0" SmallChange="1" LargeChange="6"
-                                            IsSnapToTickEnabled="True" TickFrequency="1"
-                                            VerticalAlignment="Center"
-                                            Value="{Binding VuSensitivityDb, Mode=TwoWay}" />
-                                    <TextBlock Grid.Column="2"
-                                               Text="{Binding VuSensitivityLabel}"
-                                               HorizontalAlignment="Right"
-                                               VerticalAlignment="Center"
-                                               FontWeight="Bold" FontSize="13.5" />
-                                </Grid>
-
-                                <TextBlock Text="무음 · POWER OFF 상태에서는 바늘이 왼쪽 끝에 주차합니다. 재생 중 바늘이 너무 높이 올라가면 값을 낮추세요 (0 dB = 0 dBFS가 오른쪽 끝)."
-                                           FontSize="11.5"
-                                           TextWrapping="Wrap"
-                                           Foreground="{DynamicResource MutedBrush}" />
-                            </StackPanel>
-                        </Border>
-
                         <Border Style="{StaticResource HiFiCardStyle}" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="ATTENUATION (0.5 dB 단위 실시간 조절)" Style="{StaticResource SectionLabelStyle}" />
@@ -1062,6 +1026,136 @@
                                 </Grid>
                             </StackPanel>
                         </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="VU 미터">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="4,10,4,12">
+
+                        <Border Style="{StaticResource HiFiCardStyle}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="바늘 감도 (PC 재생 레벨)" Style="{StaticResource SectionLabelStyle}" />
+
+                                <Grid Margin="0,4,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="165" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="74" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="바늘 감도" FontWeight="Bold" FontSize="13.5" />
+                                        <TextBlock Text="작을수록 덜 움직임"
+                                                   FontSize="11.5"
+                                                   Foreground="{DynamicResource MutedBrush}" />
+                                    </StackPanel>
+                                    <Slider Grid.Column="1"
+                                            Minimum="-36" Maximum="0" SmallChange="1" LargeChange="6"
+                                            IsSnapToTickEnabled="True" TickFrequency="1"
+                                            VerticalAlignment="Center"
+                                            Value="{Binding VuSensitivityDb, Mode=TwoWay}" />
+                                    <TextBlock Grid.Column="2"
+                                               Text="{Binding VuSensitivityLabel}"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               FontWeight="Bold" FontSize="13.5" />
+                                </Grid>
+
+                                <TextBlock Text="무음 · POWER OFF 상태에서는 바늘이 왼쪽 끝에 주차합니다. 재생 중 바늘이 너무 높이 올라가면 값을 낮추세요 (0 dB = 0 dBFS가 오른쪽 끝)."
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Foreground="{DynamicResource MutedBrush}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource HiFiCardStyle}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="바늘 반응 (시간 기반 볼리스틱)" Style="{StaticResource SectionLabelStyle}" />
+                                <TextBlock Text="상승/하강 시상수(ms)가 작을수록 빠르게 따라갑니다. 슬루 상한은 최대 이동 속도(°/s)입니다. 변경하면 즉시 적용됩니다."
+                                           FontSize="11.5"
+                                           TextWrapping="Wrap"
+                                           Margin="0,2,0,8"
+                                           Foreground="{DynamicResource MutedBrush}" />
+
+                                <Grid Margin="0,4,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="165" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="74" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="상승 τ" FontWeight="Bold" FontSize="13.5" />
+                                        <TextBlock Text="빠른 반응" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
+                                    </StackPanel>
+                                    <Slider Grid.Column="1" Minimum="5" Maximum="200" SmallChange="1" LargeChange="10"
+                                            IsSnapToTickEnabled="True" TickFrequency="1"
+                                            VerticalAlignment="Center"
+                                            Value="{Binding VuAttackMs, Mode=TwoWay}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding VuAttackLabel}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center"
+                                               FontWeight="Bold" FontSize="13.5" />
+                                </Grid>
+
+                                <Grid Margin="0,4,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="165" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="74" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="하강 τ" FontWeight="Bold" FontSize="13.5" />
+                                        <TextBlock Text="기계식 감쇠" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
+                                    </StackPanel>
+                                    <Slider Grid.Column="1" Minimum="25" Maximum="600" SmallChange="5" LargeChange="25"
+                                            IsSnapToTickEnabled="True" TickFrequency="5"
+                                            VerticalAlignment="Center"
+                                            Value="{Binding VuReleaseMs, Mode=TwoWay}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding VuReleaseLabel}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center"
+                                               FontWeight="Bold" FontSize="13.5" />
+                                </Grid>
+
+                                <Grid Margin="0,4,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="165" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="74" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="슬루 상한" FontWeight="Bold" FontSize="13.5" />
+                                        <TextBlock Text="°⁄s" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
+                                    </StackPanel>
+                                    <Slider Grid.Column="1" Minimum="200" Maximum="6000" SmallChange="50" LargeChange="200"
+                                            IsSnapToTickEnabled="True" TickFrequency="50"
+                                            VerticalAlignment="Center"
+                                            Value="{Binding VuSlewDegPerSec, Mode=TwoWay}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding VuSlewLabel}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center"
+                                               FontWeight="Bold" FontSize="13.5" />
+                                </Grid>
+
+                                <Grid Margin="0,4,0,2">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="165" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="74" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                        <TextBlock Text="틱 주기" FontWeight="Bold" FontSize="13.5" />
+                                        <TextBlock Text="8~200 ms" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
+                                    </StackPanel>
+                                    <Slider Grid.Column="1" Minimum="8" Maximum="200" SmallChange="1" LargeChange="10"
+                                            IsSnapToTickEnabled="True" TickFrequency="1"
+                                            VerticalAlignment="Center"
+                                            Value="{Binding VuTickMs, Mode=TwoWay}" />
+                                    <TextBlock Grid.Column="2" Text="{Binding VuTickLabel}"
+                                               HorizontalAlignment="Right" VerticalAlignment="Center"
+                                               FontWeight="Bold" FontSize="13.5" />
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>
