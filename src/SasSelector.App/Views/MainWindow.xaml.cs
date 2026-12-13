@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -38,15 +39,13 @@ public partial class MainWindow : Window
             vm.PropertyChanged += OnViewModelPropertyChanged;
 
         ApplyRackScale();
-        ApplyRackCentering();
     }
+
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.UiScale))
             ApplyRackScale();
-        else if (e.PropertyName == nameof(MainViewModel.AlbumView))
-            ApplyRackCentering();
     }
 
     /// <summary>
@@ -82,15 +81,6 @@ public partial class MainWindow : Window
     /// the band centre. In VU view a negative bottom margin recentres the bodies; the album view has
     /// no labels and keeps the plain margin so nothing clips.
     /// </summary>
-    private void ApplyRackCentering()
-    {
-        if (RackGrid is null || DataContext is not MainViewModel vm)
-            return;
-
-        RackGrid.Margin = vm.AlbumView
-            ? new Thickness(10, 0, 10, 0)
-            : new Thickness(10, 0, 10, -18.7);
-    }
 
     public bool AllowRealClose { get; set; }
 
