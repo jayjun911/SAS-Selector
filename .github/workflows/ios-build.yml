@@ -1,0 +1,65 @@
+name: iOS Build (manual, IPA only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 26.2 (matching workload 10.204.0 / iOS 26.2 SDK)
+        run: |
+          ls -d /Applications/Xcode*.app
+          if [ -d "/Applications/Xcode_26.2.app" ]; then
+            SELECTED_XCODE="/Applications/Xcode_26.2.app"
+          else
+            SELECTED_XCODE=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1)
+          fi
+          echo "Selected Xcode: $SELECTED_XCODE"
+          sudo xcode-select -s "$SELECTED_XCODE/Contents/Developer"
+          xcodebuild -version
+          echo "SELECTED_XCODE=$SELECTED_XCODE" >> $GITHUB_ENV
+
+      - name: Setup .NET 10.0.203 (iOS 26.2 band)
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.203'
+
+      - name: Pin .NET 10.0.203 and install MAUI iOS workload 10.0.204
+        run: |
+          echo '{"sdk":{"version":"10.0.203","rollForward":"latestPatch"}}' > global.json
+          dotnet --version
+          dotnet workload install maui-ios --version 10.0.204
+          dotnet workload list
+
+      - name: Build unsigned iOS app bundle
+        run: >
+          dotnet build src/SasSelector.Mobile/SasSelector.Mobile.csproj
+          -p:MobileTargetFrameworks=net10.0-ios
+          -f net10.0-ios -c Release -r ios-arm64
+          -p:EnableCodeSigning=false
+          -p:XcodeLocation="$SELECTED_XCODE"
+          -p:ValidateXcodeVersion=false
+
+      - name: Package unsigned IPA for Sideloadly / AltStore
+        run: |
+          mkdir -p artifacts/ios/Payload
+          APP_PATH=$(find src/SasSelector.Mobile/bin/Release/net10.0-ios -maxdepth 3 -name "*.app" | head -n 1)
+          if [ -z "$APP_PATH" ]; then
+            find src/SasSelector.Mobile/bin/Release -maxdepth 4
+            exit 1
+          fi
+          cp -R "$APP_PATH" artifacts/ios/Payload/
+          cd artifacts/ios
+          zip -r SAS-Selector-iOS-sideload.ipa Payload
+
+      - name: Upload iOS Sideload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAS-Selector-iOS-IPA
+          path: artifacts/ios/SAS-Selector-iOS-sideload.ipa

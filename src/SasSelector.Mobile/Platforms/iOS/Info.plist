@@ -32,6 +32,8 @@
 	<string>S.A.S Selector 오디오 기기를 로컬 Wi-Fi 네트워크에서 탐색하고 제어하기 위해 로컬 네트워크 접근 권한이 필요합니다.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>PC 앱에서 내보낸 별칭 및 사운드 체인 프로파일 QR 코드를 스캔하기 위해 카메라 권한이 필요합니다.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>S.A.S Selector 랙의 VU 미터를 폰 마이크로 수음한 소리에 반응시키기 위해 마이크 권한이 필요합니다.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

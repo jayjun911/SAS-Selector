@@ -1,6 +1,10 @@
 #if ANDROID
 using Android.Media;
 #endif
+#if IOS || MACCATALYST
+using AVFoundation;
+using Foundation;
+#endif
 
 namespace SasSelector.Mobile.Services;
 
@@ -210,9 +214,9 @@ public sealed class MicLevelService : IMicLevelService, IDisposable
 
     public void Dispose() => Stop();
 }
-#else
+#elif !IOS && !MACCATALYST
 /// <summary>
-/// Placeholder meter for platforms without a capture implementation yet (iOS/Mac: next step).
+/// Placeholder meter for platforms without a capture implementation yet.
 /// The needle simply stays parked and the settings card reports it as unavailable.
 /// </summary>
 public sealed class MicLevelService : IMicLevelService
