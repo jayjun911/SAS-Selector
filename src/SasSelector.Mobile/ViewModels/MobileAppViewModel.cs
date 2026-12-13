@@ -85,6 +85,10 @@ public sealed partial class MobileAppViewModel : ObservableObject
         _micLevel = micLevel;
         _mediaSession = mediaSession;
 
+        // iOS has no public Now Playing API for other apps, so the phone media bar / panel and the
+        // media settings card are hidden there from the very first frame. Android keeps them.
+        _mediaSupported = mediaSession.IsSupported;
+
         // Deck tiles are created once and updated in place - the XAML binds to stable properties
         // (Src1..3 / Amp1..3 / Spk1..3 / Chain1..3) inside a fixed 3-column grid.
         for (int i = 0; i < PortAliases.SlotCount; i++)

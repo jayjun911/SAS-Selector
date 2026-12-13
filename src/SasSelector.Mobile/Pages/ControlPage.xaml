@@ -279,9 +279,12 @@
         </ScrollView>
 
         <!-- ============ MEDIA BAR (phone MediaSession, tap = slide-up panel) ============ -->
+        <!-- iOS/Skinned platforms without a media session hide the whole bar and panel
+             (MediaSupported is false there). Android keeps the existing bar. -->
         <!-- Padding lives on the content row (8 all round) so the album art can fill the content box:
              top / bottom (progress bar excluded) / left gaps are then all exactly 8dp. -->
         <Border Grid.Row="3" Margin="12,0,12,8" Padding="0"
+                IsVisible="{Binding MediaSupported}"
                 BackgroundColor="{Binding MediaBarColor}" Stroke="{StaticResource RackPanelEdge}"
                 StrokeThickness="1" StrokeShape="RoundRectangle 12"
                 HeightRequest="{Binding BarHeight}">
