@@ -261,26 +261,11 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             return;
 
         // Live preview: the main view model watches ConfigChanged and re-caps the rack Viewbox.
-        double scale = Math.Clamp(value / 100.0, 0.6, 1.0);
+        double scale = Math.Clamp(value / 100.0, 0.6, 2.0);
         if (Math.Abs(_configService.Current.UiScale - scale) > 0.0001)
             _configService.Update(c => c.UiScale = scale);
     }
 
-    [RelayCommand]
-    private void ResetWindowLayout()
-    {
-        WindowLayoutService.Reset(_configService);
-
-        _suppressUiScaleApply = true;
-        try
-        {
-            UiScalePercent = Math.Round(_configService.Current.UiScale * 100);
-        }
-        finally
-        {
-            _suppressUiScaleApply = false;
-        }
-    }
     [ObservableProperty] private bool _launchOnWindowsStartup;
     [ObservableProperty] private bool _startMinimizedToTray;
     [ObservableProperty] private bool _minimizeToTrayOnClose = true;
@@ -836,7 +821,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             c.VuReleaseMs = VuReleaseMs;
             c.VuSlewDegPerSec = VuSlewDegPerSec;
             c.VuTickMs = (int)Math.Round(VuTickMs);
-            c.UiScale = Math.Clamp(UiScalePercent / 100.0, 0.6, 1.0);
+            c.UiScale = Math.Clamp(UiScalePercent / 100.0, 0.6, 2.0);
             c.AutoPowerOnViaShortcut = AutoPowerOnViaShortcut;
             c.CheckUpdatesOnStartup = CheckUpdatesOnStartup;
             c.EqualizerApoConfigPath = EqualizerApoConfigPath.Trim();

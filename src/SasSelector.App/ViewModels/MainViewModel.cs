@@ -307,14 +307,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private int _vuSilenceTicks;
 
     // ----- Window / rack scale (settings › 일반) -----
-    /// <summary>UI 크기 (0.6 - 1.0): 1.0 = as large as the window allows, lower leaves a margin.</summary>
+    /// <summary>UI 크기 (0.6 - 2.0): scales the whole rack; the window follows (SizeToContent).</summary>
     [ObservableProperty]
     private double _uiScale = 1.0;
 
 
     partial void OnUiScaleChanged(double value)
     {
-        double clamped = Math.Clamp(value, 0.6, 1.0);
+        double clamped = Math.Clamp(value, 0.6, 2.0);
         if (Math.Abs(clamped - value) > 0.0001)
         {
             UiScale = clamped;   // re-enter once with the clamped value

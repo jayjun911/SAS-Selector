@@ -27,16 +27,14 @@ public partial class MainWindow : Window
         SourceInitialized += (_, _) => Services.ThemeService.ApplyWindowChrome(this);
         Loaded += OnWindowLoaded;
     }
+
     private void OnWindowLoaded(object? sender, RoutedEventArgs e)
     {
         Loaded -= OnWindowLoaded;
 
-        WindowLayoutService.Apply(this, _configService.Current);
-
         if (DataContext is MainViewModel vm)
             vm.PropertyChanged += OnViewModelPropertyChanged;
 
-        SizeChanged += (_, _) => ApplyRackScale();
         ApplyRackScale();
     }
 
@@ -47,18 +45,31 @@ public partial class MainWindow : Window
     }
 
     /// <summary>
-    /// UI 크기(%): the Viewbox always fits the window, so the scale is applied as padding around it.
-    /// 100% = as large as the window allows, 60% = 40% smaller (the whole deck stays visible).
+    /// UI 크기(%): the layout is fixed-size and scaled as a whole; <c>SizeToContent</c> then sizes the
+    /// window to the scaled content, so the frame hugs the rack exactly (no letterbox / black gaps).
+    /// The scale is capped so the window still fits the work area (e.g. 200% on a 1080p screen).
     /// </summary>
     private void ApplyRackScale()
     {
-        if (RackViewbox is null || DataContext is not MainViewModel vm)
+        if (RackScale is null || Content is not FrameworkElement root || DataContext is not MainViewModel vm)
             return;
 
-        double scale = Math.Clamp(vm.UiScale, 0.6, 1.0);
-        double padX = Math.Max(0, ActualWidth * (1 - scale) / 2);
-        double padY = Math.Max(0, ActualHeight * (1 - scale) / 2);
-        RackViewbox.Margin = new Thickness(padX, padY, padX, padY);
+        double requested = Math.Clamp(vm.UiScale, 0.6, 2.0);
+
+        // Natural (100%) size: measure untransformed once per change (cheap - two layout passes).
+        RackScale.ScaleX = RackScale.ScaleY = 1;
+        root.UpdateLayout();
+        double naturalWidth = Math.Max(1, root.ActualWidth);
+        double naturalHeight = Math.Max(1, root.ActualHeight);
+
+        var area = SystemParameters.WorkArea;
+        double maxScale = Math.Min(
+            (area.Width - 20) / naturalWidth,
+            (area.Height - 60) / naturalHeight);
+
+        double effective = Math.Max(0.6, Math.Min(requested, maxScale));
+        RackScale.ScaleX = RackScale.ScaleY = effective;
+        root.UpdateLayout();
     }
 
     public bool AllowRealClose { get; set; }
@@ -72,13 +83,11 @@ public partial class MainWindow : Window
             return;
         }
 
-        WindowLayoutService.Save(this, _configService);
         base.OnClosing(e);
     }
 
     public void HideToTray()
     {
-        WindowLayoutService.Save(this, _configService);
         _syncService.SetWindowVisible(false);
         Hide();
     }

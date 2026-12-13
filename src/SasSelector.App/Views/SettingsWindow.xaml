@@ -403,7 +403,7 @@
                         <Border Style="{StaticResource HiFiCardStyle}" Margin="0,0,0,12">
                             <StackPanel>
                                 <TextBlock Text="화면 · 창" Style="{StaticResource SectionLabelStyle}" />
-                                <TextBlock Text="창 크기는 자유롭게 조절되고 마지막 크기·위치가 기억됩니다. 랙은 항상 창에 맞춰 자동으로 커지거나 줄어들어 잘리지 않습니다. 아래 값은 그 “창에 맞춤” 크기 대비 비율입니다(낮추면 여백이 생깁니다)."
+                                <TextBlock Text="창 크기는 자유롭게 조절되고 마지막 크기·위치가 기억됩니다. 랙 전체(컨트롤)를 이 비율로 확대/축소하며, 창 프레임도 함께 커지고 작아집니다. 100%가 원래 크기입니다."
                                            FontSize="11.5"
                                            TextWrapping="Wrap"
                                            Margin="0,2,0,8"
@@ -417,9 +417,9 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                         <TextBlock Text="UI 크기" FontWeight="Bold" FontSize="13.5" />
-                                        <TextBlock Text="60 ~ 100 %" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
+                                        <TextBlock Text="60 ~ 200 %" FontSize="11.5" Foreground="{DynamicResource MutedBrush}" />
                                     </StackPanel>
-                                    <Slider Grid.Column="1" Minimum="60" Maximum="100" SmallChange="1" LargeChange="5"
+                                    <Slider Grid.Column="1" Minimum="60" Maximum="200" SmallChange="1" LargeChange="5"
                                             IsSnapToTickEnabled="True" TickFrequency="5"
                                             VerticalAlignment="Center"
                                             Value="{Binding UiScalePercent, Mode=TwoWay}" />
@@ -428,9 +428,7 @@
                                                FontWeight="Bold" FontSize="13.5" />
                                 </Grid>
 
-                                <Button Content="창 크기 · 위치 초기화"
                                         HorizontalAlignment="Left" Margin="0,4,0,2" Padding="12,6"
-                                        Command="{Binding ResetWindowLayoutCommand}" />
                             </StackPanel>
                         </Border>
 

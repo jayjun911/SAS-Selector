@@ -8,9 +8,9 @@
         mc:Ignorable="d"
         Title="S.A.S SELECTOR"
         Icon="pack://application:,,,/Assets/app.ico"
-        MinWidth="760"
-        MinHeight="240"
-        ResizeMode="CanResizeWithGrip"
+        SizeToContent="WidthAndHeight"
+        MinHeight="180"
+        ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
         Background="#050607"
         Foreground="#E8E6E3"
@@ -29,16 +29,16 @@
         </ResourceDictionary>
     </Window.Resources>
 
-    <!-- The whole deck (rack + media/info row) is drawn at its natural size inside a Viewbox, so it
-         scales with the window: narrow/portrait screens never clip, 4K fills the space. -->
-    <Viewbox x:Name="RackViewbox" Stretch="Uniform" StretchDirection="Both"
-             HorizontalAlignment="Center" VerticalAlignment="Center">
+    <!-- Fixed-size rack that is scaled as a whole (LayoutTransform): the window auto-sizes to the
+         scaled content, so the frame always hugs the control - no black gaps, no aspect distortion. -->
     <Grid>
+        <Grid.LayoutTransform>
+            <ScaleTransform x:Name="RackScale" ScaleX="1" ScaleY="1" />
+        </Grid.LayoutTransform>
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
+            <RowDefinition Height="180" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <!-- ================= RACK PANEL (single row) ================= -->
         <Border Grid.Row="0" BorderBrush="#2A2D33" BorderThickness="0,0,0,1">
             <Border.Background>
                 <ImageBrush ImageSource="/Assets/Skin/panel-bg.png" Stretch="Fill" />
@@ -523,5 +523,4 @@
             </StackPanel>
         </Border>
     </Grid>
-    </Viewbox>
 </Window>
