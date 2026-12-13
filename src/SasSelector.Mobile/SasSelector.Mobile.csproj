@@ -31,8 +31,10 @@
 
 	<ItemGroup>
 		<!-- App Icon -->
-		<!-- Single 1024 artwork that already contains the rack face, VU and buttons. -->
-		<MauiIcon Include="Resources\AppIcon\appicon.png" />
+		<!-- Both files hold the same 1024 artwork (rack face, VU and buttons). The explicit
+		     foreground keeps the iOS asset-catalog path from falling back to the old logo. -->
+		<MauiIcon Include="Resources\AppIcon\appicon.png"
+		          ForegroundFile="Resources\AppIcon\appiconfg.png" />
 
 		<!-- Splash Screen -->
 		<MauiSplashScreen Include="Resources\Splash\splash.png" Color="#0A0F16" BaseSize="200,200" />
