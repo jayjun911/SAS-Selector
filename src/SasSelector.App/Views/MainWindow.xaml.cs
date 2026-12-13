@@ -1,8 +1,10 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using SasSelector.App.Services;
 using SasSelector.App.ViewModels;
+using SasSelector.Core.Diagnostics;
 using SasSelector.Core.Services;
 
 namespace SasSelector.App.Views;
@@ -36,12 +38,15 @@ public partial class MainWindow : Window
             vm.PropertyChanged += OnViewModelPropertyChanged;
 
         ApplyRackScale();
+        ApplyRackCentering();
     }
 
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(MainViewModel.UiScale))
             ApplyRackScale();
+        else if (e.PropertyName == nameof(MainViewModel.AlbumView))
+            ApplyRackCentering();
     }
 
     /// <summary>
@@ -72,7 +77,23 @@ public partial class MainWindow : Window
         root.UpdateLayout();
     }
 
+    /// <summary>
+    /// The MODE/SRC/AMP/... labels hang under each lamp, so the lamp and VU bodies sat ~9.4 dip above
+    /// the band centre. In VU view a negative bottom margin recentres the bodies; the album view has
+    /// no labels and keeps the plain margin so nothing clips.
+    /// </summary>
+    private void ApplyRackCentering()
+    {
+        if (RackGrid is null || DataContext is not MainViewModel vm)
+            return;
+
+        RackGrid.Margin = vm.AlbumView
+            ? new Thickness(10, 0, 10, 0)
+            : new Thickness(10, 0, 10, -18.7);
+    }
+
     public bool AllowRealClose { get; set; }
+
 
     protected override void OnClosing(CancelEventArgs e)
     {

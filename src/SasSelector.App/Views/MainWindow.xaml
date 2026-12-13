@@ -44,7 +44,7 @@
                 <ImageBrush ImageSource="/Assets/Skin/panel-bg.png" Stretch="Fill" />
             </Border.Background>
 
-            <Grid Margin="10,0">
+            <Grid x:Name="RackGrid" Margin="10,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="56" />
                     <ColumnDefinition Width="Auto" />
