@@ -18,7 +18,6 @@ public partial class AppShell : Shell
 		SasSelector.Mobile.Services.PerfTrace.Mark("AppShell ctor: template set");
 
 		Routing.RegisterRoute("settings", typeof(SettingsPage));
-		Routing.RegisterRoute("profiles", typeof(ProfilesPage));
 		SasSelector.Mobile.Services.PerfTrace.Mark("AppShell ctor: done");
 	}
 

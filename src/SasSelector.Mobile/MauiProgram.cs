@@ -30,7 +30,6 @@ public static class MauiProgram
         builder.Services.AddSingleton<MobileAppViewModel>();
 
         builder.Services.AddSingleton<ControlPage>();
-        builder.Services.AddSingleton<ProfilesPage>();
         builder.Services.AddSingleton<SettingsPage>();
 
 #if DEBUG

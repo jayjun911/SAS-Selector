@@ -155,6 +155,59 @@ public sealed partial class MobileAppViewModel : ObservableObject
     /// <summary>Logo artwork: SAS Selector or McIntosh, lit/unlit by the power state. Tap = power.</summary>
     [ObservableProperty] private string _logoSource = "logo_sas_off.png";
 
+    /// <summary>Rack skins (logo artwork). Mobile ships the same two skins as the desktop rack.</summary>
+    public IReadOnlyList<SkinOption> SkinOptions { get; } =
+    [
+        new(MobileLogoStyle.Sas, "기본 스킨 (SAS)"),
+        new(MobileLogoStyle.McIntosh, "McIntosh")
+    ];
+
+    [ObservableProperty] private SkinOption? _selectedSkinOption;
+
+    /// <summary>Set while the combo box is being synced from the config (no save, no re-entry).</summary>
+    private bool _suppressSkinSave;
+
+    partial void OnSelectedSkinOptionChanged(SkinOption? value)
+    {
+        if (value is null || _suppressSkinSave || _config.LogoStyle == value.Kind)
+            return;
+
+        _config.LogoStyle = value.Kind;
+        UpdateLogoSource();
+
+        // The skin is a display preference: apply instantly, persist in the background.
+        _ = SaveConfigQuietlyAsync();
+    }
+
+    private void SyncSkinFromConfig()
+    {
+        var option = SkinOptions.FirstOrDefault(s => s.Kind == _config.LogoStyle) ?? SkinOptions[0];
+        if (ReferenceEquals(SelectedSkinOption, option))
+            return;
+
+        _suppressSkinSave = true;
+        try
+        {
+            SelectedSkinOption = option;
+        }
+        finally
+        {
+            _suppressSkinSave = false;
+        }
+    }
+
+    private async Task SaveConfigQuietlyAsync()
+    {
+        try
+        {
+            await _configService.SaveAsync(_config);
+        }
+        catch
+        {
+            // A failed preference save must never take the deck down.
+        }
+    }
+
     /// <summary>Secondary controls (MODE / DISPLAY / SUB) live in a collapsible section.</summary>
     [ObservableProperty] private bool _showAdvanced;
 
@@ -226,6 +279,58 @@ public sealed partial class MobileAppViewModel : ObservableObject
     /// <summary>Live microphone level shown under the meter (dBFS, throttled).</summary>
     [ObservableProperty] private string _micLevelText = "— dB";
 
+    /// <summary>
+    /// Needle sensitivity trim in dB (settings slider, same range as the desktop rack). A negative
+    /// value makes the needle deflect less, so loud music sits mid-scale instead of pinning right.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MicTrimLabel))]
+    private double _micTrimDb = -15;
+
+    public double MicTrimMin => VuMeterScale.MinTrimDb;
+    public double MicTrimMax => VuMeterScale.MaxTrimDb;
+
+    public string MicTrimLabel => $"{MicTrimDb:+0;-0;0} dB";
+
+    /// <summary>Throttles config writes while the slider is being dragged.</summary>
+    private DateTimeOffset _lastMicTrimSave = DateTimeOffset.MinValue;
+
+    /// <summary>Set while the value is loaded from the config (no write back).</summary>
+    private bool _suppressMicTrimSave;
+
+    partial void OnMicTrimDbChanged(double value)
+    {
+        double clamped = Math.Clamp(
+            double.IsNaN(value) ? MicTrimDefault : value,
+            VuMeterScale.MinTrimDb,
+            VuMeterScale.MaxTrimDb);
+
+        // The slider cannot overshoot, but a NaN/loaded config can - normalise without killing the drag.
+        if (Math.Abs(clamped - value) > 0.001)
+        {
+            MicTrimDb = clamped;
+            return;
+        }
+
+        _config.MicTrimDb = clamped;
+
+        if (_suppressMicTrimSave)
+            return;
+
+        if (MicOn)
+            MicStatus = $"폰 마이크 수음 중 · 감도 {clamped:0} dB";
+
+        // At most two writes per second: dragging a slider must not hammer the config file.
+        var now = DateTimeOffset.UtcNow;
+        if (now - _lastMicTrimSave < TimeSpan.FromMilliseconds(400))
+            return;
+
+        _lastMicTrimSave = now;
+        _ = SaveConfigQuietlyAsync();
+    }
+
+    private const double MicTrimDefault = -15;
+
     /// <summary>Needle geometry shared with the GraphicsView on the deck.</summary>
     public Controls.VuNeedleDrawable VuNeedle { get; } = new();
 
@@ -281,6 +386,16 @@ public sealed partial class MobileAppViewModel : ObservableObject
             SasSelector.Mobile.Services.PerfTrace.Mark("Init: config loaded");
             LoadFieldsFromConfig();
             SasSelector.Mobile.Services.PerfTrace.Mark("Init: fields loaded");
+            SyncSkinFromConfig();
+            _suppressMicTrimSave = true;
+            try
+            {
+                MicTrimDb = _config.MicTrimDb;
+            }
+            finally
+            {
+                _suppressMicTrimSave = false;
+            }
             RefreshAliasLabels();
             SasSelector.Mobile.Services.PerfTrace.Mark("Init: alias labels");
             RebuildProfileItems();
@@ -904,11 +1019,32 @@ public sealed partial class MobileAppViewModel : ObservableObject
         await TogglePowerAsync();
     }
 
-    [RelayCommand]
-    private Task OpenSettingsAsync() => Shell.Current.GoToAsync("settings");
+    /// <summary>Settings page tab: false = connection/aliases, true = sound-chain profiles.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowConnectionTab))]
+    private bool _isProfilesTab;
+
+    public bool ShowConnectionTab => !IsProfilesTab;
 
     [RelayCommand]
-    private Task OpenProfilesAsync() => Shell.Current.GoToAsync("profiles");
+    private void SelectSettingsTab(string? tab) => IsProfilesTab = tab == "profiles";
+
+    [RelayCommand]
+    private Task OpenSettingsAsync() => OpenSettingsTabAsync(profiles: false);
+
+    /// <summary>The old standalone profiles page now lives in the settings page's second tab.</summary>
+    [RelayCommand]
+    private Task OpenProfilesAsync() => OpenSettingsTabAsync(profiles: true);
+
+    private async Task OpenSettingsTabAsync(bool profiles)
+    {
+        // Every page binds the same singleton view model, so the tab can be selected up front - no
+        // need to look at whatever page happens to be current.
+        IsProfilesTab = profiles;
+
+        if (Shell.Current is { } shell)
+            await shell.GoToAsync("settings");
+    }
 
     [RelayCommand]
     private void ToggleAdvanced() => ShowAdvanced = !ShowAdvanced;
@@ -1004,8 +1140,8 @@ public sealed partial class MobileAppViewModel : ObservableObject
                 "프로파일 관리",
                 "취소");
 
-            if (manage && Shell.Current is { } shell)
-                await shell.GoToAsync("profiles");
+            if (manage)
+                await OpenProfilesAsync();
             return;
         }
 

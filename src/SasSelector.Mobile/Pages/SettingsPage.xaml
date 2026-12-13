@@ -2,26 +2,74 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:SasSelector.Mobile.ViewModels"
+             xmlns:controls="clr-namespace:SasSelector.Mobile.Controls"
              x:Class="SasSelector.Mobile.Pages.SettingsPage"
              x:DataType="vm:MobileAppViewModel"
-             Title="별칭 · 연결">
+             Title="설정">
 
-    <ScrollView>
-        <VerticalStackLayout Padding="14,12,14,28" Spacing="14">
+    <Grid RowDefinitions="Auto,*">
+
+        <!-- ===== Tabs: connection/aliases | sound-chain profiles ===== -->
+        <Grid Grid.Row="0" ColumnDefinitions="*,*" ColumnSpacing="8" Padding="14,10,14,6">
+            <Button Grid.Column="0" Text="연결 · 별칭" Style="{StaticResource CompactSegmentButtonStyle}"
+                    Command="{Binding SelectSettingsTabCommand}" CommandParameter="connection">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsProfilesTab}" Value="False">
+                        <Setter Property="BackgroundColor" Value="{StaticResource AccentBlue}" />
+                        <Setter Property="TextColor" Value="#FFFFFF" />
+                        <Setter Property="BorderColor" Value="{StaticResource AccentBlue}" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+            <Button Grid.Column="1" Text="사운드 체인" Style="{StaticResource CompactSegmentButtonStyle}"
+                    Command="{Binding SelectSettingsTabCommand}" CommandParameter="profiles">
+                <Button.Triggers>
+                    <DataTrigger TargetType="Button" Binding="{Binding IsProfilesTab}" Value="True">
+                        <Setter Property="BackgroundColor" Value="{StaticResource AccentBlue}" />
+                        <Setter Property="TextColor" Value="#FFFFFF" />
+                        <Setter Property="BorderColor" Value="{StaticResource AccentBlue}" />
+                    </DataTrigger>
+                </Button.Triggers>
+            </Button>
+        </Grid>
+
+        <Grid Grid.Row="1">
+
+        <!-- ===== TAB 1 : connection, aliases ===== -->
+        <ScrollView IsVisible="{Binding ShowConnectionTab}">
+        <VerticalStackLayout Padding="14,6,14,28" Spacing="14">
 
             <!-- VU meter source (phone microphone) -->
             <Border Style="{StaticResource CardBorderStyle}">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                    <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
-                        <Label Text="VU 미터 · 폰 마이크" FontSize="13" FontAttributes="Bold"
-                               TextColor="{StaticResource TextPrimary}" />
-                        <Label Text="{Binding MicStatus}" FontSize="11" TextColor="{StaticResource TextMuted}" />
-                        <Label Text="랙의 VU 바늘이 폰 마이크로 수음한 소리에 반응합니다. 화면을 벗어나면 마이크를 닫습니다."
-                               FontSize="11" TextColor="{StaticResource TextMuted}" />
-                    </VerticalStackLayout>
-                    <Switch Grid.Column="1" IsToggled="{Binding MicOn, Mode=TwoWay}"
-                            OnColor="{StaticResource ChainGreen}" VerticalOptions="Center" />
-                </Grid>
+                <VerticalStackLayout Spacing="10">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <VerticalStackLayout Grid.Column="0" Spacing="2" VerticalOptions="Center">
+                            <Label Text="VU 미터 · 폰 마이크" FontSize="13" FontAttributes="Bold"
+                                   TextColor="{StaticResource TextPrimary}" />
+                            <Label Text="{Binding MicStatus}" FontSize="11" TextColor="{StaticResource TextMuted}" />
+                            <Label Text="랙의 VU 바늘이 폰 마이크로 수음한 소리에 반응합니다. 화면을 벗어나면 마이크를 닫습니다."
+                                   FontSize="11" TextColor="{StaticResource TextMuted}" />
+                        </VerticalStackLayout>
+                        <Switch Grid.Column="1" IsToggled="{Binding MicOn, Mode=TwoWay}"
+                                OnColor="{StaticResource ChainGreen}" VerticalOptions="Center" />
+                    </Grid>
+
+                    <!-- Needle sensitivity (same trim as the desktop rack: -36..+6 dB) -->
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <Label Text="바늘 감도" FontSize="11" TextColor="{StaticResource TextMuted}"
+                               VerticalOptions="Center" />
+                        <Slider Grid.Column="1" Minimum="{Binding MicTrimMin}" Maximum="{Binding MicTrimMax}"
+                                Value="{Binding MicTrimDb}" VerticalOptions="Center"
+                                MinimumTrackColor="{StaticResource AccentBlue}"
+                                MaximumTrackColor="{StaticResource BorderSubtle}"
+                                ThumbColor="{StaticResource AccentBlue}" />
+                        <Label Grid.Column="2" Text="{Binding MicTrimLabel}" FontSize="11" FontAttributes="Bold"
+                               FontAutoScalingEnabled="False" TextColor="{StaticResource TextPrimary}"
+                               VerticalOptions="Center" WidthRequest="56" HorizontalTextAlignment="End" />
+                    </Grid>
+                    <Label Text="감도를 음수로 낮추면 큰 소리에서도 바늘이 끝까지 붙지 않습니다. 오른쪽 = 민감, 왼쪽 = 둔감."
+                           FontSize="10" TextColor="{StaticResource TextMuted}" />
+                </VerticalStackLayout>
             </Border>
 
             <!-- Media bar source (phone MediaSession - no account/API key) -->
@@ -127,5 +175,11 @@
             </Border>
 
         </VerticalStackLayout>
-    </ScrollView>
+        </ScrollView>
+
+        <!-- ===== TAB 2 : sound-chain profiles (moved out of its own page) ===== -->
+        <controls:ProfilesView IsVisible="{Binding IsProfilesTab}" />
+
+        </Grid>
+    </Grid>
 </ContentPage>

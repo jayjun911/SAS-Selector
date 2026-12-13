@@ -1,10 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:SasSelector.Mobile.ViewModels"
-             x:Class="SasSelector.Mobile.Pages.ProfilesPage"
-             x:DataType="vm:MobileAppViewModel"
-             Title="사운드 체인 프로파일">
+             x:Class="SasSelector.Mobile.Controls.ProfilesView"
+             x:DataType="vm:MobileAppViewModel">
 
     <ScrollView>
         <VerticalStackLayout Padding="14,12,14,24" Spacing="12">
@@ -78,4 +77,4 @@
 
         </VerticalStackLayout>
     </ScrollView>
-</ContentPage>
+</ContentView>
