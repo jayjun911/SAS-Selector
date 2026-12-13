@@ -1278,10 +1278,6 @@ public sealed partial class MobileAppViewModel : ObservableObject
     /// <summary>Panel height, set by the page so the sheet's top edge lands under the VU meter.</summary>
     [ObservableProperty] private double _sheetHeight = 420;
 
-    /// <summary>Big album art in the panel: derived from the measured panel height.</summary>
-    public double SheetArtSize => Math.Clamp(SheetHeight * 0.40, 132, 280);
-
-    partial void OnSheetHeightChanged(double value) => OnPropertyChanged(nameof(SheetArtSize));
 
     [ObservableProperty] private string _mediaStatus = "미디어 세션 대기";
 

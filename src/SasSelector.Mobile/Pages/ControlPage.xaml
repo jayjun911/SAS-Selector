@@ -320,61 +320,64 @@
                     </Grid>
 
 
-                    <VerticalStackLayout Padding="20,8,20,16" Spacing="12">
-                        <Border WidthRequest="44" HeightRequest="4" StrokeThickness="0"
+                    <!-- Bottom-anchored: the fixed transport block hugs the panel bottom and the
+                         album art fills every remaining pixel above it (no leftover gap). -->
+                    <Grid Padding="20,6,20,10" RowDefinitions="Auto,*,Auto" RowSpacing="8">
+                        <Border Grid.Row="0" WidthRequest="44" HeightRequest="4" StrokeThickness="0"
                                 StrokeShape="RoundRectangle 2" BackgroundColor="#59FFFFFF"
                                 HorizontalOptions="Center" />
 
-                        <Border WidthRequest="{Binding SheetArtSize}" HeightRequest="{Binding SheetArtSize}"
-                                HorizontalOptions="Center" StrokeThickness="0"
-                                StrokeShape="RoundRectangle 14">
+                        <Border Grid.Row="1" StrokeThickness="0" StrokeShape="RoundRectangle 14"
+                                HorizontalOptions="Fill" VerticalOptions="Fill">
                             <Image Source="{Binding MediaArt}" Aspect="AspectFill" InputTransparent="True" />
                         </Border>
 
-                        <VerticalStackLayout Spacing="1">
-                            <Label Text="{Binding MediaTitle}" FontSize="18" FontAttributes="Bold"
-                                   FontAutoScalingEnabled="False" TextColor="{StaticResource RackText}"
-                                   HorizontalTextAlignment="Center" LineBreakMode="TailTruncation" MaxLines="1" />
-                            <Label Text="{Binding MediaArtist}" FontSize="13" FontAutoScalingEnabled="False"
+                        <VerticalStackLayout Grid.Row="2" Spacing="6">
+                            <VerticalStackLayout Spacing="0">
+                                <Label Text="{Binding MediaTitle}" FontSize="18" FontAttributes="Bold"
+                                       FontAutoScalingEnabled="False" TextColor="{StaticResource RackText}"
+                                       HorizontalTextAlignment="Center" LineBreakMode="TailTruncation" MaxLines="1" />
+                                <Label Text="{Binding MediaArtist}" FontSize="13" FontAutoScalingEnabled="False"
+                                       TextColor="{StaticResource RackMuted}" HorizontalTextAlignment="Center"
+                                       LineBreakMode="TailTruncation" MaxLines="1" />
+                            </VerticalStackLayout>
+
+                            <VerticalStackLayout Spacing="0">
+                                <Slider Minimum="0" Maximum="1" Value="{Binding MediaProgress}"
+                                        MinimumTrackColor="#FFFFFF" MaximumTrackColor="#40FFFFFF"
+                                        ThumbColor="#FFFFFF"
+                                        DragStarted="OnMediaSeekDragStarted"
+                                        DragCompleted="OnMediaSeekDragCompleted" />
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+                                    <Label Text="{Binding MediaElapsed}" FontSize="10" FontAutoScalingEnabled="False"
+                                           TextColor="{StaticResource RackMuted}" />
+                                    <Label Grid.Column="2" Text="{Binding MediaDuration}" FontSize="10"
+                                           FontAutoScalingEnabled="False" TextColor="{StaticResource RackMuted}" />
+                                </Grid>
+                            </VerticalStackLayout>
+
+                            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16" Margin="0,2,0,0">
+                                <ImageButton Grid.Column="0" Source="media_prev.png" WidthRequest="52" HeightRequest="52"
+                                             Padding="12" CornerRadius="26" BackgroundColor="Transparent"
+                                             IsEnabled="{Binding CanControlMedia}" Command="{Binding MediaPreviousCommand}" />
+                                <ImageButton Grid.Column="1" Source="{Binding MediaTransportSource}" WidthRequest="64"
+                                             HeightRequest="64" Padding="0" CornerRadius="32"
+                                             BackgroundColor="Transparent" IsEnabled="{Binding CanControlMedia}"
+                                             Command="{Binding ToggleMediaPlayCommand}" />
+                                <ImageButton Grid.Column="2" Source="media_next.png" WidthRequest="52" HeightRequest="52"
+                                             Padding="12" CornerRadius="26" BackgroundColor="Transparent"
+                                             IsEnabled="{Binding CanControlMedia}" Command="{Binding MediaNextCommand}" />
+                            </Grid>
+
+                            <Label Text="{Binding MediaStatus}" FontSize="11" FontAutoScalingEnabled="False"
                                    TextColor="{StaticResource RackMuted}" HorizontalTextAlignment="Center"
                                    LineBreakMode="TailTruncation" MaxLines="1" />
+
+                            <Button Text="{Binding MediaAccessLabel}" Style="{StaticResource DeckSmallButton}"
+                                    HorizontalOptions="Center" IsVisible="{Binding ShowMediaAccessButton}"
+                                    Command="{Binding OpenMediaAccessCommand}" />
                         </VerticalStackLayout>
-
-                        <VerticalStackLayout Spacing="0">
-                            <Slider Minimum="0" Maximum="1" Value="{Binding MediaProgress}"
-                                    MinimumTrackColor="#FFFFFF" MaximumTrackColor="#40FFFFFF"
-                                    ThumbColor="#FFFFFF"
-                                    DragStarted="OnMediaSeekDragStarted"
-                                    DragCompleted="OnMediaSeekDragCompleted" />
-                            <Grid ColumnDefinitions="Auto,*,Auto">
-                                <Label Text="{Binding MediaElapsed}" FontSize="10" FontAutoScalingEnabled="False"
-                                       TextColor="{StaticResource RackMuted}" />
-                                <Label Grid.Column="2" Text="{Binding MediaDuration}" FontSize="10"
-                                       FontAutoScalingEnabled="False" TextColor="{StaticResource RackMuted}" />
-                            </Grid>
-                        </VerticalStackLayout>
-
-                        <Grid ColumnDefinitions="*,*,*" ColumnSpacing="16" Margin="0,4,0,0">
-                            <ImageButton Grid.Column="0" Source="media_prev.png" WidthRequest="52" HeightRequest="52"
-                                         Padding="12" CornerRadius="26" BackgroundColor="Transparent"
-                                         IsEnabled="{Binding CanControlMedia}" Command="{Binding MediaPreviousCommand}" />
-                            <ImageButton Grid.Column="1" Source="{Binding MediaTransportSource}" WidthRequest="64"
-                                         HeightRequest="64" Padding="0" CornerRadius="32"
-                                         BackgroundColor="Transparent" IsEnabled="{Binding CanControlMedia}"
-                                         Command="{Binding ToggleMediaPlayCommand}" />
-                            <ImageButton Grid.Column="2" Source="media_next.png" WidthRequest="52" HeightRequest="52"
-                                         Padding="12" CornerRadius="26" BackgroundColor="Transparent"
-                                         IsEnabled="{Binding CanControlMedia}" Command="{Binding MediaNextCommand}" />
-                        </Grid>
-
-                        <Label Text="{Binding MediaStatus}" FontSize="11" FontAutoScalingEnabled="False"
-                               TextColor="{StaticResource RackMuted}" HorizontalTextAlignment="Center"
-                               LineBreakMode="TailTruncation" MaxLines="1" />
-
-                        <Button Text="{Binding MediaAccessLabel}" Style="{StaticResource DeckSmallButton}"
-                                HorizontalOptions="Center" IsVisible="{Binding ShowMediaAccessButton}"
-                                Command="{Binding OpenMediaAccessCommand}" />
-                    </VerticalStackLayout>
+                    </Grid>
 
                     <Grid.GestureRecognizers>
                         <SwipeGestureRecognizer Direction="Down" Swiped="OnMediaSheetSwipeDown" />
