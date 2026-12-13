@@ -15,7 +15,7 @@ public partial class LampTile : ContentView
 {
 private bool _longPressHandled;
 private bool _inputAttached;
-private string? _appliedOnSource;
+private string? _appliedSource;
 
 public LampTile()
 {
@@ -214,30 +214,29 @@ command.Execute(parameter);
 
 private void Apply()
 {
-if (OffImage is null || RootGrid is null)
+if (LampImage is null || RootGrid is null)
 return;
-
-OnImage.IsVisible = IsSelected;
-
-string onSource = string.IsNullOrWhiteSpace(OnImageSource) ? "lamp_on.png" : OnImageSource;
-if (!string.Equals(onSource, _appliedOnSource, StringComparison.Ordinal))
-{
-_appliedOnSource = onSource;
-OnImage.Source = ImageSource.FromFile(onSource);
-}
-OffImage.IsVisible = !IsSelected;
 
 double lamp = Math.Clamp(LampSize <= 0 ? 56 : LampSize, 32, 96);
 LampBox.WidthRequest = lamp;
 LampBox.HeightRequest = lamp;
 WidthRequest = lamp;
 HeightRequest = lamp;
-OffImage.WidthRequest = lamp;
-OffImage.HeightRequest = lamp;
-OnImage.WidthRequest = lamp;
-OnImage.HeightRequest = lamp;
+LampImage.WidthRequest = lamp;
+LampImage.HeightRequest = lamp;
 
-// No text under the lamp (Windows rack parity): slot code and alias go to accessibility only.
+// One image: swap the artwork instead of stacking two Image views.
+string source = IsSelected
+? (string.IsNullOrWhiteSpace(OnImageSource) ? "lamp_on.png" : OnImageSource)
+: "lamp_off.png";
+
+if (!string.Equals(source, _appliedSource, StringComparison.Ordinal))
+{
+_appliedSource = source;
+LampImage.Source = ImageSource.FromFile(source);
+}
+
+// Slot code and alias go to accessibility only (Windows rack parity).
 var description = string.IsNullOrWhiteSpace(Title) ? SlotCode : SlotCode + ' ' + Title;
 SemanticProperties.SetDescription(this, description);
 

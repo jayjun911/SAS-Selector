@@ -4,13 +4,12 @@
              x:Class="SasSelector.Mobile.Controls.LampTile"
              x:Name="Root">
 
-    <!-- Lamp only - no text under the button (same as the Windows rack). The slot code / alias are kept
-         as the accessibility description instead of drawing labels. -->
+    <!-- One image, source swapped between on/off: halves the platform views per tile (view creation is
+         the dominant startup cost on Android). -->
     <Grid x:Name="RootGrid" RowDefinitions="Auto" HorizontalOptions="Fill" VerticalOptions="Center"
           InputTransparent="True">
         <Grid x:Name="LampBox" HorizontalOptions="Center" InputTransparent="True">
-            <Image x:Name="OffImage" Source="lamp_off.png" Aspect="AspectFit" InputTransparent="True" />
-            <Image x:Name="OnImage" Source="lamp_on.png" Aspect="AspectFit" IsVisible="False" InputTransparent="True" />
+            <Image x:Name="LampImage" Source="lamp_off.png" Aspect="AspectFit" InputTransparent="True" />
         </Grid>
     </Grid>
 
