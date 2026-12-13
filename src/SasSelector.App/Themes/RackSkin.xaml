@@ -6,7 +6,7 @@
     <SolidColorBrush x:Key="RackTextBrush" Color="#E8E6E3" />
     <SolidColorBrush x:Key="RackMutedBrush" Color="#9A9EA6" />
     <SolidColorBrush x:Key="RackLineBrush" Color="#2A2D33" />
-    <SolidColorBrush x:Key="RackGreenBrush" Color="#46CD5A" />
+    <SolidColorBrush x:Key="RackGreenBrush" Color="#2E9E44" />
 
     <!-- VU meter face: lit (POWER ON) / unlit dark-blue (POWER OFF, "불이 꺼진" 상태).
          Unlit 상태에서는 바늘을 흐리게(0.7) — VM이 바늘을 왼쪽 스톱(-60°)으로 주차시킨다.
@@ -15,13 +15,13 @@
          → 바늘이 움직일 수 없으므로 미등면으로 내리고 로고 아래에 앱 이름을 표시한다. -->
     <Style x:Key="RackVuFaceStyle" TargetType="Image">
         <Setter Property="Stretch" Value="Fill" />
-        <Setter Property="Source" Value="/Assets/Skin/vu-face.png" />
+        <Setter Property="Source" Value="{DynamicResource SkinVuOn}" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsPoweredOn}" Value="False">
-                <Setter Property="Source" Value="/Assets/Skin/vu-face-off.png" />
+                <Setter Property="Source" Value="{DynamicResource SkinVuOff}" />
             </DataTrigger>
             <DataTrigger Binding="{Binding IsVuActive}" Value="False">
-                <Setter Property="Source" Value="/Assets/Skin/vu-face-off.png" />
+                <Setter Property="Source" Value="{DynamicResource SkinVuOff}" />
             </DataTrigger>
         </Style.Triggers>
     </Style>
@@ -89,8 +89,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid Background="Transparent">
-                        <Image x:Name="OffImage" Source="/Assets/Skin/lamp-off.png" Stretch="Uniform" />
-                        <Image x:Name="OnImage" Source="/Assets/Skin/lamp-on.png" Stretch="Uniform" Visibility="Collapsed" />
+                        <Image x:Name="OffImage" Source="{DynamicResource SkinButtonOff}" Stretch="Uniform" />
+                        <Image x:Name="OnImage" Source="{DynamicResource SkinButtonOn}" Stretch="Uniform" Visibility="Collapsed" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Tag" Value="True">
@@ -123,8 +123,8 @@
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
                     <Grid Background="Transparent">
-                        <Image x:Name="OffImage" Source="/Assets/Skin/power-off.png" Stretch="Uniform" />
-                        <Image x:Name="OnImage" Source="/Assets/Skin/power-on.png" Stretch="Uniform" Visibility="Collapsed" />
+                        <Image x:Name="OffImage" Source="{DynamicResource SkinPowerOff}" Stretch="Uniform" />
+                        <Image x:Name="OnImage" Source="{DynamicResource SkinPowerOn}" Stretch="Uniform" Visibility="Collapsed" />
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Tag" Value="True">
@@ -144,7 +144,9 @@
     <Style x:Key="RackGroupLabelStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="10" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="Foreground" Value="{StaticResource RackMutedBrush}" />
+        <Setter Property="FontFamily" Value="{DynamicResource SkinLabelFont}" />
+        <Setter Property="Foreground" Value="{DynamicResource SkinLabelBrush}" />
+        <Setter Property="Effect" Value="{DynamicResource SkinLabelEffect}" />
         <Setter Property="HorizontalAlignment" Value="Center" />
         <Setter Property="Margin" Value="0,5,0,0" />
     </Style>
@@ -234,8 +236,9 @@
                             <Setter TargetName="Bd" Property="Background" Value="#23262C" />
                         </Trigger>
                         <Trigger Property="Tag" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#3A2A10" />
-                            <Setter TargetName="Bd" Property="BorderBrush" Value="#C9962E" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SkinSmallSelBg}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource SkinSmallSelBorder}" />
+                            <Setter TargetName="Bd" Property="Effect" Value="{DynamicResource SkinSmallSelGlow}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4" />

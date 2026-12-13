@@ -11,7 +11,7 @@
     <Color x:Key="TextColor">#E8EAF0</Color>
     <Color x:Key="MutedColor">#8B93A5</Color>
     <Color x:Key="AccentColor">#3B82F6</Color>
-    <Color x:Key="OkColor">#22C55E</Color>
+    <Color x:Key="OkColor">#2E9E44</Color>
     <Color x:Key="BadColor">#EF4444</Color>
 
     <SolidColorBrush x:Key="BgBrush" Color="#0E1014" />
@@ -33,7 +33,7 @@
     <SolidColorBrush x:Key="ToggleKnobOffBrush" Color="#AAAAAA" />
     <SolidColorBrush x:Key="PowerOffRingBrush" Color="#3A4050" />
     <SolidColorBrush x:Key="PowerOffIconBrush" Color="#6B7385" />
-    <SolidColorBrush x:Key="OkBrush" Color="#22C55E" />
+    <SolidColorBrush x:Key="OkBrush" Color="#2E9E44" />
     <SolidColorBrush x:Key="BadBrush" Color="#EF4444" />
     <SolidColorBrush x:Key="DangerTextBrush" Color="#FCA5A5" />
     <SolidColorBrush x:Key="WarnBgBrush" Color="#3A2A08" />

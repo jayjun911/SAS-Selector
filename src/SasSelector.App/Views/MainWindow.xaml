@@ -14,12 +14,10 @@
         WindowStartupLocation="CenterScreen"
         Foreground="#E8E6E3"
         UseLayoutRounding="True"
-        SnapsToDevicePixels="True">
+        SnapsToDevicePixels="True"
+        Background="{DynamicResource SkinBaseBrush}">
 
-    <!-- Brushed panel behind everything: any area without content still reads as rack metal. -->
-    <Window.Background>
-        <ImageBrush ImageSource="/Assets/Skin/panel-bg.png" Stretch="Fill" />
-    </Window.Background>
+    <!-- Window background = skin baseColor (SkinBaseBrush), set at runtime. -->
 
     <Window.Resources>
         <ResourceDictionary>
@@ -30,6 +28,29 @@
             <conv:NullOrEmptyToVisibilityConverter x:Key="StrToVis" />
             <conv:EqualityToBoolStringConverter x:Key="EqToBoolStr" />
             <conv:BoolToStringConverter x:Key="BoolToStr" />
+
+            <!-- Compact number spinner button (transition ms up/down) -->
+            <Style x:Key="SpinnerButtonStyle" TargetType="RepeatButton">
+                <Setter Property="Width" Value="16" />
+                <Setter Property="Height" Value="12" />
+                <Setter Property="FontSize" Value="7" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Focusable" Value="False" />
+                <Setter Property="Cursor" Value="Hand" />
+                <Setter Property="Background" Value="#15171B" />
+                <Setter Property="Foreground" Value="{StaticResource RackTextBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource RackLineBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RepeatButton">
+                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
         </ResourceDictionary>
     </Window.Resources>
 
@@ -43,9 +64,29 @@
             <RowDefinition Height="180" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <Border Grid.Row="0" BorderBrush="#2A2D33" BorderThickness="0,0,0,1">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+
+        <!-- Optional per-skin left/right frame art (only when the skin ships panel-frame-*/more-frame-*). -->
+        <Image Grid.Row="0" Grid.Column="0" Source="{DynamicResource SkinPanelFrameLeft}" Width="{DynamicResource SkinFrameWidth}"
+               Stretch="Fill" VerticalAlignment="Stretch"
+               Visibility="{Binding HasSkinFrame, Converter={StaticResource BoolToVis}}" />
+        <Image Grid.Row="1" Grid.Column="0" Source="{DynamicResource SkinMoreFrameLeft}" Width="{DynamicResource SkinFrameWidth}"
+               Stretch="Fill" VerticalAlignment="Stretch"
+               Visibility="{Binding ShowMoreFrame, Converter={StaticResource BoolToVis}}" />
+        <Image Grid.Row="0" Grid.Column="2" Source="{DynamicResource SkinPanelFrameRight}" Width="{DynamicResource SkinFrameWidth}"
+               Stretch="Fill" VerticalAlignment="Stretch"
+               Visibility="{Binding HasSkinFrame, Converter={StaticResource BoolToVis}}" />
+        <Image Grid.Row="1" Grid.Column="2" Source="{DynamicResource SkinMoreFrameRight}" Width="{DynamicResource SkinFrameWidth}"
+               Stretch="Fill" VerticalAlignment="Stretch"
+               Visibility="{Binding ShowMoreFrame, Converter={StaticResource BoolToVis}}" />
+
+        <Border Grid.Row="0" Grid.Column="1" BorderBrush="#2A2D33" BorderThickness="0,0,0,1">
             <Border.Background>
-                <ImageBrush ImageSource="/Assets/Skin/panel-bg.png" Stretch="Fill" />
+                <ImageBrush ImageSource="{DynamicResource SkinBgPanel}" Stretch="Fill" />
             </Border.Background>
 
             <Grid x:Name="RackGrid" Margin="10,0">
@@ -86,15 +127,15 @@
                 <StackPanel Grid.Column="2" VerticalAlignment="Center">
                     <Border Height="18.3" Background="Transparent" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
-                        <Button Style="{StaticResource RackLampStyle}" Margin="0,0,6,0"
+                        <Button Style="{StaticResource RackLampStyle}" Margin="3,0,3,0"
                                 Tag="{Binding IsModeSelect, Converter={StaticResource BoolToStr}}"
                                 IsEnabled="{Binding AreControlsEnabled}"
                                 Command="{Binding SelectModeCommand}" CommandParameter="Select" />
-                        <Button Style="{StaticResource RackLampStyle}" Margin="0,0,6,0"
+                        <Button Style="{StaticResource RackLampStyle}" Margin="3,0,3,0"
                                 Tag="{Binding IsModeCompare, Converter={StaticResource BoolToStr}}"
                                 IsEnabled="{Binding AreControlsEnabled}"
                                 Command="{Binding SelectModeCommand}" CommandParameter="Compare" />
-                        <Button Style="{StaticResource RackLampStyle}" Margin="0,0,6,0"
+                        <Button Style="{StaticResource RackLampStyle}" Margin="3,0,3,0"
                                 Tag="{Binding IsModeTestButton, Converter={StaticResource BoolToStr}}"
                                 IsEnabled="{Binding AreControlsEnabled}"
                                 Command="{Binding SelectModeCommand}" CommandParameter="Test" />
@@ -115,7 +156,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Style="{StaticResource RackLampStyle}" Margin="0,0,6,0"
+                                <Button Style="{StaticResource RackLampStyle}" Margin="3,0,3,0"
                                               ToolTip="{Binding TooltipText}"
                                               Tag="{Binding IsSelected, Converter={StaticResource BoolToStr}}"
                                               IsEnabled="{Binding IsEnabled}"
@@ -158,9 +199,9 @@
                          only, like the label) puts the block back on the band centre. -->
                     <Border Height="18.3" Background="Transparent"
                             Visibility="{Binding AlbumView, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
-                    <Grid Height="156" VerticalAlignment="Center">
-                        <!-- A) VU meters + skin logo (default) -->
-                        <Grid Visibility="{Binding AlbumView, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
+                    <Grid x:Name="CenterHost" Height="156" VerticalAlignment="Center" ClipToBounds="True">
+                        <!-- A) VU meters + skin logo (default) — visibility driven by code-behind transition -->
+                        <Grid x:Name="VuView" Visibility="Collapsed">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="185" />
                                 <ColumnDefinition Width="8" />
@@ -172,13 +213,13 @@
                             <Grid Grid.Column="0" Width="185" Height="92">
                         <Image Style="{StaticResource RackVuFaceStyle}" />
                         <Canvas Style="{StaticResource RackVuNeedleStyle}">
-                            <Rectangle Width="1.4" Height="67.5" Fill="#0E1620"
-                                       Canvas.Left="96.3" Canvas.Top="12.7" RenderTransformOrigin="0.5,1">
+                            <Rectangle Width="{DynamicResource SkinNeedleWidth}" Height="{DynamicResource SkinNeedleLength}" Fill="{DynamicResource SkinNeedleBrush}"
+                                       Canvas.Left="{DynamicResource SkinNeedleLeft}" Canvas.Top="{DynamicResource SkinNeedleTop}" RenderTransformOrigin="0.5,1">
                                 <Rectangle.RenderTransform>
                                     <RotateTransform Angle="{Binding VuLeftAngle}" />
                                 </Rectangle.RenderTransform>
                             </Rectangle>
-                            <Ellipse Width="6.3" Height="6.3" Fill="#0E1620" Canvas.Left="93.85" Canvas.Top="77.05" />
+                            <Ellipse Width="{DynamicResource SkinCapSize}" Height="{DynamicResource SkinCapSize}" Fill="{DynamicResource SkinNeedleBrush}" Canvas.Left="{DynamicResource SkinCapLeft}" Canvas.Top="{DynamicResource SkinCapTop}" />
                         </Canvas>
                     </Grid>
 
@@ -201,19 +242,19 @@
                     <Grid Grid.Column="4" Width="185" Height="92">
                         <Image Style="{StaticResource RackVuFaceStyle}" />
                         <Canvas Style="{StaticResource RackVuNeedleStyle}">
-                            <Rectangle Width="1.4" Height="67.5" Fill="#0E1620"
-                                       Canvas.Left="96.3" Canvas.Top="12.7" RenderTransformOrigin="0.5,1">
+                            <Rectangle Width="{DynamicResource SkinNeedleWidth}" Height="{DynamicResource SkinNeedleLength}" Fill="{DynamicResource SkinNeedleBrush}"
+                                       Canvas.Left="{DynamicResource SkinNeedleLeft}" Canvas.Top="{DynamicResource SkinNeedleTop}" RenderTransformOrigin="0.5,1">
                                 <Rectangle.RenderTransform>
                                     <RotateTransform Angle="{Binding VuRightAngle}" />
                                 </Rectangle.RenderTransform>
                             </Rectangle>
-                            <Ellipse Width="6.3" Height="6.3" Fill="#0E1620" Canvas.Left="93.85" Canvas.Top="77.05" />
+                            <Ellipse Width="{DynamicResource SkinCapSize}" Height="{DynamicResource SkinCapSize}" Fill="{DynamicResource SkinNeedleBrush}" Canvas.Left="{DynamicResource SkinCapLeft}" Canvas.Top="{DynamicResource SkinCapTop}" />
                         </Canvas>
                     </Grid>
                     </Grid>
 
-                        <!-- B) Album art + track info (PC media session via GSMTC) -->
-                        <Grid Visibility="{Binding AlbumView, Converter={StaticResource BoolToVis}}">
+                        <!-- B) Album art + track info (PC media session via GSMTC) — visibility driven by code-behind -->
+                        <Grid x:Name="AlbumViewPanel" Visibility="Collapsed">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="156" />
                                 <ColumnDefinition Width="16" />
@@ -354,7 +395,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Style="{StaticResource RackLampStyle}" Margin="0,0,6,0"
+                                <Button Style="{StaticResource RackLampStyle}" Margin="3,0,3,0"
                                               ToolTip="{Binding TooltipText}"
                                               Tag="{Binding IsSelected, Converter={StaticResource BoolToStr}}"
                                               IsEnabled="{Binding IsEnabled}"
@@ -379,7 +420,7 @@
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Button Style="{StaticResource RackLampStyle}" Margin="0,0,6,0"
+                                <Button Style="{StaticResource RackLampStyle}" Margin="3,0,3,0"
                                               ToolTip="{Binding TooltipText}"
                                               Tag="{Binding IsSelected, Converter={StaticResource BoolToStr}}"
                                               IsEnabled="{Binding IsEnabled}"
@@ -416,13 +457,13 @@
         </Border>
 
         <!-- ================= SOUND CHAIN DRAWER ================= -->
-        <Border Grid.Row="1"
+        <Border Grid.Row="1" Grid.Column="1"
                 BorderBrush="#2A2D33"
                 BorderThickness="0,1,0,0"
                 Visibility="{Binding IsChainDrawerOpen, Converter={StaticResource BoolToVis}}">
             <!-- Brushed rack panel: this area used to be flat #0C0D10 and looked empty. -->
             <Border.Background>
-                <ImageBrush ImageSource="/Assets/Skin/panel-bg.png" Stretch="Fill" />
+                <ImageBrush ImageSource="{DynamicResource SkinMorePanel}" Stretch="Fill" />
             </Border.Background>
             <StackPanel Margin="12,10">
 
@@ -496,7 +537,7 @@
                         <ComboBox Width="130" Height="24" Style="{StaticResource DarkComboBoxStyle}"
                                   ItemsSource="{Binding RackSkins}"
                                   SelectedItem="{Binding SelectedRackSkin, Mode=TwoWay}"
-                                  DisplayMemberPath="Name" />
+                                  DisplayMemberPath="DisplayName" />
                         <Button Style="{StaticResource RackSmallButtonStyle}" Margin="10,0,0,0"
                                 Content="SETTING" FontWeight="SemiBold"
                                 Command="{Binding OpenSettingsCommand}" />

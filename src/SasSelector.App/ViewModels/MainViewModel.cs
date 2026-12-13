@@ -49,12 +49,9 @@ public sealed partial class QuickProfileItemViewModel : ObservableObject
     [ObservableProperty] private bool _isActive;
 }
 
-/// <summary>Rack skin option shown in the MORE drawer combo box.</summary>
-/// <remarks>Custom ComboBox templates bind the selection box to <c>SelectionBoxItem</c> and
-/// <c>DisplayMemberPath</c> only affects the generated dropdown items, so the closed box would
-/// show the record's synthesized ToString. Override it to show the skin name (same pattern as
-/// <see cref="SasSelector.Core.Services.AudioEndpointInfo"/>).</remarks>
-public sealed record RackSkinOption(RackSkinKind Kind, string Name, string LogoPath, string LogoOffPath)
+// (RackSkinOption enum-based record removed — rack skins are now folder-based, see ISkinService / SkinInfo.)
+
+public sealed record AlbumTransitionOption(AlbumTransitionKind Kind, string Name)
 {
     public override string ToString() => Name;
 }
@@ -68,6 +65,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly AutoPowerController _autoPowerController;
     private readonly IWindowsAudioController _audioController;
     private readonly IMediaSessionService _mediaService;
+    private readonly ISkinService _skinService;
 
     private DeviceState? _lastState;
     private ConnectionStatus _lastStatus = ConnectionStatus.Connecting;
@@ -82,7 +80,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         SoundChainEngine chainEngine,
         AutoPowerController autoPowerController,
         IWindowsAudioController audioController,
-        IMediaSessionService mediaService)
+        IMediaSessionService mediaService,
+        ISkinService skinService)
     {
         _syncService = syncService;
         _configService = configService;
@@ -91,6 +90,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _autoPowerController = autoPowerController;
         _audioController = audioController;
         _mediaService = mediaService;
+        _skinService = skinService;
+        _skinService.SkinsChanged += OnSkinsChanged;
 
         for (int i = 0; i < PortAliases.SlotCount; i++)
         {
@@ -183,6 +184,62 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     // Album view (rack centre section): the ALBUM lamp swaps the VU meters for the PC media session.
     [ObservableProperty] private bool _albumView;
+
+    // VU <-> album view transition style (MORE drawer → TRANSITION combo).
+    public IReadOnlyList<AlbumTransitionOption> AlbumTransitions { get; } =
+    [
+        new(AlbumTransitionKind.Crossfade, "크로스페이드"),
+        new(AlbumTransitionKind.FadeSlideUp, "페이드 + 슬라이드 업"),
+        new(AlbumTransitionKind.FadeScale, "페이드 + 스케일"),
+        new(AlbumTransitionKind.SlideDown, "슬라이드 다운")
+    ];
+
+    [ObservableProperty] private AlbumTransitionOption? _selectedAlbumTransition;
+    private bool _suppressAlbumTransitionSave;
+
+    partial void OnSelectedAlbumTransitionChanged(AlbumTransitionOption? value)
+    {
+        if (value is null || _suppressAlbumTransitionSave)
+            return;
+        if (_configService.Current.AlbumTransition != value.Kind)
+            _configService.Update(c => c.AlbumTransition = value.Kind);
+    }
+
+    private void SyncAlbumTransition(AppConfig cfg)
+    {
+        var opt = AlbumTransitions.FirstOrDefault(o => o.Kind == cfg.AlbumTransition) ?? AlbumTransitions[0];
+        if (ReferenceEquals(SelectedAlbumTransition, opt))
+            return;
+        _suppressAlbumTransitionSave = true;
+        try { SelectedAlbumTransition = opt; }
+        finally { _suppressAlbumTransitionSave = false; }
+    }
+
+    // Transition duration (ms) — MORE drawer numeric spinner.
+    [ObservableProperty] private int _albumTransitionMs = 200;
+    private bool _suppressTransitionMsSave;
+
+    partial void OnAlbumTransitionMsChanged(int value)
+    {
+        int c = Math.Clamp(value, 50, 1000);
+        if (c != value) { AlbumTransitionMs = c; return; }
+        if (_suppressTransitionMsSave || _configService.Current.AlbumTransitionMs == c)
+            return;
+        _configService.Update(cfg => cfg.AlbumTransitionMs = c);
+    }
+
+    private void SyncTransitionMs(AppConfig cfg)
+    {
+        int v = Math.Clamp(cfg.AlbumTransitionMs, 50, 1000);
+        if (AlbumTransitionMs == v)
+            return;
+        _suppressTransitionMsSave = true;
+        try { AlbumTransitionMs = v; }
+        finally { _suppressTransitionMsSave = false; }
+    }
+
+    [RelayCommand] private void IncrementTransitionMs() => AlbumTransitionMs = Math.Clamp(AlbumTransitionMs + 20, 50, 1000);
+    [RelayCommand] private void DecrementTransitionMs() => AlbumTransitionMs = Math.Clamp(AlbumTransitionMs - 20, 50, 1000);
     [ObservableProperty] private string _albumTitleText = string.Empty;
     [ObservableProperty] private string _albumArtistText = string.Empty;
     [ObservableProperty] private string _albumNameText = string.Empty;
@@ -206,34 +263,34 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private string _albumArtSignature = string.Empty;
     private bool _isSeeking;
 
-    // Rack skins (logo artwork between the VU meters). Each skin has a lit and an unlit (power off)
-    // logo so the logo dims together with the VU meters.
-    public IReadOnlyList<RackSkinOption> RackSkins { get; } =
-    [
-        new(RackSkinKind.Default, "기본스킨",
-            "/Assets/Skin/logo-default.png",
-            "/Assets/Skin/logo-default-off.png"),
-        new(RackSkinKind.McIntosh, "McIntosh",
-            "/Assets/Skin/logo-mcintosh.png",
-            "/Assets/Skin/logo-mcintosh-off.png")
-    ];
+    // Rack skins (folder-per-skin, runtime loaded by ISkinService). The combo lists every skin
+    // folder found under Skins\ (bundled) and %APPDATA%\SAS-Selector\Skins\ (user).
+    public ObservableCollection<SkinInfo> RackSkins { get; } = [];
 
-    [ObservableProperty] private RackSkinOption? _selectedRackSkin;
-    [ObservableProperty] private string _rackLogoSource = "/Assets/Skin/logo-default-off.png";
+    [ObservableProperty] private SkinInfo? _selectedRackSkin;
+    [ObservableProperty] private ImageSource? _rackLogoSource;
+
+    // Frame: skins with panel-frame-*/more-frame-* extend the window left/right.
+    [ObservableProperty] private bool _hasSkinFrame;
+    public bool ShowMoreFrame => HasSkinFrame && IsChainDrawerOpen;
+    partial void OnHasSkinFrameChanged(bool value) => OnPropertyChanged(nameof(ShowMoreFrame));
+    partial void OnIsChainDrawerOpenChanged(bool value) => OnPropertyChanged(nameof(ShowMoreFrame));
 
     private bool _suppressSkinSave;
 
-    partial void OnSelectedRackSkinChanged(RackSkinOption? value)
+    partial void OnSelectedRackSkinChanged(SkinInfo? value)
     {
         if (value is null)
             return;
 
+        _skinService.Apply(value);
+        HasSkinFrame = _skinService.CurrentHasFrame;
         UpdateRackLogoSource();
 
-        if (_suppressSkinSave || _configService.Current.RackSkin == value.Kind)
+        if (_suppressSkinSave || string.Equals(_configService.Current.RackSkin, value.Id, StringComparison.OrdinalIgnoreCase))
             return;
 
-        _configService.Update(c => c.RackSkin = value.Kind);
+        _configService.Update(c => c.RackSkin = value.Id);
     }
 
     partial void OnIsPoweredOnChanged(bool value) => UpdateRackLogoSource();
@@ -241,28 +298,38 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Lit logo while POWER ON, unlit artwork while POWER OFF (pre-boot shows the unlit one).</summary>
     private void UpdateRackLogoSource()
     {
-        var skin = SelectedRackSkin;
-        if (skin is null)
-            return;
-
-        RackLogoSource = IsPoweredOn ? skin.LogoPath : skin.LogoOffPath;
+        RackLogoSource = IsPoweredOn ? _skinService.CurrentLogoOn : _skinService.CurrentLogoOff;
     }
 
     private void SyncRackSkin(AppConfig cfg)
     {
-        var option = RackSkins.FirstOrDefault(s => s.Kind == cfg.RackSkin) ?? RackSkins[0];
-        if (ReferenceEquals(SelectedRackSkin, option))
+        if (RackSkins.Count != _skinService.Skins.Count || !RackSkins.SequenceEqual(_skinService.Skins))
+        {
+            RackSkins.Clear();
+            foreach (var s in _skinService.Skins)
+                RackSkins.Add(s);
+        }
+
+        var target = _skinService.Find(SelectedRackSkin?.Id ?? cfg.RackSkin) ?? _skinService.Skins.FirstOrDefault();
+        if (target is null)
             return;
 
-        _suppressSkinSave = true;
-        try
+        if (!ReferenceEquals(SelectedRackSkin, target))
         {
-            SelectedRackSkin = option;
+            _suppressSkinSave = true;
+            try { SelectedRackSkin = target; }
+            finally { _suppressSkinSave = false; }
         }
-        finally
+        else
         {
-            _suppressSkinSave = false;
+            UpdateRackLogoSource();
         }
+    }
+
+    private void OnSkinsChanged(object? sender, EventArgs e)
+    {
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+            RebuildViewFromState(_lastStatus, _lastState, _configService.Current.BuildBaseUri()));
     }
 
     public bool IsModeSelect => CurrentMode == OperatingMode.Select;
@@ -974,6 +1041,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         SyncRackSkin(cfg);
         SyncAlbumView(cfg);
+        SyncAlbumTransition(cfg);
+        SyncTransitionMs(cfg);
         SyncUiScale(cfg);
 
         RebuildQuickProfiles(cfg);

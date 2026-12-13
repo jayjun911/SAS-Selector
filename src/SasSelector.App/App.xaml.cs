@@ -61,6 +61,7 @@ public partial class App : Application
         StartSecondInstanceListener(_ipcCts.Token);
 
         _services = ConfigureServices();
+        _services.GetRequiredService<ISkinService>().Initialize();
 
         var configService = _services.GetRequiredService<IConfigService>();
         var notificationService = _services.GetRequiredService<INotificationService>();
@@ -178,6 +179,7 @@ public partial class App : Application
 
         sc.AddSingleton<IWindowsAudioController, WasapiAudioService>();
         sc.AddSingleton<IMediaSessionService, MediaSessionService>();
+        sc.AddSingleton<ISkinService, SkinService>();
         sc.AddSingleton<IEqualizerApoController, EqualizerApoService>();
         sc.AddSingleton<AutoPowerController>();
         sc.AddSingleton<SoundChainEngine>();

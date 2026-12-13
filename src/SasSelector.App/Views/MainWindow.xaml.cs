@@ -3,7 +3,9 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using SasSelector.App.Services;
+using SasSelector.Core.Models;
 using SasSelector.App.ViewModels;
 using SasSelector.Core.Diagnostics;
 using SasSelector.Core.Services;
@@ -14,6 +16,14 @@ public partial class MainWindow : Window
 {
     private readonly DeviceSyncService _syncService;
     private readonly IConfigService _configService;
+
+    // VU <-> album view transition (MORE drawer → TRANSITION).
+    private ScaleTransform? _vuScale;
+    private TranslateTransform? _vuTrans;
+    private ScaleTransform? _alScale;
+    private TranslateTransform? _alTrans;
+    private Storyboard? _albumTransitionSb;
+    private bool _albumViewReady;
 
     public MainWindow(
         MainViewModel viewModel,
@@ -39,6 +49,8 @@ public partial class MainWindow : Window
             vm.PropertyChanged += OnViewModelPropertyChanged;
 
         ApplyRackScale();
+
+        InitAlbumView((DataContext as MainViewModel)?.AlbumView ?? false);
     }
 
 
@@ -46,6 +58,140 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName == nameof(MainViewModel.UiScale))
             ApplyRackScale();
+        else if (e.PropertyName == nameof(MainViewModel.AlbumView) && DataContext is MainViewModel vm)
+            // Fixed: always crossfade, 1000 ms (selector removed from MORE per request).
+            AnimateAlbumView(vm.AlbumView, AlbumTransitionKind.Crossfade, 1000);
+    }
+
+    private void EnsureAlbumTransforms()
+    {
+        if (_vuScale is null)
+        {
+            var g = new TransformGroup();
+            _vuScale = new ScaleTransform(1, 1);
+            _vuTrans = new TranslateTransform(0, 0);
+            g.Children.Add(_vuScale);
+            g.Children.Add(_vuTrans);
+            VuView.RenderTransformOrigin = new Point(0.5, 0.5);
+            VuView.RenderTransform = g;
+        }
+        if (_alScale is null)
+        {
+            var g = new TransformGroup();
+            _alScale = new ScaleTransform(1, 1);
+            _alTrans = new TranslateTransform(0, 0);
+            g.Children.Add(_alScale);
+            g.Children.Add(_alTrans);
+            AlbumViewPanel.RenderTransformOrigin = new Point(0.5, 0.5);
+            AlbumViewPanel.RenderTransform = g;
+        }
+    }
+
+    private void ResetTransforms()
+    {
+        if (_vuScale is not null) { _vuScale.ScaleX = _vuScale.ScaleY = 1; }
+        if (_vuTrans is not null) { _vuTrans.X = _vuTrans.Y = 0; }
+        if (_alScale is not null) { _alScale.ScaleX = _alScale.ScaleY = 1; }
+        if (_alTrans is not null) { _alTrans.X = _alTrans.Y = 0; }
+    }
+
+    private void InitAlbumView(bool toAlbum)
+    {
+        EnsureAlbumTransforms();
+        ResetTransforms();
+        _albumViewReady = true;
+        VuView.Opacity = toAlbum ? 0 : 1;
+        AlbumViewPanel.Opacity = toAlbum ? 1 : 0;
+        VuView.Visibility = toAlbum ? Visibility.Collapsed : Visibility.Visible;
+        AlbumViewPanel.Visibility = toAlbum ? Visibility.Visible : Visibility.Collapsed;
+        VuView.IsHitTestVisible = !toAlbum;
+        AlbumViewPanel.IsHitTestVisible = toAlbum;
+    }
+
+    private void AnimateAlbumView(bool toAlbum, AlbumTransitionKind kind, int ms)
+    {
+        if (!_albumViewReady)
+        {
+            InitAlbumView(toAlbum);
+            return;
+        }
+
+        EnsureAlbumTransforms();
+        _albumTransitionSb?.Stop();
+
+        var incoming = toAlbum ? AlbumViewPanel : VuView;
+        var outgoing = toAlbum ? VuView : AlbumViewPanel;
+        var inScale = toAlbum ? _alScale! : _vuScale!;
+        var inTrans = toAlbum ? _alTrans! : _vuTrans!;
+        var outScale = toAlbum ? _vuScale! : _alScale!;
+        var outTrans = toAlbum ? _vuTrans! : _alTrans!;
+
+        incoming.Visibility = Visibility.Visible;
+        outgoing.Visibility = Visibility.Visible;
+        incoming.IsHitTestVisible = false;
+        outgoing.IsHitTestVisible = false;
+        Panel.SetZIndex(incoming, 1);
+        Panel.SetZIndex(outgoing, 0);
+        ResetTransforms();
+
+        double h = CenterHost.ActualHeight > 0 ? CenterHost.ActualHeight : 156.0;
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var dur = new Duration(TimeSpan.FromMilliseconds(Math.Clamp(ms, 50, 1000)));
+        var sb = new Storyboard();
+
+        void Anim(DependencyObject target, DependencyProperty prop, double from, double to)
+        {
+            var a = new DoubleAnimation(from, to, dur) { EasingFunction = ease };
+            Storyboard.SetTarget(a, target);
+            Storyboard.SetTargetProperty(a, new PropertyPath(prop));
+            sb.Children.Add(a);
+        }
+
+        incoming.Opacity = kind == AlbumTransitionKind.SlideDown ? 1 : 0;
+        outgoing.Opacity = 1;
+
+        switch (kind)
+        {
+            case AlbumTransitionKind.FadeSlideUp:
+                inTrans.Y = 14;
+                Anim(incoming, UIElement.OpacityProperty, 0, 1);
+                Anim(outgoing, UIElement.OpacityProperty, 1, 0);
+                Anim(inTrans, TranslateTransform.YProperty, 14, 0);
+                Anim(outTrans, TranslateTransform.YProperty, 0, -14);
+                break;
+            case AlbumTransitionKind.FadeScale:
+                inScale.ScaleX = inScale.ScaleY = 0.94;
+                Anim(incoming, UIElement.OpacityProperty, 0, 1);
+                Anim(outgoing, UIElement.OpacityProperty, 1, 0);
+                Anim(inScale, ScaleTransform.ScaleXProperty, 0.94, 1);
+                Anim(inScale, ScaleTransform.ScaleYProperty, 0.94, 1);
+                Anim(outScale, ScaleTransform.ScaleXProperty, 1, 0.94);
+                Anim(outScale, ScaleTransform.ScaleYProperty, 1, 0.94);
+                break;
+            case AlbumTransitionKind.SlideDown:
+                inTrans.Y = -h;
+                Anim(inTrans, TranslateTransform.YProperty, -h, 0);
+                Anim(outTrans, TranslateTransform.YProperty, 0, h);
+                break;
+            default: // Crossfade
+                Anim(incoming, UIElement.OpacityProperty, 0, 1);
+                Anim(outgoing, UIElement.OpacityProperty, 1, 0);
+                break;
+        }
+
+        sb.Completed += (_, _) =>
+        {
+            outgoing.Visibility = Visibility.Collapsed;
+            outgoing.Opacity = 1;
+            incoming.Visibility = Visibility.Visible;
+            incoming.Opacity = 1;
+            incoming.IsHitTestVisible = true;
+            outgoing.IsHitTestVisible = false;
+            Panel.SetZIndex(incoming, 0);
+            ResetTransforms();
+        };
+        _albumTransitionSb = sb;
+        sb.Begin();
     }
 
     /// <summary>

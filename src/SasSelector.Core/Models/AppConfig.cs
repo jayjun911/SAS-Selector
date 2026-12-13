@@ -18,6 +18,15 @@ public enum RackSkinKind
     McIntosh = 1
 }
 
+/// <summary>Center-section transition when toggling VU meters &lt;-&gt; album view (MORE drawer).</summary>
+public enum AlbumTransitionKind
+{
+    Crossfade = 0,
+    FadeSlideUp = 1,
+    FadeScale = 2,
+    SlideDown = 3
+}
+
 public enum NotificationStyle
 {
     WindowsDefault,
@@ -82,7 +91,10 @@ public sealed class AppConfig
 
     // App Lifecycle & Startup
     public AppTheme Theme { get; set; } = AppTheme.HiFiMidnight;
-    public RackSkinKind RackSkin { get; set; } = RackSkinKind.Default;
+
+    /// <summary>Selected rack skin = folder name under Skins\ (runtime loaded). Legacy enum values
+    /// ("Default"/"McIntosh") load as this string unchanged (JsonStringEnumConverter).</summary>
+    public string RackSkin { get; set; } = "Default";
 
     /// <summary>
     /// VU needle sensitivity trim (dB). 0 = 0 dBFS at the right stop, negative values make the needle
@@ -115,6 +127,12 @@ public sealed class AppConfig
     /// Toggled by the ALBUM lamp button left of MORE.
     /// </summary>
     public bool AlbumView { get; set; }
+
+    /// <summary>VU &lt;-&gt; album view transition style (MORE drawer → TRANSITION).</summary>
+    public AlbumTransitionKind AlbumTransition { get; set; } = AlbumTransitionKind.Crossfade;
+
+    /// <summary>Transition duration in milliseconds (MORE drawer spinner). Clamped 50..1000.</summary>
+    public int AlbumTransitionMs { get; set; } = 200;
 
     public bool LaunchOnWindowsStartup { get; set; }
     public bool StartMinimizedToTray { get; set; }
@@ -163,7 +181,9 @@ public sealed class AppConfig
         TrayPollIntervalMs = Math.Clamp(TrayPollIntervalMs, 500, 30000);
 
         if (!Enum.IsDefined(typeof(AppTheme), Theme)) Theme = AppTheme.HiFiMidnight;
-        if (!Enum.IsDefined(typeof(RackSkinKind), RackSkin)) RackSkin = RackSkinKind.Default;
+        RackSkin = string.IsNullOrWhiteSpace(RackSkin) ? "Default" : RackSkin.Trim();
+        if (!Enum.IsDefined(typeof(AlbumTransitionKind), AlbumTransition)) AlbumTransition = AlbumTransitionKind.Crossfade;
+        AlbumTransitionMs = Math.Clamp(AlbumTransitionMs <= 0 ? 200 : AlbumTransitionMs, 50, 1000);
         VuSensitivityDb = Math.Clamp(
             double.IsNaN(VuSensitivityDb) ? -15 : VuSensitivityDb,
             VuMeterScale.MinTrimDb,
@@ -246,6 +266,8 @@ public sealed class AppConfig
             VuTickMs = VuTickMs,
             UiScale = UiScale,
             AlbumView = AlbumView,
+            AlbumTransition = AlbumTransition,
+            AlbumTransitionMs = AlbumTransitionMs,
             StartMinimizedToTray = StartMinimizedToTray,
             MinimizeToTrayOnClose = MinimizeToTrayOnClose,
             CheckUpdatesOnStartup = CheckUpdatesOnStartup,
