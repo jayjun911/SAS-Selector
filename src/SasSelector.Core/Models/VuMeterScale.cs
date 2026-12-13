@@ -66,13 +66,13 @@ public static class VuMeterScale
     public sealed class BallisticsTuning
     {
         /// <summary>Rise time constant (ms). Smaller = the needle reaches a new level faster.</summary>
-        public double AttackMs { get; set; } = 45;
+        public double AttackMs { get; set; } = 20;
 
         /// <summary>Fall time constant (ms). Bigger = a mechanical VU-like decay.</summary>
-        public double ReleaseMs { get; set; } = 200;
+        public double ReleaseMs { get; set; } = 115;
 
         /// <summary>Slew-rate limit in degrees per second (never teleports on a noise spike).</summary>
-        public double MaxSlewDegPerSec { get; set; } = 1100;
+        public double MaxSlewDegPerSec { get; set; } = 2300;
     }
 
     /// <summary>Shared, mutable tuning used by <see cref="StepAngleTimed"/>.</summary>

@@ -11,5 +11,5 @@ public static class MicLevelTuning
     public static double AttackMs { get; set; } = 15;
 
     /// <summary>How fast it follows a quieter level (big = the needle falls like a real VU).</summary>
-    public static double ReleaseMs { get; set; } = 220;
+    public static double ReleaseMs { get; set; } = 210;
 }

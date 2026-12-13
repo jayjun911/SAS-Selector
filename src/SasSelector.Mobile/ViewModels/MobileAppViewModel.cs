@@ -1291,27 +1291,27 @@ public sealed partial class MobileAppViewModel : ObservableObject
     // ----- TEMP: VU responsiveness debug knobs (MORE drawer sliders, not persisted) -----
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VuAttackLabel))]
-    private double _vuAttackMs = 45;
+    private double _vuAttackMs = 20;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VuReleaseLabel))]
-    private double _vuReleaseMs = 200;
+    private double _vuReleaseMs = 115;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VuSlewLabel))]
-    private double _vuSlewDegPerSec = 1100;
+    private double _vuSlewDegPerSec = 2300;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VuTickLabel))]
-    private double _vuTickMs = 16;
+    private double _vuTickMs = 10;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VuBoostLabel))]
-    private double _vuBoostDb = 18;
+    private double _vuBoostDb = 20;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(VuGateLabel))]
-    private double _vuGateDb = -50;
+    private double _vuGateDb = -66;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MicEnvAttackLabel))]
@@ -1319,7 +1319,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(MicEnvReleaseLabel))]
-    private double _micEnvReleaseMs = 220;
+    private double _micEnvReleaseMs = 210;
 
     public string VuAttackLabel => $"{VuAttackMs:0} ms";
     public string VuReleaseLabel => $"{VuReleaseMs:0} ms";
@@ -1359,14 +1359,14 @@ public sealed partial class MobileAppViewModel : ObservableObject
     [RelayCommand]
     private void ResetVuDebugTuning()
     {
-        VuAttackMs = 45;
-        VuReleaseMs = 200;
-        VuSlewDegPerSec = 1100;
-        VuTickMs = 16;
-        VuBoostDb = 18;
-        VuGateDb = -50;
+        VuAttackMs = 20;
+        VuReleaseMs = 115;
+        VuSlewDegPerSec = 2300;
+        VuTickMs = 10;
+        VuBoostDb = 20;
+        VuGateDb = -66;
         MicEnvAttackMs = 15;
-        MicEnvReleaseMs = 220;
+        MicEnvReleaseMs = 210;
     }
 
     /// <summary>Deck visible: run the VU tick (~60 fps) and (re)start the microphone if enabled.</summary>
