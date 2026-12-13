@@ -104,6 +104,9 @@ public sealed partial class MobileAppViewModel : ObservableObject
                 AssignCommand = AssignChainSlotCommand
             });
         }
+
+        // Defaults live in the view model (debug sliders); push them into the shared tuners once.
+        ApplyVuTuning();
     }
 
     // Connection & Discovery
@@ -1285,7 +1288,88 @@ public sealed partial class MobileAppViewModel : ObservableObject
         }
     }
 
-    /// <summary>Deck visible: run the 60 ms VU tick and (re)start the microphone if enabled.</summary>
+    // ----- TEMP: VU responsiveness debug knobs (MORE drawer sliders, not persisted) -----
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VuAttackLabel))]
+    private double _vuAttackMs = 45;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VuReleaseLabel))]
+    private double _vuReleaseMs = 200;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VuSlewLabel))]
+    private double _vuSlewDegPerSec = 1100;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VuTickLabel))]
+    private double _vuTickMs = 16;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VuBoostLabel))]
+    private double _vuBoostDb = 18;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(VuGateLabel))]
+    private double _vuGateDb = -50;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MicEnvAttackLabel))]
+    private double _micEnvAttackMs = 15;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MicEnvReleaseLabel))]
+    private double _micEnvReleaseMs = 220;
+
+    public string VuAttackLabel => $"{VuAttackMs:0} ms";
+    public string VuReleaseLabel => $"{VuReleaseMs:0} ms";
+    public string VuSlewLabel => $"{VuSlewDegPerSec:0} °/s";
+    public string VuTickLabel => $"{VuTickMs:0} ms";
+    public string VuBoostLabel => $"{VuBoostDb:0} dB";
+    public string VuGateLabel => $"{VuGateDb:0} dB";
+    public string MicEnvAttackLabel => $"{MicEnvAttackMs:0} ms";
+    public string MicEnvReleaseLabel => $"{MicEnvReleaseMs:0} ms";
+
+    partial void OnVuAttackMsChanged(double value) => VuMeterScale.Tuning.AttackMs = value;
+
+    partial void OnVuReleaseMsChanged(double value) => VuMeterScale.Tuning.ReleaseMs = value;
+
+    partial void OnVuSlewDegPerSecChanged(double value) => VuMeterScale.Tuning.MaxSlewDegPerSec = value;
+
+    partial void OnVuTickMsChanged(double value)
+    {
+        if (_vuTimer is not null)
+            _vuTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(value, 8, 120));
+    }
+
+    partial void OnMicEnvAttackMsChanged(double value) => MicLevelTuning.AttackMs = value;
+
+    partial void OnMicEnvReleaseMsChanged(double value) => MicLevelTuning.ReleaseMs = value;
+
+    /// <summary>Pushes the slider values into the (shared) ballistics / smoothing tuners.</summary>
+    private void ApplyVuTuning()
+    {
+        VuMeterScale.Tuning.AttackMs = VuAttackMs;
+        VuMeterScale.Tuning.ReleaseMs = VuReleaseMs;
+        VuMeterScale.Tuning.MaxSlewDegPerSec = VuSlewDegPerSec;
+        MicLevelTuning.AttackMs = MicEnvAttackMs;
+        MicLevelTuning.ReleaseMs = MicEnvReleaseMs;
+    }
+
+    [RelayCommand]
+    private void ResetVuDebugTuning()
+    {
+        VuAttackMs = 45;
+        VuReleaseMs = 200;
+        VuSlewDegPerSec = 1100;
+        VuTickMs = 16;
+        VuBoostDb = 18;
+        VuGateDb = -50;
+        MicEnvAttackMs = 15;
+        MicEnvReleaseMs = 220;
+    }
+
+    /// <summary>Deck visible: run the VU tick (~60 fps) and (re)start the microphone if enabled.</summary>
     public void StartVu()
     {
         if (_vuTimer is null)
@@ -1295,7 +1379,7 @@ public sealed partial class MobileAppViewModel : ObservableObject
                 return;
 
             _vuTimer = dispatcher.CreateTimer();
-            _vuTimer.Interval = TimeSpan.FromMilliseconds(60);
+            _vuTimer.Interval = TimeSpan.FromMilliseconds(Math.Clamp(VuTickMs, 8, 120));
             _vuTimer.Tick += (_, _) => UpdateVu();
         }
 
@@ -1336,17 +1420,19 @@ public sealed partial class MobileAppViewModel : ObservableObject
             MicStatus = "마이크 VU 일시정지 (화면 복귀 시 재개)";
     }
 
-    /// <summary>Phone microphones are ~18 dB quieter than a line/WASAPI peak - compensate so speech
-    /// and taps actually move the needle across the scale.</summary>
-    private const double MicBoostDb = 18.0;
-
-    /// <summary>Noise gate for the mic meter (~-50 dBFS): below this the needle parks at the left stop.</summary>
-    private const float MicGatePeak = 0.0032f;
-
     private int _micTextTick;
+
+    private readonly System.Diagnostics.Stopwatch _vuClock = System.Diagnostics.Stopwatch.StartNew();
+    private long _lastVuTickMs;
 
     private void UpdateVu()
     {
+        // Real elapsed time: the beat of the tick is honest even when the UI thread is busy, so the
+        // ballistics stay frame-rate independent.
+        long nowMs = _vuClock.ElapsedMilliseconds;
+        double dtMs = _lastVuTickMs == 0 ? 16.0 : nowMs - _lastVuTickMs;
+        _lastVuTickMs = nowMs;
+
         if (!PowerOn || !_micLevel.IsRunning)
         {
             ParkVu();
@@ -1357,16 +1443,17 @@ public sealed partial class MobileAppViewModel : ObservableObject
         float peak = _micLevel.Peak;
         UpdateMicLevelText(peak);
 
-        if (peak <= MicGatePeak)
+        float gatePeak = (float)Math.Pow(10.0, Math.Clamp(VuGateDb, -70, -20) / 20.0);
+        if (peak <= gatePeak)
         {
-            if (++_vuSilenceTicks >= 3)
+            if (++_vuSilenceTicks >= 6)
                 ParkVu();
             return;
         }
 
         _vuSilenceTicks = 0;
-        double db = VuMeterScale.DbFromPeak(peak) + _config.MicTrimDb + MicBoostDb;
-        VuAngle = VuMeterScale.StepAngle(VuAngle, VuMeterScale.ToAngleFromDb(db));
+        double db = VuMeterScale.DbFromPeak(peak) + _config.MicTrimDb + VuBoostDb;
+        VuAngle = VuMeterScale.StepAngleTimed(VuAngle, VuMeterScale.ToAngleFromDb(db), dtMs);
     }
 
     private void UpdateMicLevelText(float peak)

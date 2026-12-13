@@ -97,5 +97,87 @@ public sealed class VuMeterScaleTests
         var copy = new AppConfig { VuSensitivityDb = -18 };
         Assert.Equal(-18, copy.Clone().VuSensitivityDb);
     }
+
+    [Fact]
+    public void StepAngleTimed_RisesMuchFasterThanTheLegacySixDegreeCap()
+    {
+        var tuning = VuMeterScale.Tuning;
+        double attack = tuning.AttackMs, release = tuning.ReleaseMs, slew = tuning.MaxSlewDegPerSec;
+        try
+        {
+            tuning.AttackMs = 45;
+            tuning.ReleaseMs = 200;
+            tuning.MaxSlewDegPerSec = 1100;
+
+            double angle = VuMeterScale.MinAngle;
+            for (int i = 0; i < 5; i++)   // 5 x 16 ms = 80 ms
+                angle = VuMeterScale.StepAngleTimed(angle, VuMeterScale.MaxAngle, 16);
+
+            double progress = (angle - VuMeterScale.MinAngle) / (VuMeterScale.MaxAngle - VuMeterScale.MinAngle);
+
+            // Legacy ballistics need 20 ticks (1.2 s) for the same travel; the timed one is at ~80% after 5.
+            Assert.True(progress > 0.7, $"rise progress after 80 ms was {progress:P0}");
+            Assert.True(angle < VuMeterScale.MaxAngle, "the needle must not teleport onto the target");
+        }
+        finally
+        {
+            tuning.AttackMs = attack;
+            tuning.ReleaseMs = release;
+            tuning.MaxSlewDegPerSec = slew;
+        }
+    }
+
+    [Fact]
+    public void StepAngleTimed_FallsSlowerThanItRises()
+    {
+        var tuning = VuMeterScale.Tuning;
+        double attack = tuning.AttackMs, release = tuning.ReleaseMs;
+        try
+        {
+            tuning.AttackMs = 45;
+            tuning.ReleaseMs = 200;
+
+            double up = VuMeterScale.MinAngle;
+            double down = VuMeterScale.MaxAngle;
+            for (int i = 0; i < 5; i++)
+            {
+                up = VuMeterScale.StepAngleTimed(up, VuMeterScale.MaxAngle, 16);
+                down = VuMeterScale.StepAngleTimed(down, VuMeterScale.MinAngle, 16);
+            }
+
+            double riseProgress = (up - VuMeterScale.MinAngle) / (VuMeterScale.MaxAngle - VuMeterScale.MinAngle);
+            double fallProgress = (VuMeterScale.MaxAngle - down) / (VuMeterScale.MaxAngle - VuMeterScale.MinAngle);
+            Assert.True(riseProgress > fallProgress, $"rise {riseProgress:P0} should lead fall {fallProgress:P0}");
+        }
+        finally
+        {
+            tuning.AttackMs = attack;
+            tuning.ReleaseMs = release;
+        }
+    }
+
+    [Fact]
+    public void StepAngleTimed_RespectsTheSlewLimitAndSnapsWhenClose()
+    {
+        var tuning = VuMeterScale.Tuning;
+        double slew = tuning.MaxSlewDegPerSec;
+        try
+        {
+            tuning.MaxSlewDegPerSec = 100;   // 1.6 deg per 16 ms tick
+            double step = VuMeterScale.StepAngleTimed(VuMeterScale.MinAngle, VuMeterScale.MaxAngle, 16);
+            Assert.InRange(step - VuMeterScale.MinAngle, 0.0, 1.61);
+
+            Assert.Equal(3.3, VuMeterScale.StepAngleTimed(3.0, 3.3, 16), 6);   // within 0.4° -> snap
+
+            // A garbage target parks the needle at the left stop instead of throwing/NaN.
+            double nan = VuMeterScale.StepAngleTimed(0, double.NaN, 16);
+            Assert.False(double.IsNaN(nan));
+            Assert.True(nan < 0);
+        }
+        finally
+        {
+            tuning.MaxSlewDegPerSec = slew;
+        }
+    }
 }
 

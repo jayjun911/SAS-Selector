@@ -54,7 +54,10 @@ public sealed class MicLevelService : IMicLevelService, IDisposable
         if (minBuffer <= 0)
             minBuffer = 4096;
 
-        int samples = Math.Max(1024, minBuffer / 2);
+        // Read in small chunks (6-23 ms): the old "one min-buffer read" meant a new level only every
+        // 50-160 ms, which made the needle react in visible steps. AudioRecord buffers internally, so a
+        // small read size costs nothing extra.
+        int samples = Math.Clamp(minBuffer / 2, 256, 1024);
 
         // AudioSource.Mic first: on many phones 'Unprocessed' initializes but delivers silence.
         AudioRecord? record = TryCreate(AudioSource.Mic, samples) ?? TryCreate(AudioSource.Unprocessed, samples);
@@ -81,7 +84,7 @@ public sealed class MicLevelService : IMicLevelService, IDisposable
     {
         try
         {
-            var record = new AudioRecord(source, SampleRate, ChannelIn.Mono, Encoding.Pcm16bit, samples * 2);
+            var record = new AudioRecord(source, SampleRate, ChannelIn.Mono, Encoding.Pcm16bit, samples * 4);
             if (record.State != State.Initialized)
             {
                 SafeRelease(record);
@@ -99,6 +102,10 @@ public sealed class MicLevelService : IMicLevelService, IDisposable
     private async Task LoopAsync(AudioRecord record, int samples, CancellationToken ct)
     {
         var buffer = new short[samples];
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        double lastMs = 0;
+        float envelope = 0f;
+
         while (!ct.IsCancellationRequested)
         {
             int read;
@@ -134,7 +141,21 @@ public sealed class MicLevelService : IMicLevelService, IDisposable
                     max = value;
             }
 
-            _peak = Math.Min(1f, max / 32768f);
+            // Envelope at audio rate: fast attack, slow release. The view model then sees a smooth,
+            // current level instead of a step every buffer with a long hold.
+            double nowMs = clock.Elapsed.TotalMilliseconds;
+            double dtMs = Math.Clamp(nowMs - lastMs, 1.0, 200.0);
+            lastMs = nowMs;
+
+            float level = Math.Min(1f, max / 32768f);
+            double tau = Math.Max(1.0, level > envelope ? MicLevelTuning.AttackMs : MicLevelTuning.ReleaseMs);
+            double factor = 1.0 - Math.Exp(-dtMs / tau);
+            envelope += (float)((level - envelope) * factor);
+
+            if (envelope < 1e-6f)
+                envelope = 0f;
+
+            _peak = envelope;
         }
     }
 
