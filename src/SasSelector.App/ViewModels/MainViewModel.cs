@@ -287,6 +287,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private MediaPlaybackSnapshot _mediaSnapshot = MediaPlaybackSnapshot.Empty;
     private DateTime _mediaSnapshotUtc = DateTime.UtcNow;
+
+    /// <summary>Smooth, monotonic playhead for the album progress bar (the 1 s poll jitters).</summary>
+    private readonly PlaybackProgressInterpolator _progress = new();
     private bool _mediaPollInFlight;
     private bool _suppressAlbumViewSave;
     private string _albumArtSignature = string.Empty;
@@ -653,6 +656,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
 
         var target = _mediaSnapshot.PositionForRatio(Math.Clamp(percent, 0, 100) / 100.0);
+        _progress.SetPosition(target, DateTime.UtcNow);
         await _mediaService.TrySeekAsync(target);
         await Task.Delay(200);
         await PollMediaAsync();
@@ -670,6 +674,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var snapshot = await _mediaService.GetCurrentAsync();
             _mediaSnapshot = snapshot;
             _mediaSnapshotUtc = DateTime.UtcNow;
+            _progress.Sync(snapshot, _mediaSnapshotUtc);
             ApplyMediaSnapshot(snapshot);
             UpdateMediaProgressUi();
         }
@@ -713,7 +718,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         AlbumArtBackdropSource = CreateAlbumArtSource(snapshot.AlbumArt, 48); // stretched soft backdrop
     }
 
-    /// <summary>Moves the progress bar between the 1 s polls (position + elapsed wall clock).</summary>
+    /// <summary>Moves the progress bar between the 1 s polls (monotonic playhead interpolation).</summary>
     private void UpdateMediaProgressUi()
     {
         // While the user drags the seek bar the preview owns the bar (do not fight it).
@@ -724,22 +729,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         if (!snapshot.HasSession || snapshot.Duration <= TimeSpan.Zero)
         {
             // e.g. Roon in WASAPI exclusive mode: no timeline exposed (00:00/00:00) -> show "--:--".
+            _progress.Reset();
             MediaProgressPercent = 0;
             MediaElapsedText = "--:--";
             return;
         }
 
-        var position = snapshot.Position;
-        if (snapshot.IsPlaying)
-            position += DateTime.UtcNow - _mediaSnapshotUtc;
+        long durationMs = (long)snapshot.Duration.TotalMilliseconds;
+        long positionMs = _progress.PositionMs();
+        if (positionMs > durationMs)
+            positionMs = durationMs;
 
-        if (position < TimeSpan.Zero)
-            position = TimeSpan.Zero;
-        if (position > snapshot.Duration)
-            position = snapshot.Duration;
-
-        MediaElapsedText = MediaPlaybackSnapshot.FormatClock(position);
-        double percent = position.TotalMilliseconds / snapshot.Duration.TotalMilliseconds * 100.0;
+        MediaElapsedText = MediaPlaybackSnapshot.FormatClock(TimeSpan.FromMilliseconds(positionMs));
+        double percent = durationMs > 0 ? positionMs * 100.0 / durationMs : 0;
         MediaProgressPercent = double.IsNaN(percent) ? 0 : Math.Clamp(percent, 0, 100);
     }
 

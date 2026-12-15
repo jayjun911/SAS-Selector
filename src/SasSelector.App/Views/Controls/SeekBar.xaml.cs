@@ -90,7 +90,9 @@ public partial class SeekBar : UserControl
 
         // Width is only touched when the track size changes (layout); the per-tick progress update
         // rides the ScaleTransform (render only) so the album view no longer re-lays out 100x/s.
-        if (Math.Abs(Fill.Width - available) > 0.5)
+        // NOTE: Width starts as NaN ("Auto"), so NaN must be treated as "needs a value" - comparing
+        // with > alone left the fill at auto (zero) width and the progress bar looked empty.
+        if (double.IsNaN(Fill.Width) || Math.Abs(Fill.Width - available) > 0.5)
             Fill.Width = available;
 
         FillScale.ScaleX = percent / 100.0;
