@@ -1,31 +1,25 @@
-# S.A.S Selector v1.2.0 (Windows · Android · iOS)
+# S.A.S Selector v1.2.1 (Windows)
 
-**S.A.S Selector (by HiFiDigi Club)** 하드웨어를 **Windows PC**, **Android**, **iPhone (iOS)** 에서 제어하는 통합 릴리스입니다.  
-Windows 데스크톱은 하드웨어 제어 + Windows 오디오 체인 관리, 모바일은 기기 제어·별칭·IP 자동 추적·사운드 체인에 집중합니다.
+**S.A.S Selector (by HiFiDigi Club)** Windows 데스크톱 **유지보수 릴리스**입니다.  
+Android · iOS 앱은 v1.2.0과 동일하며, 이번 릴리스에는 **Windows 설치본만** 포함됩니다.
 
 > 📖 Windows 상세 설명서: **[한글 사용설명서](docs/USER_GUIDE.ko.md)**
 
 ---
 
-## ✨ v1.2.0 변경 사항
+## ✨ v1.2.1 변경 사항
 
 ### 💻 Windows Desktop
-1. **새 앱 아이콘 적용** — EXE·작업표시줄·트레이·설치본 아이콘을 새 S.A.S 랙 이미지로 교체했습니다.
-2. **런타임 스킨 세트** — `Skins\Default`와 `Skins\McIntosh`를 설치본에 포함했습니다. MORE 드로어의 `SKIN` 콤보에서 전환할 수 있고, McIntosh 스킨에는 전용 패널 프레임·폰트(Orbitron)가 포함됩니다.
-3. **설치본/버전** — Windows 설치본을 **1.2.0**으로 재빌드했습니다. 기존 설치본 위에 덮어 설치하면 됩니다.
-
-### 📱 Android
-- **새 앱 아이콘** 적용.
-- 기존 **폰 MediaSession 미디어 바/패널**은 그대로 유지됩니다(Spotify·Apple Music·YouTube Music 등).
-- 버전 표기 **1.2.0** (versionCode 5).
-
-### 🍎 iPhone / iPad
-- **새 앱 아이콘** 적용.
-- **폰 마이크 VU 지원** — 설정 → `VU 미터` 탭에서 `VU 미터 · 폰 마이크`를 켜면 iOS 마이크 권한을 요청하고, 수음 레벨로 랙 VU 바늘이 움직입니다.
-  - 직접 설치: **S.A.S Selector** 권한 팝업/설정
-  - LiveContainer 설치: **LiveContainer** 권한(호스트 전역)으로 표시되며, 한 번 허용하면 LiveContainer 안의 앱에 공통 적용됩니다.
-- **iOS 미디어 컨트롤 제거** — iOS는 다른 앱의 Now Playing 정보를 읽는 공개 API가 없어, 하단 미디어 바/패널/설정 카드를 iOS에서 숨겼습니다. Android의 미디어 바는 유지됩니다.
-- 버전 표기 **1.2.0** (build 5).
+1. **간헐적 “창 멈춤 · 검은/하얀 화면 · 입력 불가” 수정 (재시작해야 풀리던 문제)**
+   - 앨범 뷰 배경의 대형 `BlurEffect`(+`BitmapCache`)가 원격 데스크톱 등 소프트웨어 렌더링 환경에서 WPF **렌더 스레드를 100% CPU 무한 루프**에 빠뜨려 창이 멈추던 문제를 제거했습니다. 이제 **48px 축소 아트를 늘려** 부드러운 배경을 만듭니다(같은 블러 느낌, 렌더 부하 없음).
+   - 앨범 진행바가 매 틱 레이아웃을 다시 계산하지 않도록 `RenderTransform` 기반으로 변경했습니다.
+2. **앨범 뷰 ↔ VU 전환 안정화 (크로스페이드 1000ms 유지)**
+   - 전환 도중 다시 토글해도 이전 애니메이션 콜백이 화면을 덮어쓰지 않도록 가드를 추가했습니다. “번쩍하고 VU로 되돌아가던” 증상과 앨범 상태가 저장값과 어긋나던 문제를 수정했습니다.
+3. **UI 램프/버튼 상태 갱신 누락 수정**
+   - 스냅샷 · 설정 · 스킨 이벤트가 오래된 기기 상태로 화면을 덮어쓰지 않도록 **최신 상태 · 순서 기준**으로 통일했습니다.
+   - 설정 저장(`Update`)을 원자적으로 처리해 백그라운드 저장과 겹칠 때 이전 값이 되살아나는 문제를 수정했습니다.
+4. **UI 스레드 부하 감소**
+   - 미디어 세션(GSMTC) 조회와 WASAPI 피크 샘플링을 백그라운드로 분리하고, UI는 캐시만 읽습니다. VU 틱마다 설정 전체를 복제하던 동작도 제거했습니다.
 
 ---
 
@@ -33,35 +27,22 @@ Windows 데스크톱은 하드웨어 제어 + Windows 오디오 체인 관리, �
 
 | 플랫폼 | 배포 파일 | 비고 |
 | --- | --- | --- |
-| **Windows 10 / 11 (x64)** | **`SAS-Selector-Setup-1.2.0.exe`** | Inno Setup 6, `.NET 10` 런타임 내장, 시작 시 자동 실행 옵션 |
-| **Android (`arm64-v8a`)** | **`SAS-Selector-Android.apk`** | 64비트 ARM 기기용 APK 직접 설치 |
-| **iPhone / iPad (`arm64`)** | **`SAS-Selector-iOS-sideload.ipa`** | 미서명 IPA — **Sideloadly / AltStore / SideStore**로 본인 Apple ID 서명 후 설치 |
+| **Windows 10 / 11 (x64)** | **`SAS-Selector-Setup-1.2.1.exe`** | Inno Setup 6, `.NET 10` 런타임 내장, 시작 시 자동 실행 옵션 |
+
+- Android APK · iOS IPA는 **v1.2.0 릴리스 자산**을 그대로 사용합니다.
 
 ---
 
-## 설치 및 권한 안내
+## 설치 안내
 
 ### 💻 Windows
-- 기존 앱을 종료한 뒤 새 설치본을 실행하세요.
-- 작업표시줄에 옛 아이콘이 남으면 **고정 해제 → 새 바로가기 재고정** 또는 **재부팅**으로 Windows 아이콘 캐시를 갱신하세요.
-- 설치 폴더에 `Skins\Default`, `Skins\McIntosh`가 포함됩니다.
-
-### 🤖 Android
-- 최초 설치 시 **출처를 알 수 없는 앱 설치 허용**이 필요합니다.
-- `arm64-v8a` 전용입니다.
-
-### 🍎 iOS
-- 미서명 IPA이므로 **Sideloadly / AltStore / SideStore**로 재서명해 설치하세요.
-- 무료 Apple ID는 **7일마다 재서명**이 필요합니다.
-- 첫 실행 시 **로컬 네트워크 권한**을 허용해야 기기 탐색/제어가 동작합니다.
-- 마이크 VU를 켤 때 **마이크 권한**을 허용하세요. 거부한 경우 설정 → 개인정보 보호 및 보안 → 마이크에서 직접 켜야 합니다.
+- 기존 앱을 종료한 뒤 새 설치본을 실행하세요. 설정(`%APPDATA%\SAS-Selector\config.json`)과 스킨은 그대로 유지됩니다.
+- 설치는 기존 폴더(`%LOCALAPPDATA%\Programs\SAS-Selector`)에 덮어쓰기로 반영됩니다.
 
 ---
 
 ## 제한 사항
 
 - **iOS 미디어 컨트롤 미지원**: iOS 공개 API 정책상 다른 앱의 재생 정보를 읽을 수 없습니다. Android는 기존 미디어 바를 사용합니다.
-- **LiveContainer 마이크 권한은 전역**: LiveContainer 호스트에 허용되며 앱별 개별 제어는 지원되지 않습니다. 앱별 권한이 필요하면 직접 설치하세요.
 - **모바일 기능 범위**: Windows 전용 기능(Windows 재생 장치 전환, 전역 단축키, 이벤트 트리거, WASAPI 자동 전원, 다중 테마)은 모바일에 포함되지 않습니다.
-- **ARP/MAC 검색 미지원**: 모바일은 현재 Wi-Fi `/24` 서브넷 HTTP 스캔으로 기기를 찾습니다.
 - 기기 본체의 로컬 `SETTING` 메뉴가 열려 있는 동안에는 펌웨어 사양상 원격 제어가 잠깁니다.
