@@ -6,7 +6,13 @@
     <!-- Click/drag seekable progress bar: 4px bar with a taller (14px) hit area. -->
     <Grid x:Name="Root" Background="Transparent" Cursor="Hand">
         <Border Height="4" CornerRadius="2" Background="#2A2D33" VerticalAlignment="Center" />
+        <!-- The fill is sized to the track once (on resize) and the progress is driven by a
+             RenderTransform, so a progress tick never invalidates layout. -->
         <Border x:Name="Fill" Height="4" CornerRadius="2" Background="#D7DAE0"
-                VerticalAlignment="Center" HorizontalAlignment="Left" />
+                VerticalAlignment="Center" HorizontalAlignment="Left" RenderTransformOrigin="0,0.5">
+            <Border.RenderTransform>
+                <ScaleTransform x:Name="FillScale" ScaleX="0" ScaleY="1" />
+            </Border.RenderTransform>
+        </Border>
     </Grid>
 </UserControl>

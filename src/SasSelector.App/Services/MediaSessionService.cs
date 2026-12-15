@@ -1,3 +1,4 @@
+using System.Threading;
 using SasSelector.Core.Models;
 using Windows.Media.Control;
 using Windows.Storage.Streams;
@@ -39,23 +40,57 @@ public sealed class MediaSessionService : IMediaSessionService
 {
     private const ulong MaxThumbnailBytes = 4_000_000;
     private const uint ReadChunk = 65_536;
+    private static readonly TimeSpan ActivityRefreshInterval = TimeSpan.FromMilliseconds(500);
 
-    private GlobalSystemMediaTransportControlsSessionManager? _manager;
-    private bool _managerRequestInFlight;
+    private readonly object _activityGate = new();
+    private readonly System.Threading.Timer _activityTimer;
+    private volatile GlobalSystemMediaTransportControlsSessionManager? _manager;
+    private int _managerRequestInFlight;
+    private MediaSessionActivity _cachedActivity = MediaSessionActivity.Empty;
     private string? _artSignature;
     private byte[]? _artBytes;
 
+    public MediaSessionService()
+    {
+        // GSMTC is refreshed on a background timer and the UI only reads the cache: a slow media
+        // session RPC can no longer stall the dispatcher thread (the 10 ms VU tick used to call
+        // into WinRT synchronously on the UI thread six times per second).
+        _activityTimer = new System.Threading.Timer(
+            _ => RefreshActivity(),
+            null,
+            ActivityRefreshInterval,
+            ActivityRefreshInterval);
+    }
+
     /// <summary>
-    /// Reads the media session state synchronously from the cached manager (no async metadata call), so it
-    /// is cheap enough for the 500 ms Auto Power tick. The manager is requested once in the background.
+    /// Reads the last cached media session state. Never touches WinRT, so it is cheap enough for
+    /// the 60 ms UI tick.
     /// </summary>
     public MediaSessionActivity GetActivity()
     {
-        _ = GetManagerAsync();   // fire-and-forget; no-op once the manager is cached
+        lock (_activityGate)
+        {
+            return _cachedActivity;
+        }
+    }
 
+    private void RefreshActivity()
+    {
+        var activity = ReadActivity();
+        lock (_activityGate)
+        {
+            _cachedActivity = activity;
+        }
+    }
+
+    private MediaSessionActivity ReadActivity()
+    {
         var manager = _manager;
         if (manager is null)
+        {
+            _ = GetManagerAsync();   // background request; no-op once the manager is cached
             return MediaSessionActivity.Empty;
+        }
 
         try
         {
@@ -99,7 +134,10 @@ public sealed class MediaSessionService : IMediaSessionService
         }
     }
 
-    public async Task<MediaPlaybackSnapshot> GetCurrentAsync()
+    /// <summary>Reads the current session on a worker thread (never on the UI dispatcher).</summary>
+    public Task<MediaPlaybackSnapshot> GetCurrentAsync() => Task.Run(ReadCurrentAsync);
+
+    private async Task<MediaPlaybackSnapshot> ReadCurrentAsync()
     {
         try
         {
@@ -146,7 +184,9 @@ public sealed class MediaSessionService : IMediaSessionService
         }
     }
 
-    public async Task<bool> TryTogglePlayPauseAsync()
+    public Task<bool> TryTogglePlayPauseAsync() => Task.Run(TryTogglePlayPauseCoreAsync);
+
+    private async Task<bool> TryTogglePlayPauseCoreAsync()
     {
         try
         {
@@ -175,37 +215,41 @@ public sealed class MediaSessionService : IMediaSessionService
         TryRunAsync(session => session.TryChangePlaybackPositionAsync(position.Ticks));
 
     /// <summary>Runs a transport command on the current session (best effort, never throws).</summary>
-    private async Task<bool> TryRunAsync(
-        Func<GlobalSystemMediaTransportControlsSession, Windows.Foundation.IAsyncOperation<bool>> action)
-    {
-        try
+    private Task<bool> TryRunAsync(
+        Func<GlobalSystemMediaTransportControlsSession, Windows.Foundation.IAsyncOperation<bool>> action) =>
+        Task.Run(async () =>
         {
-            var manager = await GetManagerAsync();
-            if (manager is null)
-                return false;
+            try
+            {
+                var manager = await GetManagerAsync();
+                if (manager is null)
+                    return false;
 
-            var session = ResolveSession(manager);
-            return session is not null && await action(session);
-        }
-        catch
-        {
-            return false;
-        }
-    }
+                var session = ResolveSession(manager);
+                return session is not null && await action(session);
+            }
+            catch
+            {
+                return false;
+            }
+        });
 
     private async Task<GlobalSystemMediaTransportControlsSessionManager?> GetManagerAsync()
     {
-        if (_manager is not null)
+        var manager = _manager;
+        if (manager is not null)
+            return manager;
+
+        // Only one RequestAsync at a time.
+        if (Interlocked.CompareExchange(ref _managerRequestInFlight, 1, 0) != 0)
             return _manager;
 
-        // Only one RequestAsync at a time (GetActivity() calls this fire-and-forget every 500 ms).
-        if (_managerRequestInFlight)
-            return null;
-
-        _managerRequestInFlight = true;
         try
         {
-            _manager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+            // Task.Run keeps the WinRT request and its continuation on a thread-pool thread (no
+            // SynchronizationContext), so it can never block or marshal back onto the UI thread.
+            _manager = await Task.Run(async () =>
+                await GlobalSystemMediaTransportControlsSessionManager.RequestAsync()).ConfigureAwait(false);
         }
         catch
         {
@@ -213,7 +257,7 @@ public sealed class MediaSessionService : IMediaSessionService
         }
         finally
         {
-            _managerRequestInFlight = false;
+            Interlocked.Exchange(ref _managerRequestInFlight, 0);
         }
 
         return _manager;

@@ -1,3 +1,4 @@
+using System.Threading;
 using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
 using SasSelector.App.Interop;
@@ -9,13 +10,28 @@ namespace SasSelector.App.Services;
 
 public sealed class WasapiAudioService : IWindowsAudioController, IMMNotificationClient, IDisposable
 {
+    private static readonly TimeSpan PeakPollInterval = TimeSpan.FromMilliseconds(20);
+    private const long PeakStaleMs = 1000;
+
     private readonly MMDeviceEnumerator _enumerator;
-    private readonly object _gate = new();
+
+    // Background-only COM objects + peak cache. The UI thread must never touch a COM object that
+    // another thread owns (and must never block on a lock held while a COM call is in flight): the
+    // VU meter tick used to lock _gate every 10 ms while the Auto Power thread enumerated audio
+    // sessions inside the same lock. Now the UI only reads these cached floats.
+    private readonly object _bgGate = new();
+    private readonly System.Threading.Timer _peakTimer;
+    private MMDeviceEnumerator? _backgroundEnumerator;
+    private float _peakLeft;
+    private float _peakRight;
+    private bool _peakValid;
+    private long _peakStampMs;
 
     public WasapiAudioService()
     {
         _enumerator = new MMDeviceEnumerator();
         _enumerator.RegisterEndpointNotificationCallback(this);
+        _peakTimer = new System.Threading.Timer(_ => PollPeaks(), null, PeakPollInterval, PeakPollInterval);
     }
 
     public event EventHandler<string>? DefaultPlaybackDeviceChanged;
@@ -69,11 +85,13 @@ public sealed class WasapiAudioService : IWindowsAudioController, IMMNotificatio
     {
         try
         {
-            lock (_gate)
+            lock (_bgGate)
             {
+                var enumerator = _backgroundEnumerator ??= new MMDeviceEnumerator();
+
                 if (scope == AutoPowerAudioScope.AllPlaybackDevices)
                 {
-                    foreach (var dev in _enumerator.EnumerateAudioEndPoints(DataFlow.Render, NaudioDeviceState.Active))
+                    foreach (var dev in enumerator.EnumerateAudioEndPoints(DataFlow.Render, NaudioDeviceState.Active))
                     {
                         using (dev)
                         {
@@ -84,10 +102,10 @@ public sealed class WasapiAudioService : IWindowsAudioController, IMMNotificatio
                     return false;
                 }
 
-                if (!_enumerator.HasDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia))
+                if (!enumerator.HasDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia))
                     return false;
 
-                using var defDev = _enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                using var defDev = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
                 if (scope == AutoPowerAudioScope.MappedPcDevicesOnly &&
                     mappedPlaybackDeviceIds.Count > 0 &&
                     !mappedPlaybackDeviceIds.Contains(defDev.ID))
@@ -104,31 +122,53 @@ public sealed class WasapiAudioService : IWindowsAudioController, IMMNotificatio
         }
     }
 
+    /// <summary>
+    /// Returns the last sampled peak level (0..1) of the default playback device. Runs non-blocking on
+    /// the UI thread: the samples are collected on a background timer (see <see cref="PollPeaks"/>).
+    /// </summary>
     public bool TryGetPlaybackPeakLevels(out float left, out float right)
     {
-        left = 0f;
-        right = 0f;
+        left = _peakLeft;
+        right = _peakRight;
 
+        if (Environment.TickCount64 - Interlocked.Read(ref _peakStampMs) > PeakStaleMs)
+            return false;
+
+        return _peakValid;
+    }
+
+    private void PollPeaks()
+    {
         try
         {
-            lock (_gate)
+            lock (_bgGate)
             {
-                if (!_enumerator.HasDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia))
-                    return false;
+                var enumerator = _backgroundEnumerator ??= new MMDeviceEnumerator();
+                bool valid = false;
+                float left = 0f, right = 0f;
 
-                using var device = _enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-                var peaks = device.AudioMeterInformation.PeakValues;
-                if (peaks is null || peaks.Count == 0)
-                    return false;
+                if (enumerator.HasDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia))
+                {
+                    using var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                    var peaks = device.AudioMeterInformation.PeakValues;
+                    if (peaks is not null && peaks.Count > 0)
+                    {
+                        left = Math.Clamp(peaks[0], 0f, 1f);
+                        right = Math.Clamp(peaks.Count > 1 ? peaks[1] : peaks[0], 0f, 1f);
+                        valid = true;
+                    }
+                }
 
-                left = Math.Clamp(peaks[0], 0f, 1f);
-                right = Math.Clamp(peaks.Count > 1 ? peaks[1] : peaks[0], 0f, 1f);
-                return true;
+                _peakLeft = left;
+                _peakRight = right;
+                _peakValid = valid;
+                Interlocked.Exchange(ref _peakStampMs, Environment.TickCount64);
             }
         }
         catch
         {
-            return false;
+            _peakValid = false;
+            Interlocked.Exchange(ref _peakStampMs, Environment.TickCount64);
         }
     }
 
@@ -199,11 +239,25 @@ public sealed class WasapiAudioService : IWindowsAudioController, IMMNotificatio
     {
         try
         {
+            _peakTimer.Dispose();
+        }
+        catch
+        {
+        }
+
+        try
+        {
             _enumerator.UnregisterEndpointNotificationCallback(this);
         }
         catch
         {
         }
         _enumerator.Dispose();
+
+        lock (_bgGate)
+        {
+            _backgroundEnumerator?.Dispose();
+            _backgroundEnumerator = null;
+        }
     }
 }

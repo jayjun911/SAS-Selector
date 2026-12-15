@@ -87,7 +87,13 @@ public partial class SeekBar : UserControl
             return;
 
         double percent = double.IsNaN(Percent) ? 0 : Math.Clamp(Percent, 0, 100);
-        Fill.Width = available * percent / 100.0;
+
+        // Width is only touched when the track size changes (layout); the per-tick progress update
+        // rides the ScaleTransform (render only) so the album view no longer re-lays out 100x/s.
+        if (Math.Abs(Fill.Width - available) > 0.5)
+            Fill.Width = available;
+
+        FillScale.ScaleX = percent / 100.0;
     }
 
     private double PercentAt(Point position)

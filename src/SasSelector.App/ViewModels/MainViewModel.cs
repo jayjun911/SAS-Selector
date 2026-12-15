@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.IO;
+using System.Threading;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -73,6 +74,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _vuTimer;
     private readonly DispatcherTimer _mediaTimer;
 
+    // Snapshot of the config, refreshed on ConfigChanged. The 60-200 ms UI tick used to call
+    // IConfigService.Current (a full AppConfig clone) on every tick - 100 allocations/s of
+    // shortcuts/profiles/triggers at the 10 ms setting.
+    private volatile AppConfig? _cfgSnapshot;
+
+    // Album view state: only a *changed* persisted value may override the local toggle, so the
+    // periodic snapshot rebuild can never flip the view back while a save is in flight.
+    private bool _configAlbumView;
+
+    // Snapshot ordering: keep the newest snapshot rebuild, even if dispatcher callbacks race.
+    private int _snapshotSeq;
+    private int _appliedSnapshotSeq;
+
     public MainViewModel(
         DeviceSyncService syncService,
         IConfigService configService,
@@ -117,6 +131,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _mediaTimer.Tick += (_, _) => _ = PollMediaAsync();
 
         UiScale = _configService.Current.UiScale;
+
+        var startupCfg = _configService.Current;
+        _cfgSnapshot = startupCfg;
+        _configAlbumView = startupCfg.AlbumView;
+        if (_configAlbumView)
+        {
+            _suppressAlbumViewSave = true;
+            try { AlbumView = true; }
+            finally { _suppressAlbumViewSave = false; }
+        }
+
         RebuildViewFromState(_syncService.Status, _syncService.CurrentState, _syncService.ActiveBaseUri);
         _vuTimer = new DispatcherTimer(DispatcherPriority.Render)
         {
@@ -256,6 +281,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private double _mediaProgressPercent;
     [ObservableProperty] private ImageSource? _albumArtSource;
 
+    /// <summary>Tiny (48 px) copy of the album art used as a soft, stretched backdrop - replaces the
+    /// GPU/software BlurEffect that could spin the WPF render thread.</summary>
+    [ObservableProperty] private ImageSource? _albumArtBackdropSource;
+
     private MediaPlaybackSnapshot _mediaSnapshot = MediaPlaybackSnapshot.Empty;
     private DateTime _mediaSnapshotUtc = DateTime.UtcNow;
     private bool _mediaPollInFlight;
@@ -329,7 +358,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void OnSkinsChanged(object? sender, EventArgs e)
     {
         Application.Current?.Dispatcher.BeginInvoke(() =>
-            RebuildViewFromState(_lastStatus, _lastState, _configService.Current.BuildBaseUri()));
+            RebuildViewFromState(
+                _lastStatus,
+                _syncService.CurrentState ?? _lastState,
+                _configService.Current.BuildBaseUri()));
     }
 
     public bool IsModeSelect => CurrentMode == OperatingMode.Select;
@@ -447,7 +479,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         // Ballistics come from the VU 미터 settings tab, and the step is time based so the needle
         // behaves the same whatever tick interval the user picked.
-        var vuCfg = _configService.Current;
+        var vuCfg = _cfgSnapshot ?? _configService.Current;
         VuMeterScale.Tuning.AttackMs = vuCfg.VuAttackMs;
         VuMeterScale.Tuning.ReleaseMs = vuCfg.VuReleaseMs;
         VuMeterScale.Tuning.MaxSlewDegPerSec = vuCfg.VuSlewDegPerSec;
@@ -488,7 +520,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void OnUiTick()
     {
         // The tick interval is a user setting (settings › VU 미터); apply it without restarting the timer.
-        var cfg = _configService.Current;
+        var cfg = _cfgSnapshot ?? _configService.Current;
         if (cfg.VuTickMs != _appliedVuTickMs)
         {
             _appliedVuTickMs = cfg.VuTickMs;
@@ -523,7 +555,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _mediaTimer.Stop();
         }
 
-        if (_suppressAlbumViewSave || _configService.Current.AlbumView == value)
+        if (_suppressAlbumViewSave)
+            return;
+
+        // Remember the value we are persisting: SyncAlbumView compares against this instead of the
+        // view model value, so a rebuild cannot undo the toggle.
+        _configAlbumView = value;
+
+        if (_configService.Current.AlbumView == value)
             return;
 
         _configService.Update(c => c.AlbumView = value);
@@ -531,6 +570,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void SyncAlbumView(AppConfig cfg)
     {
+        // Only adopt a persisted value that really changed outside this view model (e.g. a manual
+        // config edit). Passing snapshot rebuilds must never bounce the view back.
+        if (cfg.AlbumView == _configAlbumView)
+            return;
+
+        _configAlbumView = cfg.AlbumView;
         if (AlbumView == cfg.AlbumView)
             return;
 
@@ -664,7 +709,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             return;
 
         _albumArtSignature = signature;
-        AlbumArtSource = CreateAlbumArtSource(snapshot.AlbumArt);
+        AlbumArtSource = CreateAlbumArtSource(snapshot.AlbumArt, 320);      // 156 DIP artwork at 2x
+        AlbumArtBackdropSource = CreateAlbumArtSource(snapshot.AlbumArt, 48); // stretched soft backdrop
     }
 
     /// <summary>Moves the progress bar between the 1 s polls (position + elapsed wall clock).</summary>
@@ -697,8 +743,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         MediaProgressPercent = double.IsNaN(percent) ? 0 : Math.Clamp(percent, 0, 100);
     }
 
-    /// <summary>Decodes the GSMTC thumbnail to a frozen bitmap (132 DIP art decoded at 264 px).</summary>
-    private static ImageSource? CreateAlbumArtSource(byte[]? bytes)
+    /// <summary>Decodes the GSMTC thumbnail to a frozen bitmap at the requested decode width.</summary>
+    private static ImageSource? CreateAlbumArtSource(byte[]? bytes, int decodeWidth)
     {
         if (bytes is not { Length: > 0 })
             return null;
@@ -709,7 +755,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var image = new BitmapImage();
             image.BeginInit();
             image.CacheOption = BitmapCacheOption.OnLoad;
-            image.DecodePixelWidth = 320;   // 156 DIP artwork at 2x
+            image.DecodePixelWidth = decodeWidth;
             image.StreamSource = stream;
             image.EndInit();
             image.Freeze();
@@ -1017,14 +1063,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void OnSnapshotChanged(object? sender, SyncSnapshot snapshot)
     {
+        int seq = Interlocked.Increment(ref _snapshotSeq);
         Application.Current?.Dispatcher.BeginInvoke(() =>
-            RebuildViewFromState(snapshot.Status, snapshot.State, snapshot.ActiveBaseUri));
+        {
+            // Drop an older snapshot that was queued behind a newer one (out-of-order raise).
+            if (seq < _appliedSnapshotSeq)
+                return;
+
+            _appliedSnapshotSeq = seq;
+            RebuildViewFromState(snapshot.Status, snapshot.State, snapshot.ActiveBaseUri);
+        });
     }
 
     private void OnConfigChanged(object? sender, AppConfig updated)
     {
+        _cfgSnapshot = updated;
         Application.Current?.Dispatcher.BeginInvoke(() =>
-            RebuildViewFromState(_lastStatus, _lastState, updated.BuildBaseUri()));
+            RebuildViewFromState(_lastStatus, _syncService.CurrentState ?? _lastState, updated.BuildBaseUri()));
     }
 
     private void OnActiveProfileChanged(object? sender, Guid? activeId)

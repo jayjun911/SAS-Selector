@@ -168,18 +168,17 @@
                     <TextBlock Text="SRC" Style="{StaticResource RackGroupLabelStyle}" />
                 </StackPanel>
 
-                <!-- Blurred album art backdrop (ALBUM view only): spread edge-to-edge between the two
+                <!-- Album art backdrop (ALBUM view only): spread edge-to-edge between the two
                      vertical dividers (column 5..7 = divider line to divider line) behind an alpha
                      gradient so the track info stays legible. Drawn BEFORE the separators so the
-                     divider lines stay on top; CacheMode avoids re-blurring every frame. -->
+                     divider lines stay on top. The soft "blurred" look comes from a tiny (48 px)
+                     copy of the artwork stretched to fill - no BlurEffect / BitmapCache, which
+                     kept the WPF render thread busy on software (RDP) rendering and could stall
+                     the whole window. -->
                 <Grid Grid.Column="5" Grid.ColumnSpan="3" Margin="10,6,10,6" ClipToBounds="True"
                       Visibility="{Binding AlbumView, Converter={StaticResource BoolToVis}}">
-                    <Image Source="{Binding AlbumArtSource}" Stretch="UniformToFill" Opacity="0.8"
-                           RenderOptions.BitmapScalingMode="LowQuality" CacheMode="BitmapCache">
-                        <Image.Effect>
-                            <BlurEffect Radius="28" KernelType="Gaussian" />
-                        </Image.Effect>
-                    </Image>
+                    <Image Source="{Binding AlbumArtBackdropSource}" Stretch="UniformToFill" Opacity="0.8"
+                           RenderOptions.BitmapScalingMode="LowQuality" />
                     <Border>
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">

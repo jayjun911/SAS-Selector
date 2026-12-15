@@ -59,6 +59,8 @@ namespace RenderProbe
             var art = MakeArt();
             vmType.GetProperty("AlbumView").SetValue(vm, true);
             vmType.GetProperty("AlbumArtSource").SetValue(vm, art);
+            // The backdrop image uses its own (tiny, stretched) copy of the artwork.
+            vmType.GetProperty("AlbumArtBackdropSource").SetValue(vm, art);
 
             var root = (FrameworkElement)win.Content;
             root.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));

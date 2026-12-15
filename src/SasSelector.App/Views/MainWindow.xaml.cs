@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private TranslateTransform? _alTrans;
     private Storyboard? _albumTransitionSb;
     private bool _albumViewReady;
+    private int _albumTransitionGen;
 
     public MainWindow(
         MainViewModel viewModel,
@@ -97,6 +98,12 @@ public partial class MainWindow : Window
 
     private void InitAlbumView(bool toAlbum)
     {
+        // Any transition still running belongs to an older state: stop it and invalidate its
+        // Completed callback so it cannot touch the panels after this point.
+        _albumTransitionSb?.Stop();
+        _albumTransitionSb = null;
+        _albumTransitionGen++;
+
         EnsureAlbumTransforms();
         ResetTransforms();
         _albumViewReady = true;
@@ -117,7 +124,6 @@ public partial class MainWindow : Window
         }
 
         EnsureAlbumTransforms();
-        _albumTransitionSb?.Stop();
 
         var incoming = toAlbum ? AlbumViewPanel : VuView;
         var outgoing = toAlbum ? VuView : AlbumViewPanel;
@@ -125,6 +131,15 @@ public partial class MainWindow : Window
         var inTrans = toAlbum ? _alTrans! : _vuTrans!;
         var outScale = toAlbum ? _vuScale! : _alScale!;
         var outTrans = toAlbum ? _vuTrans! : _alTrans!;
+
+        // Start from what is actually on screen right now. Stopping the old storyboard would
+        // otherwise snap both opacities back to their base values and flash the incoming panel.
+        double inFrom = incoming.Opacity;
+        double outFrom = outgoing.Opacity;
+
+        _albumTransitionSb?.Stop();
+        _albumTransitionSb = null;
+        int gen = ++_albumTransitionGen;
 
         incoming.Visibility = Visibility.Visible;
         outgoing.Visibility = Visibility.Visible;
@@ -141,28 +156,34 @@ public partial class MainWindow : Window
 
         void Anim(DependencyObject target, DependencyProperty prop, double from, double to)
         {
-            var a = new DoubleAnimation(from, to, dur) { EasingFunction = ease };
+            // FillBehavior.Stop: when the animation ends the property returns to its base value,
+            // which the Completed handler sets to the final state (no lingering animation clocks).
+            var a = new DoubleAnimation(from, to, dur)
+            {
+                EasingFunction = ease,
+                FillBehavior = FillBehavior.Stop
+            };
             Storyboard.SetTarget(a, target);
             Storyboard.SetTargetProperty(a, new PropertyPath(prop));
             sb.Children.Add(a);
         }
 
-        incoming.Opacity = kind == AlbumTransitionKind.SlideDown ? 1 : 0;
-        outgoing.Opacity = 1;
+        incoming.Opacity = inFrom;
+        outgoing.Opacity = outFrom;
 
         switch (kind)
         {
             case AlbumTransitionKind.FadeSlideUp:
                 inTrans.Y = 14;
-                Anim(incoming, UIElement.OpacityProperty, 0, 1);
-                Anim(outgoing, UIElement.OpacityProperty, 1, 0);
+                Anim(incoming, UIElement.OpacityProperty, inFrom, 1);
+                Anim(outgoing, UIElement.OpacityProperty, outFrom, 0);
                 Anim(inTrans, TranslateTransform.YProperty, 14, 0);
                 Anim(outTrans, TranslateTransform.YProperty, 0, -14);
                 break;
             case AlbumTransitionKind.FadeScale:
                 inScale.ScaleX = inScale.ScaleY = 0.94;
-                Anim(incoming, UIElement.OpacityProperty, 0, 1);
-                Anim(outgoing, UIElement.OpacityProperty, 1, 0);
+                Anim(incoming, UIElement.OpacityProperty, inFrom, 1);
+                Anim(outgoing, UIElement.OpacityProperty, outFrom, 0);
                 Anim(inScale, ScaleTransform.ScaleXProperty, 0.94, 1);
                 Anim(inScale, ScaleTransform.ScaleYProperty, 0.94, 1);
                 Anim(outScale, ScaleTransform.ScaleXProperty, 1, 0.94);
@@ -174,18 +195,23 @@ public partial class MainWindow : Window
                 Anim(outTrans, TranslateTransform.YProperty, 0, h);
                 break;
             default: // Crossfade
-                Anim(incoming, UIElement.OpacityProperty, 0, 1);
-                Anim(outgoing, UIElement.OpacityProperty, 1, 0);
+                Anim(incoming, UIElement.OpacityProperty, inFrom, 1);
+                Anim(outgoing, UIElement.OpacityProperty, outFrom, 0);
                 break;
         }
 
         sb.Completed += (_, _) =>
         {
-            outgoing.Visibility = Visibility.Collapsed;
-            outgoing.Opacity = 1;
-            incoming.Visibility = Visibility.Visible;
+            // A stopped / superseded storyboard must never touch the panels again.
+            if (gen != _albumTransitionGen)
+                return;
+
+            _albumTransitionSb = null;
             incoming.Opacity = 1;
+            incoming.Visibility = Visibility.Visible;
             incoming.IsHitTestVisible = true;
+            outgoing.Opacity = 1;
+            outgoing.Visibility = Visibility.Collapsed;
             outgoing.IsHitTestVisible = false;
             Panel.SetZIndex(incoming, 0);
             ResetTransforms();

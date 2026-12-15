@@ -1,3 +1,5 @@
+using System.Threading;
+using System.Threading.Tasks;
 using SasSelector.Core.Models;
 using SasSelector.Core.Services;
 using Xunit;
@@ -83,6 +85,46 @@ public sealed class ConfigServiceTests
             Assert.False(reloaded.Notifications.ShowDisplayInStatus);
             Assert.True(reloaded.Notifications.ShowPlaybackInStatus);
             Assert.True(reloaded.Notifications.ShowProfileInStatus);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ConcurrentUpdates_DoNotOverwriteEachOtherWithAStaleSnapshot()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"sas-cfg-{Guid.NewGuid():N}");
+        var path = Path.Combine(tempDir, "config.json");
+
+        try
+        {
+            var svc = new ConfigService(path);
+
+            // Update A mutates while holding the lock, then needs a moment before it is saved.
+            // Update B starts while A is still inside its mutation: with the old implementation it
+            // cloned the pre-A config (unlocked) and its save could win with AlbumView=false.
+            var first = Task.Run(() => svc.Update(c =>
+            {
+                c.AlbumView = true;
+                Thread.Sleep(100);
+            }));
+
+            await Task.Delay(30);
+
+            var second = Task.Run(() => svc.Update(c =>
+            {
+                c.RequestTimeoutMs = 4321;
+                Thread.Sleep(50);
+            }));
+
+            await Task.WhenAll(first, second);
+
+            var final = svc.Current;
+            Assert.True(final.AlbumView);
+            Assert.Equal(4321, final.RequestTimeoutMs);
         }
         finally
         {

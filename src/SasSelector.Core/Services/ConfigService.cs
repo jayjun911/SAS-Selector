@@ -90,20 +90,7 @@ public sealed class ConfigService : IConfigService
         AppConfig snapshot;
         lock (_gate)
         {
-            snapshot = config.Clone();
-            snapshot.Normalize();
-
-            var dir = Path.GetDirectoryName(ConfigFilePath);
-            if (!string.IsNullOrEmpty(dir))
-            {
-                Directory.CreateDirectory(dir);
-            }
-
-            var json = JsonSerializer.Serialize(snapshot, JsonOptions);
-            var tempPath = ConfigFilePath + ".tmp";
-            File.WriteAllText(tempPath, json);
-            File.Move(tempPath, ConfigFilePath, overwrite: true);
-            _current = snapshot.Clone();
+            snapshot = SaveCore(config);
         }
 
         ConfigChanged?.Invoke(this, snapshot.Clone());
@@ -113,15 +100,39 @@ public sealed class ConfigService : IConfigService
     {
         ArgumentNullException.ThrowIfNull(mutate);
 
-        AppConfig updated;
+        // The whole read-modify-write runs under one lock: two concurrent updates (e.g. the
+        // background device sync + a UI toggle) can no longer overwrite each other with a stale
+        // snapshot (a lost update that made AlbumView jump back to VU).
+        AppConfig snapshot;
         lock (_gate)
         {
-            updated = _current.Clone();
+            var updated = _current.Clone();
             mutate(updated);
             updated.Normalize();
+            snapshot = SaveCore(updated);
         }
 
-        Save(updated);
+        ConfigChanged?.Invoke(this, snapshot.Clone());
+    }
+
+    /// <summary>Writes the config and updates <see cref="_current"/>. The caller must hold <see cref="_gate"/>.</summary>
+    private AppConfig SaveCore(AppConfig config)
+    {
+        var snapshot = config.Clone();
+        snapshot.Normalize();
+
+        var dir = Path.GetDirectoryName(ConfigFilePath);
+        if (!string.IsNullOrEmpty(dir))
+        {
+            Directory.CreateDirectory(dir);
+        }
+
+        var json = JsonSerializer.Serialize(snapshot, JsonOptions);
+        var tempPath = ConfigFilePath + ".tmp";
+        File.WriteAllText(tempPath, json);
+        File.Move(tempPath, ConfigFilePath, overwrite: true);
+        _current = snapshot.Clone();
+        return snapshot;
     }
 
     private void TryBackupCorruptFile()
