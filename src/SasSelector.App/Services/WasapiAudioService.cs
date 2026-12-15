@@ -12,6 +12,7 @@ public sealed class WasapiAudioService : IWindowsAudioController, IMMNotificatio
 {
     private static readonly TimeSpan PeakPollInterval = TimeSpan.FromMilliseconds(20);
     private const long PeakStaleMs = 1000;
+    private const long SessionPeakPollMs = 200;
 
     private readonly MMDeviceEnumerator _enumerator;
 
@@ -26,6 +27,9 @@ public sealed class WasapiAudioService : IWindowsAudioController, IMMNotificatio
     private float _peakRight;
     private bool _peakValid;
     private long _peakStampMs;
+    private long _sessionPollMs;
+    private float _sessionPeakLeft;
+    private float _sessionPeakRight;
 
     public WasapiAudioService()
     {
@@ -124,7 +128,8 @@ public sealed class WasapiAudioService : IWindowsAudioController, IMMNotificatio
 
     /// <summary>
     /// Returns the last sampled peak level (0..1) of the default playback device. Runs non-blocking on
-    /// the UI thread: the samples are collected on a background timer (see <see cref="PollPeaks"/>).
+    /// the UI thread: the samples are collected on a background timer (see <see cref="PollPeaks"/>)
+    /// and combine the endpoint meter with the active sessions' meters (pre Equalizer APO).
     /// </summary>
     public bool TryGetPlaybackPeakLevels(out float left, out float right)
     {
@@ -135,6 +140,38 @@ public sealed class WasapiAudioService : IWindowsAudioController, IMMNotificatio
             return false;
 
         return _peakValid;
+    }
+
+    /// <summary>Loudest per-channel peaks of the active audio sessions (measured before Equalizer APO).</summary>
+    private static (float Left, float Right) ReadLoudestSessionPeaks(MMDevice device)
+    {
+        float left = 0f, right = 0f;
+
+        try
+        {
+            var sessions = device.AudioSessionManager.Sessions;
+            for (int i = 0; i < sessions.Count; i++)
+            {
+                var session = sessions[i];
+                if (session.State != AudioSessionState.AudioSessionStateActive)
+                    continue;
+
+                var peaks = session.AudioMeterInformation.PeakValues;
+                if (peaks is not { Count: > 0 })
+                    continue;
+
+                float l = Math.Clamp(peaks[0], 0f, 1f);
+                float r = Math.Clamp(peaks.Count > 1 ? peaks[1] : peaks[0], 0f, 1f);
+                if (l > left) left = l;
+                if (r > right) right = r;
+            }
+        }
+        catch
+        {
+            // Session metering is a bonus: the endpoint peaks stay valid on their own.
+        }
+
+        return (left, right);
     }
 
     private void PollPeaks()
@@ -157,6 +194,26 @@ public sealed class WasapiAudioService : IWindowsAudioController, IMMNotificatio
                         right = Math.Clamp(peaks.Count > 1 ? peaks[1] : peaks[0], 0f, 1f);
                         valid = true;
                     }
+
+                    // Session meters sit before the endpoint's process chain (Equalizer APO). A room
+                    // correction profile that trims the level for high-efficiency speakers (the user's
+                    // Lowther chain uses -8 dB) would otherwise keep the needle parked even though music
+                    // is playing, so the VU follows the louder of the endpoint and the active sessions.
+                    if (Environment.TickCount64 - Interlocked.Read(ref _sessionPollMs) >= SessionPeakPollMs)
+                    {
+                        Interlocked.Exchange(ref _sessionPollMs, Environment.TickCount64);
+                        var (sessionLeft, sessionRight) = ReadLoudestSessionPeaks(device);
+                        _sessionPeakLeft = sessionLeft;
+                        _sessionPeakRight = sessionRight;
+                    }
+
+                    if (_sessionPeakLeft > left)
+                        left = _sessionPeakLeft;
+                    if (_sessionPeakRight > right)
+                        right = _sessionPeakRight;
+
+                    if (left > 0f || right > 0f)
+                        valid = true;
                 }
 
                 _peakLeft = left;
