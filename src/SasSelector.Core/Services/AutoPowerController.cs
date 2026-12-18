@@ -25,7 +25,10 @@ public enum AutoPowerPlaybackSource
 {
     None,
     PeakMeter,
-    MediaSession
+    /// <summary>GSMTC playing while the endpoint is silent - exclusive mode / another device.</summary>
+    MediaSession,
+    /// <summary>GSMTC playing, the app renders locally but the meter is momentarily silent (track gap).</summary>
+    MediaSessionLocal
 }
 
 public sealed record AutoPowerEvaluation(
@@ -143,7 +146,10 @@ public sealed class AutoPowerController
         _silenceStartedUtc = null;
 
         // Exclusive-mode players (Roon ...) are only visible through the GSMTC media session.
-        bool fromSession = playbackSource == AutoPowerPlaybackSource.MediaSession;
+        // MediaSessionLocal = the same app renders to this PC but the meter is momentarily silent
+        // (track gap) - power is kept, and the message must not claim "exclusive mode".
+        bool fromSession = playbackSource is AutoPowerPlaybackSource.MediaSession or AutoPowerPlaybackSource.MediaSessionLocal;
+        bool localTrackGap = playbackSource == AutoPowerPlaybackSource.MediaSessionLocal;
         string sessionSource = string.IsNullOrWhiteSpace(playbackSourceLabel) ? "PC" : playbackSourceLabel;
 
         if (deviceState.IsPoweredOn)
@@ -155,7 +161,9 @@ public sealed class AutoPowerController
                 AutoPowerCommand.None,
                 0,
                 fromSession
-                    ? $"{sessionSource} 미디어 재생 중 (독점 모드) → 전원 유지"
+                    ? (localTrackGap
+                        ? $"{sessionSource} 미디어 재생 중 (구간 무음) → 전원 유지"
+                        : $"{sessionSource} 미디어 재생 중 (독점 모드) → 전원 유지")
                     : "PC 사운드 재생 감지 중 (전원 ON 유지)");
         }
 

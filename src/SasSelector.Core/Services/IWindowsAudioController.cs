@@ -30,6 +30,15 @@ public interface IWindowsAudioController
     bool IsAudioPlaying(AutoPowerAudioScope scope, float peakThreshold, IReadOnlySet<string> mappedPlaybackDeviceIds);
 
     /// <summary>
+    /// Local output state of the player that owns the given GSMTC app id, determined from the WASAPI
+    /// audio sessions of the default playback endpoint:
+    /// <c>Present</c> = it rendered non-silent audio recently (shared mode),
+    /// <c>Absent</c> = the endpoint was read but that app rendered nothing (exclusive mode / another
+    /// device / another output), <c>Unknown</c> = app id not mappable or the probe is unavailable.
+    /// </summary>
+    LocalAudioPresence GetLocalAudioPresence(string? appUserModelId);
+
+    /// <summary>
     /// Reads the current peak level (0..1) of the default playback device, left/right channels.
     /// Used by the rack VU meters (PC playback level, not the device FFT).
     /// </summary>

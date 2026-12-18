@@ -16,7 +16,12 @@ public readonly record struct RackMediaState(bool ShowSourceLabel, string Label,
 /// </summary>
 /// <remarks>
 /// The transition is debounced (default 2 s each way) so a track change or a short pause never makes
-/// the whole centre section flicker. The peak meter is still sampled while the meter is unlit (see
+/// the whole centre section flicker. On top of the timing, the player's <b>local output state</b> is
+/// consulted: a shared-mode app (Spotify, Chrome ...) that rendered audio to the default endpoint a
+/// moment ago is never treated as exclusive, which keeps a track gap from flashing the badge. Only a
+/// player with no recent local output (WASAPI exclusive mode, Spotify Connect on another device) or
+/// an unidentifiable one (see <see cref="SasSelector.Core.Models.LocalAudioPresence.Unknown"/>) can
+/// switch the rack. The peak meter is still sampled while the meter is unlit (see
 /// <c>MainViewModel.UpdateVuMeters</c>) so a return to local playback is detected immediately.
 /// </remarks>
 public sealed class RackMediaIndicator
@@ -61,8 +66,11 @@ public sealed class RackMediaIndicator
             return new RackMediaState(false, string.Empty, false);   // powered off: everything is unlit anyway
         }
 
-        // Playing session + silent endpoint = the audio is rendered somewhere else.
-        bool wantExclusive = peakSilent && activity.IsPlaying;
+        // Playing session + silent endpoint = the audio is rendered somewhere else. A shared-mode
+        // player that just rendered to this endpoint (LocalAudio.Present) only looks "silent" for a
+        // moment between tracks, so it must never flip the rack to the exclusive presentation.
+        // Unknown (packaged apps / probe unavailable) keeps the previous timing-only behaviour.
+        bool wantExclusive = peakSilent && activity.IsPlaying && !activity.IsRenderingLocally;
         ApplyDebounce(utcNow, wantExclusive);
 
         if (!_isExclusive)

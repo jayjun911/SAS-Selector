@@ -27,6 +27,54 @@ public static class MediaSourceLabel
         ("youtube", "YOUTUBE")
     ];
 
+    /// <summary>
+    /// Maps a GSMTC <c>SourceAppUserModelId</c> to the process name that owns the app's WASAPI audio
+    /// session (e.g. <c>Spotify.exe</c> → <c>Spotify</c>). Used to answer "is this player actually
+    /// rendering to the default endpoint right now?".
+    /// </summary>
+    /// <remarks>
+    /// Packaged (UWP) apps carry ids such as <c>AppleInc.AppleMusicWin_nzyj5cx40ttqa!App</c> and are
+    /// hosted by ApplicationFrameHost, so they cannot be mapped reliably - callers treat that as
+    /// "unknown" and keep the previous behaviour.
+    /// </remarks>
+    public static bool TryGetProcessName(string? appUserModelId, out string processName)
+    {
+        processName = string.Empty;
+        if (string.IsNullOrWhiteSpace(appUserModelId))
+            return false;
+
+        var id = appUserModelId.Trim();
+        if (id.Contains('!'))
+            return false;
+
+        var name = Path.GetFileNameWithoutExtension(id);
+        if (string.IsNullOrWhiteSpace(name))
+            return false;
+
+        processName = name;
+        return true;
+    }
+
+    /// <summary>
+    /// True when a GSMTC app id and a WASAPI audio-session process name describe the same player.
+    /// Exact names match first; containment ("TIDALMusic" vs "TIDAL") is accepted when both sides are
+    /// specific enough (>= 4 chars) to avoid accidental matches.
+    /// </summary>
+    public static bool MatchesProcessName(string? appUserModelId, string? processName)
+    {
+        if (!TryGetProcessName(appUserModelId, out var appProcess) || string.IsNullOrWhiteSpace(processName))
+            return false;
+
+        var candidate = processName.Trim();
+        if (string.Equals(appProcess, candidate, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        return appProcess.Length >= 4 &&
+               candidate.Length >= 4 &&
+               (appProcess.Contains(candidate, StringComparison.OrdinalIgnoreCase) ||
+                candidate.Contains(appProcess, StringComparison.OrdinalIgnoreCase));
+    }
+
     public static string FromAppUserModelId(string? appUserModelId)
     {
         if (string.IsNullOrWhiteSpace(appUserModelId))
@@ -52,19 +100,44 @@ public static class MediaSourceLabel
 }
 
 /// <summary>
+/// Whether the player that owns the GSMTC session is (or very recently was) rendering audio to this
+/// PC's default playback endpoint. This is the signal that tells a shared-mode track gap apart from
+/// playback that never reaches this PC (WASAPI exclusive mode, Spotify Connect on another device).
+/// </summary>
+public enum LocalAudioPresence
+{
+    /// <summary>The app id could not be mapped to a process, or the endpoint could not be read.</summary>
+    Unknown = 0,
+
+    /// <summary>The app rendered non-silent audio to the default endpoint inside the grace window.</summary>
+    Present = 1,
+
+    /// <summary>No recent local output for this app (exclusive mode / another device / another endpoint).</summary>
+    Absent = 2
+}
+
+/// <summary>
 /// Lightweight snapshot of the PC media sessions (GSMTC) for Auto Power.
 /// Players that render through WASAPI <b>exclusive</b> mode (Roon, HQPlayer, Audirvana ...) make the
 /// endpoint peak meter read silence and create no audio sessions, yet they still publish a media session
 /// with <c>PlaybackStatus = Playing</c>. That signal keeps the hardware on.
 /// </summary>
+/// <param name="LocalAudio">
+/// Local output state of the same player (see <see cref="LocalAudioPresence"/>). Defaults to
+/// <see cref="LocalAudioPresence.Unknown"/> so existing call sites keep the previous behaviour.
+/// </param>
 public readonly record struct MediaSessionActivity(
     bool HasSession,
     bool IsPlaying,
     bool CanSkipNext,
     bool CanSkipPrevious,
     bool CanSeek,
-    string? SourceAppId)
+    string? SourceAppId,
+    LocalAudioPresence LocalAudio = LocalAudioPresence.Unknown)
 {
+    /// <summary>True when the player is rendering to this PC's default output (shared mode).</summary>
+    public bool IsRenderingLocally => LocalAudio == LocalAudioPresence.Present;
+
     public static MediaSessionActivity Empty => default;
 
     /// <summary>Small chip label for the source app (ROON / SPOTIFY / CHROME ...).</summary>

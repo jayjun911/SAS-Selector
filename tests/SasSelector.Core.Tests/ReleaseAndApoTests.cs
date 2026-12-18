@@ -18,6 +18,7 @@ public sealed class ReleaseAndApoTests
         public bool SetDefaultDevice(string deviceId, bool setMultimediaAndConsole, bool setCommunications) => true;
         public bool IsAudioPlaying(AutoPowerAudioScope scope, float peakThreshold, IReadOnlySet<string> mappedPlaybackDeviceIds) => false;
         public bool TryGetPlaybackPeakLevels(out float left, out float right) { left = 0f; right = 0f; return false; }
+        public LocalAudioPresence GetLocalAudioPresence(string? appUserModelId) => LocalAudioPresence.Unknown;
     }
 
     private sealed class FakeApoController : IEqualizerApoController

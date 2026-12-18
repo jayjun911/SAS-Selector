@@ -97,6 +97,12 @@ public sealed class AppConfig
     public string RackSkin { get; set; } = "Default";
 
     /// <summary>
+    /// Keep the rack window above other windows. Toggled by the MORE drawer's [항상 위] button and by
+    /// the tray context menu; persisted so the window starts pinned.
+    /// </summary>
+    public bool AlwaysOnTop { get; set; }
+
+    /// <summary>
     /// VU needle sensitivity trim (dB). 0 = 0 dBFS at the right stop, negative values make the needle
     /// deflect less so normal playback sits mid-scale. Silence / POWER OFF always parks at the left stop.
     /// -15 dB keeps the previous feel now that the sweep is ±60° instead of ±45°.
@@ -259,6 +265,7 @@ public sealed class AppConfig
             LaunchOnWindowsStartup = LaunchOnWindowsStartup,
             Theme = Theme,
             RackSkin = RackSkin,
+            AlwaysOnTop = AlwaysOnTop,
             VuSensitivityDb = VuSensitivityDb,
             VuAttackMs = VuAttackMs,
             VuReleaseMs = VuReleaseMs,

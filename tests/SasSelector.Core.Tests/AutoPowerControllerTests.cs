@@ -137,6 +137,26 @@ public sealed class AutoPowerControllerTests
     }
 
     [Fact]
+    public void Evaluate_LocalTrackGapDoesNotClaimExclusiveMode()
+    {
+        var now = new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc);
+        var ctrl = new AutoPowerController(() => now);
+        var cfg = new AutoPowerConfig { Enabled = true, SilenceTimeoutSeconds = 300, PlaybackDebounceSeconds = 1 };
+
+        // Spotify renders to this PC but is between tracks (meter silent): the power stays on, and the
+        // status must not claim that it is keeping it on for an exclusive-mode player.
+        var eval = ctrl.Evaluate(
+            cfg, StateWith(true, 0), isOnline: true, isAudioPlaying: true, new HashSet<int>(),
+            playbackSource: AutoPowerPlaybackSource.MediaSessionLocal,
+            playbackSourceLabel: "SPOTIFY");
+
+        Assert.Equal(AutoPowerStatus.ActivePlaying, eval.Status);
+        Assert.Contains("SPOTIFY", eval.StatusMessage);
+        Assert.Contains("구간 무음", eval.StatusMessage);
+        Assert.DoesNotContain("독점", eval.StatusMessage);
+    }
+
+    [Fact]
     public void AutoPowerConfig_KeepAliveOnMediaSessionDefaultsOnAndIsCloned()
     {
         var cfg = new AutoPowerConfig();

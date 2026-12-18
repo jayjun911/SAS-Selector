@@ -433,6 +433,31 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             UiScale = cfg.UiScale;
     }
 
+    // ----- Window: always on top (MORE drawer [항상 위] + tray menu) -----
+    /// <summary>Keeps the rack above other windows; persisted in <see cref="AppConfig.AlwaysOnTop"/>.</summary>
+    [ObservableProperty]
+    private bool _alwaysOnTop;
+
+    partial void OnAlwaysOnTopChanged(bool value)
+    {
+        // The setter also runs when the tray menu changed the config: only write on a real change.
+        if (_configService.Current.AlwaysOnTop == value)
+            return;
+
+        _configService.Update(c => c.AlwaysOnTop = value);
+    }
+
+    private void SyncAlwaysOnTop(AppConfig cfg)
+    {
+        if (AlwaysOnTop == cfg.AlwaysOnTop)
+            return;
+
+        AlwaysOnTop = cfg.AlwaysOnTop;   // setter sees the same value -> no config write
+    }
+
+    [RelayCommand]
+    private void ToggleAlwaysOnTop() => AlwaysOnTop = !AlwaysOnTop;
+
     private readonly System.Diagnostics.Stopwatch _vuClock = System.Diagnostics.Stopwatch.StartNew();
     private long _lastVuTickMs;
     private int _appliedVuTickMs = -1;
@@ -514,10 +539,25 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         var state = _mediaIndicator.Observe(IsPoweredOn, AlbumView, _lastPeaksSilent, activity);
+
+        // Diagnostics: one line per transition explains why the rack lit/unlit the meter
+        // ("exclusive=on app=SPOTIFY presence=Present peakSilent=True").
+        bool wasExclusive = _lastMediaExclusive;
+        if (wasExclusive != _mediaIndicator.IsExclusive)
+        {
+            DiagnosticsLog.Write(
+                "media",
+                $"exclusive={_mediaIndicator.IsExclusive} app={activity.SourceLabel} presence={activity.LocalAudio} " +
+                $"playing={activity.IsPlaying} peakSilent={_lastPeaksSilent}");
+            _lastMediaExclusive = _mediaIndicator.IsExclusive;
+        }
+
         IsVuActive = state.IsVuActive;
         ShowMediaExclusiveLabel = state.ShowSourceLabel;
         MediaExclusiveLabelText = state.Label;
     }
+
+    private bool _lastMediaExclusive;
 
     /// <summary>UI tick (configurable, 60 ms by default): VU ballistics, or the album view progress bar.</summary>
     private void OnUiTick()
@@ -1101,6 +1141,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         SyncAlbumTransition(cfg);
         SyncTransitionMs(cfg);
         SyncUiScale(cfg);
+        SyncAlwaysOnTop(cfg);
 
         RebuildQuickProfiles(cfg);
 

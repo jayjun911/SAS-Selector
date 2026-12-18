@@ -394,6 +394,15 @@ public sealed class TrayIconService : IDisposable
         entries.Add(TrayMenuEntry.Action("Playback Devices (소리 제어판)", () => LaunchShell("rundll32.exe", "shell32.dll,Control_RunDLL mmsys.cpl,,0")));
         entries.Add(TrayMenuEntry.Action("Volume Mixer (볼륨 믹서)", () => LaunchShell("sndvol.exe", "")));
 
+        // Window behaviour: keep the rack above other windows (same state as the MORE drawer button).
+        entries.Add(TrayMenuEntry.SeparatorEntry());
+        entries.Add(TrayMenuEntry.Action(
+            $"항상 위 (Always on Top): {(cfg.AlwaysOnTop ? "ON" : "OFF")}",
+            () => _configService.Update(c => c.AlwaysOnTop = !c.AlwaysOnTop),
+            isChecked: cfg.AlwaysOnTop,
+            toolTip: "랙 창을 다른 창 위에 고정합니다 (MORE 패널의 [항상 위]와 동일)",
+            closeOnClick: false));
+
         entries.Add(TrayMenuEntry.SeparatorEntry());
         entries.Add(TrayMenuEntry.Action("업데이트 확인 (Check Update)...", () => CheckUpdatesRequested?.Invoke(this, EventArgs.Empty)));
         entries.Add(TrayMenuEntry.Action("설정 (Settings)...", () => OpenSettingsRequested?.Invoke(this, EventArgs.Empty)));

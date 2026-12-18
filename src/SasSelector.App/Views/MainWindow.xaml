@@ -9,7 +9,6 @@
         Title="S.A.S SELECTOR"
         Icon="pack://application:,,,/Assets/app.ico"
         SizeToContent="WidthAndHeight"
-        MinHeight="180"
         ResizeMode="CanMinimize"
         WindowStartupLocation="CenterScreen"
         Foreground="#E8E6E3"
@@ -55,7 +54,10 @@
     </Window.Resources>
 
     <!-- Fixed-size rack that is scaled as a whole (LayoutTransform): the window auto-sizes to the
-         scaled content, so the frame always hugs the control - no black gaps, no aspect distortion. -->
+         scaled content, so the frame always hugs the control - no black gaps, no aspect distortion.
+         NOTE: do not add MinHeight here. The window height is 180 x UiScale + chrome, so a fixed
+         minimum above ~80% scale clamps the window and leaves a strip of background under the
+         closed MORE drawer (the drawer looks half-open). -->
     <Grid>
         <Grid.LayoutTransform>
             <ScaleTransform x:Name="RackScale" ScaleX="1" ScaleY="1" />
@@ -531,6 +533,14 @@
                     </StackPanel>
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <TextBlock Text="WINDOW" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource RackMutedBrush}" Margin="0,0,6,0" />
+                        <Button x:Name="AlwaysOnTopButton" Style="{StaticResource RackSmallButtonStyle}" Content="항상 위"
+                                ToolTip="항상 위 (Always on Top) — 랙 창을 다른 창 위에 고정"
+                                Tag="{Binding AlwaysOnTop, Converter={StaticResource BoolToStr}}"
+                                Command="{Binding ToggleAlwaysOnTopCommand}"
+                                FontWeight="SemiBold" />
+                        <Border Style="{StaticResource RackSeparatorStyle}" Margin="10,0" />
                         <TextBlock Text="SKIN" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold"
                                    Foreground="{StaticResource RackMutedBrush}" Margin="0,0,6,0" />
                         <ComboBox Width="130" Height="24" Style="{StaticResource DarkComboBoxStyle}"

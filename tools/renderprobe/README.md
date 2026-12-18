@@ -19,8 +19,20 @@ album backdrop rect: x 418.7 .. 927.3  (w 508.7 x h 178.7)
 edges              : left line 418.7 (gap 0) | right line 927.3 (gap 0)
 album art tile     : x 430 y 11.3 w 156 h 156
 png                : ...\bin\Release\net10.0-windows10.0.19041\album-render.png
+window min height  : 0 (0 = SizeToContent can hug the rack) | closed rack 180
+always on top      : button ok | bound command ok | toggle works True | drawer width 1396
+ui scale 0.60      : closed window content 108 tall (expected 108)
+ui scale 0.80      : closed window content 144 tall (expected 144)
+ui scale 1.00      : closed window content 180 tall (expected 180)
+ui scale 1.50      : closed window content 270 tall (expected 270)
+MinHeight clamp    : none
 ```
 
+- `window min height : 0` / `MinHeight clamp : none` → 닫힌 MORE 드로어 아래에 배경 밴드가 남지 않음
+  (예전 `MinHeight=180`은 약 80% 이하 배율에서 창을 180으로 클램프 → 드로어가 덜 닫힌 것처럼 보였음)
+- `always on top` → MORE 드로어의 [항상 위] 버튼이 바인딩되어 `AlwaysOnTop`을 실제로 토글하는지 확인
+  (드로어 폭은 1396 그대로 = 버튼 추가로 창이 넓어지지 않음)
+- `closed window content` = 180 × 배율. `MinHeight`가 이 값(60% 기준) 이상이면 FAIL로 종료
 - `edges ... gap 0/0` → 블러 배경이 좌·우 vertical divider **선에 정확히** 맞닿음
 - `album art tile 156 x 156 @ y 11.3` → 섹션 높이 180에서 상하 패딩 균등
 - `album-render.png` → 테스트 아트(오렌지→블루 램프)로 렌더한 실제 레이아웃 이미지
@@ -29,7 +41,8 @@ png                : ...\bin\Release\net10.0-windows10.0.19041\album-render.png
 
 1. `SasSelector.App.App`을 생성해 `App.xaml` 리소스 로드 (`Application.ResourceAssembly` 경고는 무해)
 2. `ConfigureServices()`(private static, reflection)로 DI 컨테이너를 만들어 실제 `MainWindow`/`MainViewModel` 확보
-3. `AlbumView = true` + 합성 아트 주입 → measure/arrange → 시각 트리를 돌며 좌표 수집
+   — `%APPDATA%\SAS-Selector\config.json`을 건드리지 않도록 **임시 config 경로**를 넘깁니다
+3. `AlbumView = true` + 합성 아트 주입(미디어 폴은 in-flight로 막음) → measure/arrange → 시각 트리를 돌며 좌표 수집
 4. `RenderTargetBitmap`으로 PNG 저장
 
 `csproj`가 `..\..\assets\**`를 `Assets\...` 논리 이름으로 Resource에 링크하는 이유: `MainWindow.xaml`이

@@ -49,6 +49,7 @@ public sealed class SoundChainEngineTests
 
         public bool IsAudioPlaying(AutoPowerAudioScope scope, float peakThreshold, IReadOnlySet<string> mappedPlaybackDeviceIds) => false;
         public bool TryGetPlaybackPeakLevels(out float left, out float right) { left = 0f; right = 0f; return false; }
+        public LocalAudioPresence GetLocalAudioPresence(string? appUserModelId) => LocalAudioPresence.Unknown;
     }
 
     private static PortAliases UsedAliases() => new()
@@ -328,4 +329,111 @@ public sealed class SoundChainEngineTests
             if (File.Exists(cfgPath)) File.Delete(cfgPath);
         }
     }
+    [Fact]
+    public async Task ActiveProfile_ClearsAfterTwoConsecutiveChainMismatches()
+    {
+        await using var server = new MockSasServer();
+        server.SetState(s => s with { P = 1, Src = 0, Amp = 0, Spk = 0, Sw = 0 });
+
+        using var api = new SasApiClient();
+        var cfgPath = Path.Combine(Path.GetTempPath(), $"sas-drift-{Guid.NewGuid():N}.json");
+        var cfg = new ConfigService(cfgPath);
+        cfg.Update(c =>
+        {
+            c.DeviceHost = server.BaseUri;
+            c.PortAliases = UsedAliases();
+        });
+
+        try
+        {
+            using var sync = new DeviceSyncService(api, cfg);
+            await sync.RefreshNowAsync();
+            using var engine = new SoundChainEngine(cfg, sync, new FakeAudioController());
+
+            var profile = new SoundChainProfile
+            {
+                Name = "Chain",
+                SasSourceIndex = 0,
+                SasAmpIndex = 1,
+                SasSpeakerIndex = 1
+            };
+            cfg.Update(c => c.Profiles.Add(profile));
+
+            Guid? notified = Guid.NewGuid();
+            engine.ActiveProfileChanged += (_, id) => notified = id;
+
+            Assert.True(await engine.ApplyProfileAsync(profile));
+            Assert.Equal(profile.Id, engine.ActiveProfileId);
+
+            // Matching snapshots keep the profile active.
+            await sync.RefreshNowAsync();
+            await sync.RefreshNowAsync();
+            Assert.Equal(profile.Id, engine.ActiveProfileId);
+
+            // Front panel / trigger rule / another client moves the chain away from the profile.
+            server.SetState(s => s with { Amp = 2 });
+
+            // One mismatching snapshot is not enough (an in-flight snapshot must not clear by accident).
+            await sync.RefreshNowAsync();
+            Assert.Equal(profile.Id, engine.ActiveProfileId);
+
+            // Second consecutive mismatch: nothing is selected any more, so no lamp stays lit.
+            await sync.RefreshNowAsync();
+            Assert.Null(engine.ActiveProfileId);
+            Assert.Null(notified);
+        }
+        finally
+        {
+            if (File.Exists(cfgPath)) File.Delete(cfgPath);
+        }
+    }
+
+    [Fact]
+    public async Task ActiveProfile_ClearsWhenTheWindowsDefaultDeviceMovesAway()
+    {
+        await using var server = new MockSasServer();
+        server.SetState(s => s with { P = 1, Src = 0, Amp = 0, Spk = 0, Sw = 0 });
+
+        using var api = new SasApiClient();
+        var cfgPath = Path.Combine(Path.GetTempPath(), $"sas-drift-dev-{Guid.NewGuid():N}.json");
+        var cfg = new ConfigService(cfgPath);
+        cfg.Update(c =>
+        {
+            c.DeviceHost = server.BaseUri;
+            c.PortAliases = UsedAliases();
+        });
+
+        try
+        {
+            using var sync = new DeviceSyncService(api, cfg);
+            await sync.RefreshNowAsync();
+            var audio = new FakeAudioController();
+            using var engine = new SoundChainEngine(cfg, sync, audio);
+
+            var profile = new SoundChainProfile { Name = "Devices", PlaybackDeviceId = "pb-profile" };
+            cfg.Update(c => c.Profiles.Add(profile));
+
+            Assert.True(await engine.ApplyProfileAsync(profile));
+            Assert.Equal("pb-profile", audio.DefaultMmPlayback);
+            Assert.Equal(profile.Id, engine.ActiveProfileId);
+
+            await sync.RefreshNowAsync();
+            Assert.Equal(profile.Id, engine.ActiveProfileId);
+
+            // The user (or another app) switches the Windows default playback device.
+            audio.DefaultMmPlayback = "pb-other";
+
+            await sync.RefreshNowAsync();
+            Assert.Equal(profile.Id, engine.ActiveProfileId);
+
+            await sync.RefreshNowAsync();
+            Assert.Null(engine.ActiveProfileId);
+        }
+        finally
+        {
+            if (File.Exists(cfgPath)) File.Delete(cfgPath);
+        }
+    }
+
+
 }

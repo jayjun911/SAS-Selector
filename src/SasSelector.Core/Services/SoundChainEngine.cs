@@ -1,3 +1,4 @@
+using SasSelector.Core.Diagnostics;
 using SasSelector.Core.Models;
 
 namespace SasSelector.Core.Services;
@@ -27,6 +28,11 @@ public sealed class SoundChainEngine : IDisposable
     private int _activeExecutionDepth;
     private DateTime _suppressCascadeUntilUtc = DateTime.MinValue;
     private string? _lastSuppressedDeviceId;
+
+    /// <summary>Snapshots that must disagree with the active profile before it is cleared.</summary>
+    private const int ProfileDriftConfirmSamples = 2;
+
+    private int _profileDriftSamples;
 
     public SoundChainEngine(
         IConfigService configService,
@@ -77,6 +83,7 @@ public sealed class SoundChainEngine : IDisposable
             await ApplyProfileHardwareAsync(profile, effectiveAliases, ct).ConfigureAwait(false);
 
             ActiveProfileId = profile.Id;
+            _profileDriftSamples = 0;
             ActiveProfileChanged?.Invoke(this, ActiveProfileId);
 
             if (allowNotification && profile.NotifyWhenTriggered)
@@ -283,6 +290,7 @@ public sealed class SoundChainEngine : IDisposable
                     ApplyProfileEqualizerApo(profile, cfg);
                     await ApplyProfileHardwareAsync(profile, cfg.PortAliases, ct).ConfigureAwait(false);
                     ActiveProfileId = profile.Id;
+                    _profileDriftSamples = 0;
                     ActiveProfileChanged?.Invoke(this, ActiveProfileId);
                 }
                 break;
@@ -427,11 +435,61 @@ public sealed class SoundChainEngine : IDisposable
         });
     }
 
+    /// <summary>
+    /// Clears the active profile when the hardware chain or the Windows endpoints no longer match it.
+    /// Lamp clicks in the rack, trigger rules, the front panel, another client and a Windows device
+    /// switch all land here, so the MORE drawer turns every profile lamp off instead of claiming a
+    /// selection that is no longer applied. Two consecutive mismatches are required so an in-flight
+    /// snapshot right after applying a profile (or a transient device re-enumeration) cannot clear it
+    /// by accident.
+    /// </summary>
+    private void EvaluateActiveProfileDrift(ConnectionStatus status, DeviceState? state)
+    {
+        if (ActiveProfileId is not Guid activeId)
+        {
+            _profileDriftSamples = 0;
+            return;
+        }
+
+        // A profile is being applied right now - the chain is mid-transition.
+        if (Volatile.Read(ref _activeExecutionDepth) > 0)
+            return;
+
+        var cfg = _configService.Current;
+        var profile = cfg.Profiles.FirstOrDefault(p => p.Id == activeId);
+
+        bool matches = profile is not null &&
+                       profile.MatchesWindowsEndpoints(
+                           _audioController.GetDefaultDeviceId(true, AudioEndpointRole.Multimedia),
+                           _audioController.GetDefaultDeviceId(false, AudioEndpointRole.Multimedia),
+                           _audioController.GetDefaultDeviceId(true, AudioEndpointRole.Communications),
+                           _audioController.GetDefaultDeviceId(false, AudioEndpointRole.Communications)) &&
+                       (status != ConnectionStatus.Online ||
+                        state is null ||
+                        profile.MatchesHardwareState(state, cfg.PortAliases));
+
+        if (matches)
+        {
+            _profileDriftSamples = 0;
+            return;
+        }
+
+        if (++_profileDriftSamples < ProfileDriftConfirmSamples)
+            return;
+
+        _profileDriftSamples = 0;
+        DiagnosticsLog.Write("chain", $"profile '{profile?.Name ?? activeId.ToString()}' drifted -> no active profile");
+        ActiveProfileId = null;
+        ActiveProfileChanged?.Invoke(this, null);
+    }
+
     private void OnDeviceSnapshotChanged(object? sender, SyncSnapshot snapshot)
     {
         var next = snapshot.State;
         var prev = _lastObservedState;
         _lastObservedState = next;
+
+        EvaluateActiveProfileDrift(snapshot.Status, next);
 
         if (snapshot.Status != ConnectionStatus.Online || next is null || prev is null || !next.IsPoweredOn)
             return;

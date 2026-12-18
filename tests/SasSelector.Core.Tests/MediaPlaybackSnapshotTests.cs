@@ -81,6 +81,52 @@ public sealed class MediaPlaybackSnapshotTests
     }
 
     [Fact]
+    public void ProcessName_MapsWin32PlayersAndRejectsPackagedApps()
+    {
+        Assert.True(MediaSourceLabel.TryGetProcessName("Spotify.exe", out var spotify));
+        Assert.Equal("Spotify", spotify);
+
+        Assert.True(MediaSourceLabel.TryGetProcessName("Chrome", out var chrome));
+        Assert.Equal("Chrome", chrome);
+
+        Assert.True(MediaSourceLabel.TryGetProcessName("Roon.exe", out var roon));
+        Assert.Equal("Roon", roon);
+
+        // Packaged (UWP) apps are hosted by ApplicationFrameHost -> cannot be attributed.
+        Assert.False(MediaSourceLabel.TryGetProcessName("AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", out _));
+        Assert.False(MediaSourceLabel.TryGetProcessName("", out _));
+        Assert.False(MediaSourceLabel.TryGetProcessName(null, out _));
+    }
+
+    [Fact]
+    public void ProcessName_MatchToleratesStoreNames()
+    {
+        // Real AUMIDs vs the process that owns the WASAPI session:
+        Assert.True(MediaSourceLabel.MatchesProcessName("Spotify.exe", "Spotify"));
+        Assert.True(MediaSourceLabel.MatchesProcessName("Chrome._crx_agimnkijcamfeangaknmldooml", "chrome"));
+        Assert.True(MediaSourceLabel.MatchesProcessName("MSEdge", "msedge"));
+        Assert.True(MediaSourceLabel.MatchesProcessName("TIDALMusic", "TIDAL"));
+
+        Assert.False(MediaSourceLabel.MatchesProcessName("Spotify.exe", "chrome"));
+        Assert.False(MediaSourceLabel.MatchesProcessName("AppleInc.AppleMusicWin_nzyj5cx40ttqa!App", "AppleMusic"));
+        Assert.False(MediaSourceLabel.MatchesProcessName("Spotify.exe", ""));
+    }
+
+    [Fact]
+    public void MediaActivity_DefaultsToUnknownLocalAudio()
+    {
+        // Existing call sites (and the auto power path) must keep their previous behaviour.
+        Assert.Equal(LocalAudioPresence.Unknown, MediaSessionActivity.Empty.LocalAudio);
+        Assert.False(MediaSessionActivity.Empty.IsRenderingLocally);
+
+        var playing = new MediaSessionActivity(true, true, true, true, false, "Spotify.exe");
+        Assert.Equal(LocalAudioPresence.Unknown, playing.LocalAudio);
+
+        Assert.True((playing with { LocalAudio = LocalAudioPresence.Present }).IsRenderingLocally);
+        Assert.False((playing with { LocalAudio = LocalAudioPresence.Absent }).IsRenderingLocally);
+    }
+
+    [Fact]
     public void TransportCapabilities_DefaultToFalse()
     {
         var empty = MediaPlaybackSnapshot.Empty;

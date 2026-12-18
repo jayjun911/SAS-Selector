@@ -47,7 +47,10 @@ public partial class MainWindow : Window
         Loaded -= OnWindowLoaded;
 
         if (DataContext is MainViewModel vm)
+        {
             vm.PropertyChanged += OnViewModelPropertyChanged;
+            Topmost = vm.AlwaysOnTop;
+        }
 
         ApplyRackScale();
 
@@ -59,6 +62,8 @@ public partial class MainWindow : Window
     {
         if (e.PropertyName == nameof(MainViewModel.UiScale))
             ApplyRackScale();
+        else if (e.PropertyName == nameof(MainViewModel.AlwaysOnTop) && DataContext is MainViewModel topVm)
+            Topmost = topVm.AlwaysOnTop;
         else if (e.PropertyName == nameof(MainViewModel.AlbumView) && DataContext is MainViewModel vm)
             // Fixed: always crossfade, 1000 ms (selector removed from MORE per request).
             AnimateAlbumView(vm.AlbumView, AlbumTransitionKind.Crossfade, 1000);
@@ -290,8 +295,14 @@ public partial class MainWindow : Window
         _ = _syncService.WarmUpAsync();
 
         Activate();
+
+        // Raise the window above the foreground app. When the user pinned it (MORE [항상 위] / tray),
+        // keep Topmost so the refresh does not silently unpin it.
+        bool pinned = DataContext is MainViewModel { AlwaysOnTop: true };
         Topmost = true;
-        Topmost = false;
+        if (!pinned)
+            Topmost = false;
+
         Focus();
     }
 

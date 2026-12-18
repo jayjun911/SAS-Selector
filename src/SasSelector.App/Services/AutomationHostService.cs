@@ -144,7 +144,9 @@ public sealed class AutomationHostService : IDisposable
                        AutoPowerController.IsAudioPlaying(meterPlaying, media, cfg.AutoPower);
 
         var playbackSource = cfg.AutoPower.KeepAliveOnMediaSession && !meterPlaying && media.IsPlaying
-            ? AutoPowerPlaybackSource.MediaSession
+            ? (media.IsRenderingLocally
+                ? AutoPowerPlaybackSource.MediaSessionLocal
+                : AutoPowerPlaybackSource.MediaSession)
             : AutoPowerPlaybackSource.PeakMeter;
 
         var excludedSources = cfg.GetExcludedSasSourceIndices();

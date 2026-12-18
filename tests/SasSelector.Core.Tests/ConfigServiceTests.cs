@@ -27,6 +27,7 @@ public sealed class ConfigServiceTests
                 c.DeviceHost = "192.0.2.50";
                 c.DeviceMac = "AA:BB:CC:DD:EE:FF";
                 c.Theme = AppTheme.TubeAmber;
+                c.AlwaysOnTop = true;
                 c.PortAliases.Sources[0] = "LAiV DAC";
                 c.PortAliases.Amps[1] = "HA 300 MK3";
                 c.PortAliases.Speakers[0] = "B&W 805 D4";
@@ -68,6 +69,7 @@ public sealed class ConfigServiceTests
             var reloaded = new ConfigService(path).Current;
             Assert.Equal("192.0.2.50", reloaded.DeviceHost);
             Assert.Equal(AppTheme.TubeAmber, reloaded.Theme);
+            Assert.True(reloaded.AlwaysOnTop);
             Assert.Equal("LAiV DAC", reloaded.PortAliases.Sources[0]);
             Assert.Equal("HA 300 MK3", reloaded.PortAliases.Amps[1]);
             Assert.Equal("B&W 805 D4", reloaded.PortAliases.Speakers[0]);

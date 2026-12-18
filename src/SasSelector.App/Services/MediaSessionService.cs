@@ -1,5 +1,6 @@
 using System.Threading;
 using SasSelector.Core.Models;
+using SasSelector.Core.Services;
 using Windows.Media.Control;
 using Windows.Storage.Streams;
 
@@ -44,14 +45,17 @@ public sealed class MediaSessionService : IMediaSessionService
 
     private readonly object _activityGate = new();
     private readonly System.Threading.Timer _activityTimer;
+    private readonly IWindowsAudioController _audio;
     private volatile GlobalSystemMediaTransportControlsSessionManager? _manager;
     private int _managerRequestInFlight;
     private MediaSessionActivity _cachedActivity = MediaSessionActivity.Empty;
     private string? _artSignature;
     private byte[]? _artBytes;
 
-    public MediaSessionService()
+    public MediaSessionService(IWindowsAudioController audio)
     {
+        _audio = audio;
+
         // GSMTC is refreshed on a background timer and the UI only reads the cache: a slow media
         // session RPC can no longer stall the dispatcher thread (the 10 ms VU tick used to call
         // into WinRT synchronously on the UI thread six times per second).
@@ -63,8 +67,8 @@ public sealed class MediaSessionService : IMediaSessionService
     }
 
     /// <summary>
-    /// Reads the last cached media session state. Never touches WinRT, so it is cheap enough for
-    /// the 60 ms UI tick.
+    /// Reads the last cached media session state. Never touches WinRT or COM, so it is cheap enough
+    /// for the 60 ms UI tick.
     /// </summary>
     public MediaSessionActivity GetActivity()
     {
@@ -105,13 +109,15 @@ public sealed class MediaSessionService : IMediaSessionService
                     continue;
 
                 var controls = info.Controls;
-                return new MediaSessionActivity(
-                    HasSession: true,
-                    IsPlaying: true,
-                    CanSkipNext: controls.IsNextEnabled,
-                    CanSkipPrevious: controls.IsPreviousEnabled,
-                    CanSeek: controls.IsPlaybackPositionEnabled,
-                    SourceAppId: session.SourceAppUserModelId);
+                return WithLocalAudio(
+                    new MediaSessionActivity(
+                        HasSession: true,
+                        IsPlaying: true,
+                        CanSkipNext: controls.IsNextEnabled,
+                        CanSkipPrevious: controls.IsPreviousEnabled,
+                        CanSeek: controls.IsPlaybackPositionEnabled,
+                        SourceAppId: session.SourceAppUserModelId),
+                    session.SourceAppUserModelId);
             }
 
             // Nothing playing: still report the current session (paused) for the status text.
@@ -131,6 +137,26 @@ public sealed class MediaSessionService : IMediaSessionService
         catch
         {
             return MediaSessionActivity.Empty;
+        }
+    }
+
+    /// <summary>
+    /// Attaches the player's local-output state (rendering to this PC's default endpoint right now?)
+    /// to the cached activity. A shared-mode player in a track gap stays <c>Present</c> thanks to the
+    /// audio service's grace window, which is what keeps the rack from flashing the exclusive badge.
+    /// </summary>
+    private MediaSessionActivity WithLocalAudio(MediaSessionActivity activity, string? sourceAppId)
+    {
+        if (!activity.IsPlaying)
+            return activity;
+
+        try
+        {
+            return activity with { LocalAudio = _audio.GetLocalAudioPresence(sourceAppId) };
+        }
+        catch
+        {
+            return activity;   // Unknown: keep the previous timing-only behaviour.
         }
     }
 

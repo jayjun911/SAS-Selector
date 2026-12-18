@@ -165,4 +165,66 @@ public sealed class RackMediaIndicatorTests
         Assert.True(first.IsVuActive);
         Assert.False(first.ShowSourceLabel);
     }
+
+    private static MediaSessionActivity PlayingLocally(string appId = "Spotify.exe") =>
+        new(HasSession: true, IsPlaying: true, CanSkipNext: true, CanSkipPrevious: true, CanSeek: true,
+            SourceAppId: appId, LocalAudio: LocalAudioPresence.Present);
+
+    private static MediaSessionActivity PlayingElsewhere(string appId = "Spotify.exe") =>
+        new(HasSession: true, IsPlaying: true, CanSkipNext: true, CanSkipPrevious: true, CanSeek: true,
+            SourceAppId: appId, LocalAudio: LocalAudioPresence.Absent);
+
+    [Fact]
+    public void SharedModeTrackGap_KeepsTheVuLiveBecauseTheAppRendersLocally()
+    {
+        var sut = new RackMediaIndicator(debounce: Debounce);
+        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        // Spotify skipping to the next track: the endpoint is silent for several seconds while the
+        // session stays Playing, but the app rendered to this PC a moment ago -> never exclusive.
+        for (int i = 0; i <= 10; i++)
+        {
+            var state = sut.Observe(now.AddSeconds(i), true, false, peakSilent: true, PlayingLocally());
+            Assert.True(state.IsVuActive);
+            Assert.False(state.ShowSourceLabel);
+            Assert.Equal(string.Empty, state.Label);
+        }
+
+        Assert.False(sut.IsExclusive);
+    }
+
+    [Fact]
+    public void NoLocalOutput_StillShowsTheExclusivePresentation()
+    {
+        var sut = new RackMediaIndicator(debounce: Debounce);
+        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        // Spotify Connect on another device (or Roon in exclusive mode): no local output at all.
+        sut.Observe(now, true, false, peakSilent: true, PlayingElsewhere());
+        var state = sut.Observe(now.AddSeconds(2), true, false, peakSilent: true, PlayingElsewhere());
+
+        Assert.False(state.IsVuActive);
+        Assert.True(state.ShowSourceLabel);
+        Assert.Equal("SPOTIFY", state.Label);
+        Assert.True(sut.IsExclusive);
+    }
+
+    [Fact]
+    public void LocalOutputLost_StartsTheDebounceAgain()
+    {
+        var sut = new RackMediaIndicator(debounce: Debounce);
+        var now = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        sut.Observe(now, true, false, peakSilent: true, PlayingLocally());
+        var stillLive = sut.Observe(now.AddSeconds(3), true, false, peakSilent: true, PlayingLocally());
+        Assert.True(stillLive.IsVuActive);
+
+        // The app stops rendering locally (e.g. an exclusive-mode player takes over): the normal
+        // 2 s debounce applies again before the badge appears.
+        sut.Observe(now.AddSeconds(4), true, false, peakSilent: true, PlayingElsewhere());
+        var exclusive = sut.Observe(now.AddSeconds(6), true, false, peakSilent: true, PlayingElsewhere());
+
+        Assert.False(exclusive.IsVuActive);
+        Assert.True(exclusive.ShowSourceLabel);
+    }
 }

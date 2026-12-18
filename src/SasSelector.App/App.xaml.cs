@@ -167,11 +167,13 @@ public partial class App : Application
             DiagnosticsLog.WriteException("domain", ex);
     }
 
-    private static ServiceProvider ConfigureServices()
+    private static ServiceProvider ConfigureServices(string? configFilePath = null)
     {
         var sc = new ServiceCollection();
 
-        sc.AddSingleton<IConfigService>(_ => new ConfigService());
+        // An explicit path lets tools (renderprobe) run against a throwaway config instead of the
+        // live %APPDATA% settings.
+        sc.AddSingleton<IConfigService>(_ => new ConfigService(configFilePath));
         sc.AddSingleton<IArpProbe, WindowsArpProbe>();
         sc.AddSingleton<ISasApiClient, SasApiClient>();
         sc.AddSingleton<IMacDiscoveryService, MacDiscoveryService>();

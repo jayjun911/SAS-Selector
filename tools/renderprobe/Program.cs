@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -48,15 +49,28 @@ namespace RenderProbe
             var app = (Application)Activator.CreateInstance(appType);
             appType.GetMethod("InitializeComponent").Invoke(app, null);
 
+            // The probe toggles AlbumView / skin selection, which persist: run against a throwaway
+            // config so the live %APPDATA%\SAS-Selector\config.json is never modified.
+            var probeConfig = System.IO.Path.Combine(
+                System.IO.Path.GetTempPath(), $"sas-renderprobe-{Guid.NewGuid():N}.json");
+
             var provider = (IServiceProvider)appType
                 .GetMethod("ConfigureServices", BindingFlags.NonPublic | BindingFlags.Static)
-                .Invoke(null, null);
+                .Invoke(null, new object[] { probeConfig });
 
             var win = (Window)provider.GetService(typeof(SasSelector.App.Views.MainWindow));
             var vm = win.DataContext ?? provider.GetService(typeof(SasSelector.App.ViewModels.MainViewModel));
             var vmType = vm.GetType();
 
             var art = MakeArt();
+
+            // The real media poll (GSMTC) would clear the synthetic artwork when this PC has no media
+            // session; its continuation runs on the thread pool because this probe has no dispatcher
+            // loop, so it can land between the property set and the measurement. Mark a poll in flight
+            // so PollMediaAsync returns immediately and the injected art stays in place.
+            vmType.GetField("_mediaPollInFlight", BindingFlags.NonPublic | BindingFlags.Instance)!
+                .SetValue(vm, true);
+
             vmType.GetProperty("AlbumView").SetValue(vm, true);
             vmType.GetProperty("AlbumArtSource").SetValue(vm, art);
             // The backdrop image uses its own (tiny, stretched) copy of the artwork.
@@ -233,6 +247,83 @@ namespace RenderProbe
             using (var fs = System.IO.File.Create(vuPath))
                 vuEncoder.Save(fs);
             Console.WriteLine("png (vu view)      : " + vuPath);
+            }
+
+            // --- MORE drawer: [항상 위] (Always on Top) button is wired and flips the persisted flag.
+            vmType.GetProperty("IsChainDrawerOpen")!.SetValue(vm, true);
+            root.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            root.Arrange(new Rect(0, 0, root.DesiredSize.Width, root.DesiredSize.Height));
+            root.UpdateLayout();
+
+            var alwaysOnTopButton = win.FindName("AlwaysOnTopButton") as Button;
+            var alwaysOnTopCommand = vmType.GetProperty("ToggleAlwaysOnTopCommand")!.GetValue(vm) as ICommand;
+            bool alwaysOnTopToggled = false;
+            if (alwaysOnTopCommand is not null)
+            {
+                alwaysOnTopCommand.Execute(null);
+                alwaysOnTopToggled = (bool)vmType.GetProperty("AlwaysOnTop")!.GetValue(vm)!;
+                alwaysOnTopCommand.Execute(null);   // back to OFF for the rest of the probe
+            }
+
+            Console.WriteLine(FormattableString.Invariant(
+                $"always on top      : button {(alwaysOnTopButton is null ? "MISSING" : "ok")} | bound command {(alwaysOnTopButton?.Command is null ? "MISSING" : "ok")} | toggle works {alwaysOnTopToggled} | drawer width {root.DesiredSize.Width:0.#}"));
+
+            if (alwaysOnTopButton is null || alwaysOnTopButton.Command is null || !alwaysOnTopToggled)
+            {
+                Console.WriteLine("FAIL: always-on-top toggle is not wired");
+                return 7;
+            }
+
+            // --- UI scale vs window height: a closed MORE drawer must not leave a strip of window
+            //     background under the rack. The window is (closed rack height x scale) + chrome, so a
+            //     fixed MinHeight clamped it below ~80% and the closed drawer looked half-open
+            //     (handoff measurement: 0.7 -> 992 x 180 instead of ~163).
+            var rackScale = win.FindName("RackScale") as ScaleTransform;
+            if (rackScale is null)
+            {
+                Console.WriteLine("FAIL: RackScale not found");
+                return 6;
+            }
+
+            vmType.GetProperty("IsChainDrawerOpen")!.SetValue(vm, false);
+
+            double naturalHeight;
+            rackScale.ScaleX = rackScale.ScaleY = 1;
+            root.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            naturalHeight = root.DesiredSize.Height;
+            Console.WriteLine(FormattableString.Invariant(
+                $"window min height  : {win.MinHeight:0.#} (0 = SizeToContent can hug the rack) | closed rack {naturalHeight:0.#}"));
+
+            foreach (var scale in new[] { 0.6, 0.8, 1.0, 1.5 })
+            {
+                Console.WriteLine(FormattableString.Invariant(
+                    $"ui scale {scale:0.00}     : closed window content {naturalHeight * scale:0.#} tall (expected {180 * scale:0.#})"));
+            }
+
+            // Any fixed minimum at/above the 60% rack height re-introduces the clamp.
+            bool minHeightClamps = win.MinHeight > 0 && win.MinHeight >= naturalHeight * 0.6;
+            Console.WriteLine(FormattableString.Invariant(
+                $"MinHeight clamp    : {(minHeightClamps ? "ACTIVE (drawer strip will reappear)" : "none")}"));
+
+            rackScale.ScaleX = rackScale.ScaleY = 1;
+            root.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            root.Arrange(new Rect(0, 0, root.DesiredSize.Width, root.DesiredSize.Height));
+            root.UpdateLayout();
+
+            if (minHeightClamps)
+            {
+                Console.WriteLine("FAIL: MainWindow.MinHeight clamps the closed rack at low UI scales");
+                return 6;
+            }
+
+            try
+            {
+                if (System.IO.File.Exists(probeConfig))
+                    System.IO.File.Delete(probeConfig);
+            }
+            catch
+            {
+            }
 
             return 0;
         }
