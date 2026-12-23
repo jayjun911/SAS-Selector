@@ -620,12 +620,12 @@
                 Visibility="{Binding IsRadioOpen, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="40" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="40" />
+                    <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Image Grid.Column="0" Source="{DynamicResource SkinRadioPillarLeft}" Stretch="Fill" />
-                <Image Grid.Column="2" Source="{DynamicResource SkinRadioPillarRight}" Stretch="Fill" />
+                <Image Grid.Column="0" Source="{DynamicResource SkinRadioPillarLeft}" Width="{DynamicResource SkinFrameWidth}" Stretch="Fill" />
+                <Image Grid.Column="2" Source="{DynamicResource SkinRadioPillarRight}" Width="{DynamicResource SkinFrameWidth}" Stretch="Fill" />
 
                 <Grid Grid.Column="1" Margin="10,8">
                     <Grid.RowDefinitions>
@@ -767,14 +767,14 @@
                                     MouseLeftButtonUp="RadioRoller_MouseLeftButtonUp"
                                     MouseWheel="RadioRoller_MouseWheel">
                                 <Grid>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Width="900">
-                                        <StackPanel.RenderTransform>
+                                    <Canvas Width="900" Height="44" HorizontalAlignment="Left">
+                                        <Canvas.RenderTransform>
                                             <TranslateTransform x:Name="RadioRollerShift" />
-                                        </StackPanel.RenderTransform>
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" />
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" />
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" />
-                                    </StackPanel>
+                                        </Canvas.RenderTransform>
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" Canvas.Left="0" />
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" Canvas.Left="300" />
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" Canvas.Left="600" />
+                                    </Canvas>
                                     <Rectangle Fill="#55000000" HorizontalAlignment="Left" Width="26" />
                                     <Rectangle Fill="#55000000" HorizontalAlignment="Right" Width="26" />
                                 </Grid>
