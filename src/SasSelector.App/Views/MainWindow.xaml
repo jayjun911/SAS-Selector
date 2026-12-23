@@ -50,7 +50,7 @@
                     </Setter.Value>
                 </Setter>
             </Style>
-        </ResourceDictionary>
+
         <Style x:Key="RadioFlatButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -66,6 +66,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        </ResourceDictionary>
     </Window.Resources>
 
     <!-- Fixed-size rack that is scaled as a whole (LayoutTransform): the window auto-sizes to the
