@@ -51,6 +51,21 @@
                 </Setter>
             </Style>
         </ResourceDictionary>
+        <Style x:Key="RadioFlatButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Focusable" Value="False" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </Window.Resources>
 
     <!-- Fixed-size rack that is scaled as a whole (LayoutTransform): the window auto-sizes to the
@@ -604,9 +619,9 @@
                 Visibility="{Binding IsRadioOpen, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="40" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="28" />
+                    <ColumnDefinition Width="40" />
                 </Grid.ColumnDefinitions>
                 <Image Grid.Column="0" Source="{DynamicResource SkinRadioPillarLeft}" Stretch="Fill" />
                 <Image Grid.Column="2" Source="{DynamicResource SkinRadioPillarRight}" Stretch="Fill" />
@@ -634,7 +649,7 @@
                             </Canvas>
                         </Grid>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <Button Width="34" Height="58" Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}"
+                            <Button Width="34" Height="58" Style="{StaticResource RadioFlatButtonStyle}" Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}"
                                     ToolTip="DIM: 다이얼/VU 밝기" Command="{Binding CycleRadioDimCommand}">
                                 <Image Stretch="Uniform">
                                     <Image.Style>
@@ -726,7 +741,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="5,0">
-                                        <Button Width="48" Height="48" Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}"
+                                        <Button Width="48" Height="48" Style="{StaticResource RadioFlatButtonStyle}" Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}"
                                                 ToolTip="클릭: 이동+재생 · 우클릭: 현재 방송국 저장"
                                                 Command="{Binding DataContext.RadioPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                 CommandParameter="{Binding Slot}">
@@ -751,7 +766,7 @@
                                     MouseLeftButtonUp="RadioRoller_MouseLeftButtonUp"
                                     MouseWheel="RadioRoller_MouseWheel">
                                 <Grid>
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Width="900">
                                         <StackPanel.RenderTransform>
                                             <TranslateTransform x:Name="RadioRollerShift" />
                                         </StackPanel.RenderTransform>
@@ -764,7 +779,7 @@
                                 </Grid>
                             </Border>
                             <Grid Margin="0,4,0,0">
-                                <Button HorizontalAlignment="Left" Width="64" Height="26"
+                                <Button HorizontalAlignment="Left" Width="64" Height="26" Style="{StaticResource RadioFlatButtonStyle}"
                                         Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}" ToolTip="아래로 튜닝"
                                         Command="{Binding RadioTuneStepCommand}" CommandParameter="-0.1">
                                     <Image Source="{DynamicResource SkinRadioArrowLeft}" Stretch="Uniform" />
@@ -772,7 +787,7 @@
                                 <TextBlock Text="TUNE" HorizontalAlignment="Center" VerticalAlignment="Center"
                                            FontSize="11" FontWeight="SemiBold"
                                            Foreground="{StaticResource RackMutedBrush}" />
-                                <Button HorizontalAlignment="Right" Width="64" Height="26"
+                                <Button HorizontalAlignment="Right" Width="64" Height="26" Style="{StaticResource RadioFlatButtonStyle}"
                                         Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}" ToolTip="위로 튜닝"
                                         Command="{Binding RadioTuneStepCommand}" CommandParameter="0.1">
                                     <Image Source="{DynamicResource SkinRadioArrowRight}" Stretch="Uniform" />
