@@ -701,12 +701,24 @@
                                        Foreground="{StaticResource RackMutedBrush}" />
                         </StackPanel>
                         <Border Background="#101216" BorderBrush="#2A2D33" BorderThickness="1"
-                                Margin="190,0,220,0" Padding="10,0">
+                                Margin="190,0,266,0" Padding="10,0">
                             <TextBlock Text="{Binding RadioDisplayText}" VerticalAlignment="Center"
                                        FontSize="13" Foreground="#7FD4F2" />
                         </Border>
-                        <TextBlock Text="대한민국" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                   FontSize="12" Foreground="{StaticResource RackMutedBrush}" Margin="0,0,150,0" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,150,0">
+                            <Button Width="44" Height="24" Style="{StaticResource RadioFlatButtonStyle}"
+                                    ToolTip="국가 선택 (대한민국 고정)">
+                                <Border Background="#15171B" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="3" Width="44" Height="24">
+                                    <TextBlock Text="◎" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               FontSize="13" Foreground="{StaticResource RackTextBrush}" />
+                                </Border>
+                            </Button>
+                            <Border Background="#15171B" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="3"
+                                    Width="104" Height="24" Margin="6,0,0,0">
+                                <TextBlock Text="대한민국" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           FontSize="12" Foreground="{StaticResource RackTextBrush}" />
+                            </Border>
+                        </StackPanel>
                         <Button HorizontalAlignment="Right" VerticalAlignment="Center" Width="54" Height="24" Margin="0,0,92,0"
                                 Style="{StaticResource RackSmallButtonStyle}" Content="떼어내기"
                                 ToolTip="바 디스플레이로 분리" Click="DetachRadio_Click" />
@@ -773,23 +785,26 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Width="300">
-                            <Border Height="44" ClipToBounds="True" Background="#101216"
+                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Width="260" Margin="0,0,46,0">
+                            <Border Height="34" ClipToBounds="True" Background="#101216"
                                     BorderBrush="#2A2D33" BorderThickness="1"
                                     MouseLeftButtonDown="RadioRoller_MouseLeftButtonDown"
                                     MouseMove="RadioRoller_MouseMove"
                                     MouseLeftButtonUp="RadioRoller_MouseLeftButtonUp"
                                     MouseWheel="RadioRoller_MouseWheel">
                                 <Grid>
-                                    <Canvas Width="900" Height="44" HorizontalAlignment="Left">
+                                    <Canvas Width="900" Height="34" HorizontalAlignment="Left">
                                         <Canvas.RenderTransform>
                                             <TranslateTransform x:Name="RadioRollerShift" />
                                         </Canvas.RenderTransform>
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" Canvas.Left="0" />
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" Canvas.Left="300" RenderTransformOrigin="0.5,0.5">
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="150" Height="34" Canvas.Left="0" />
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="150" Height="34" Canvas.Left="150" RenderTransformOrigin="0.5,0.5">
                                             <Image.RenderTransform><ScaleTransform ScaleX="-1" /></Image.RenderTransform>
                                         </Image>
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" Canvas.Left="600" />
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="150" Height="34" Canvas.Left="300" />
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="150" Height="34" Canvas.Left="450" RenderTransformOrigin="0.5,0.5"><Image.RenderTransform><ScaleTransform ScaleX="-1" /></Image.RenderTransform></Image>
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="150" Height="34" Canvas.Left="600" />
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="150" Height="34" Canvas.Left="750" RenderTransformOrigin="0.5,0.5"><Image.RenderTransform><ScaleTransform ScaleX="-1" /></Image.RenderTransform></Image>
                                     </Canvas>
                                     <Rectangle Fill="#55000000" HorizontalAlignment="Left" Width="26" />
                                     <Rectangle Fill="#55000000" HorizontalAlignment="Right" Width="26" />
