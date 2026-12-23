@@ -294,8 +294,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _showDisplayInStatus = true;
 
     // Auto Power (inside Event Trigger tab)
-    [ObservableProperty] private bool _autoPowerEnabled;
+    [ObservableProperty] private bool _autoOnEnabled;
+    [ObservableProperty] private bool _autoOffEnabled;
     [ObservableProperty] private int _autoPowerSilenceSeconds = 180;
+    [ObservableProperty] private int _autoPowerPlaybackDebounceSeconds = 1;
     [ObservableProperty] private bool _keepAliveOnMediaSession = true;
     [ObservableProperty] private bool _excludedSource1;
     [ObservableProperty] private bool _excludedSource2;
@@ -847,8 +849,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             c.EventTriggers = EventRules.Select(r => r.Model.Clone()).ToList();
             c.Shortcuts = Shortcuts.Select(s => s.ToModel()).ToList();
 
-            c.AutoPower.Enabled = AutoPowerEnabled;
+            c.AutoPower.AutoOnEnabled = AutoOnEnabled;
+            c.AutoPower.AutoOffEnabled = AutoOffEnabled;
             c.AutoPower.SilenceTimeoutSeconds = AutoPowerSilenceSeconds;
+            c.AutoPower.PlaybackDebounceSeconds = AutoPowerPlaybackDebounceSeconds;
             c.AutoPower.AudioScope = AutoPowerAudioScope.MappedPcDevicesOnly;
             c.AutoPower.KeepAliveOnMediaSession = KeepAliveOnMediaSession;
             c.AutoPower.ExcludedSasSources = [ExcludedSource1, ExcludedSource2, ExcludedSource3];
@@ -942,8 +946,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         ShowSubwooferInStatus = cfg.Notifications.ShowSubwooferInStatus;
         ShowDisplayInStatus = cfg.Notifications.ShowDisplayInStatus;
 
-        AutoPowerEnabled = cfg.AutoPower.Enabled;
+        AutoOnEnabled = cfg.AutoPower.AutoOnEnabled;
+        AutoOffEnabled = cfg.AutoPower.AutoOffEnabled;
         AutoPowerSilenceSeconds = cfg.AutoPower.SilenceTimeoutSeconds;
+        AutoPowerPlaybackDebounceSeconds = cfg.AutoPower.PlaybackDebounceSeconds;
         KeepAliveOnMediaSession = cfg.AutoPower.KeepAliveOnMediaSession;
         ExcludedSource1 = cfg.AutoPower.ExcludedSasSources[0];
         ExcludedSource2 = cfg.AutoPower.ExcludedSasSources[1];

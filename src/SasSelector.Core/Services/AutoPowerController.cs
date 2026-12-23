@@ -10,7 +10,9 @@ public enum AutoPowerStatus
     ManualOffCooldown,
     WaitingPlaybackDebounce,
     ActivePlaying,
-    IdleCountingDown
+    IdleCountingDown,
+    AutoOnDisabled,
+    AutoOffDisabled
 }
 
 public enum AutoPowerCommand
@@ -86,7 +88,7 @@ public sealed class AutoPowerController
         AutoPowerPlaybackSource playbackSource = AutoPowerPlaybackSource.None,
         string? playbackSourceLabel = null)
     {
-        if (!config.Enabled)
+        if (!config.IsEnabled)
         {
             ResetTimers();
             return new AutoPowerEvaluation(AutoPowerStatus.Disabled, AutoPowerCommand.None, 0, "자동 전원 비활성");
@@ -123,6 +125,12 @@ public sealed class AutoPowerController
             {
                 _silenceStartedUtc = null;
                 return new AutoPowerEvaluation(AutoPowerStatus.IdleCountingDown, AutoPowerCommand.None, 0, "대기 중 (전원 꺼짐)");
+            }
+
+            if (!config.AutoOffEnabled)
+            {
+                _silenceStartedUtc = null;
+                return new AutoPowerEvaluation(AutoPowerStatus.AutoOffDisabled, AutoPowerCommand.None, 0, "자동 OFF 비활성 (전원 ON 유지)");
             }
 
             _silenceStartedUtc ??= now;
@@ -167,6 +175,13 @@ public sealed class AutoPowerController
                     : "PC 사운드 재생 감지 중 (전원 ON 유지)");
         }
 
+        // Device is OFF while audio is playing: with Auto ON disabled the power stays OFF.
+        if (!config.AutoOnEnabled)
+        {
+            _playbackDetectedSinceUtc = null;
+            return new AutoPowerEvaluation(AutoPowerStatus.AutoOnDisabled, AutoPowerCommand.None, 0, "자동 ON 비활성 (전원 OFF 유지)");
+        }
+
         // Device is OFF while audio is playing: respect manual-off cooldown/silence latch
         if (_waitingForSilenceAfterManualOff || now < _manualOffCooldownUntilUtc)
         {
@@ -187,10 +202,16 @@ public sealed class AutoPowerController
                     : "사운드 감지 → 자동 전원 켜기");
         }
 
+        int debounceRemaining = Math.Max(
+            0,
+            (int)Math.Ceiling(config.PlaybackDebounceSeconds - (now - _playbackDetectedSinceUtc.Value).TotalSeconds));
+
         return new AutoPowerEvaluation(
             AutoPowerStatus.WaitingPlaybackDebounce,
             AutoPowerCommand.None,
             0,
-            fromSession ? $"{sessionSource} 미디어 재생 확인 중..." : "사운드 재생 확인 중...");
+            fromSession
+                ? $"{sessionSource} 미디어 재생 확인 중... ({debounceRemaining}초 후 전원 켜기)"
+                : $"사운드 재생 확인 중... ({debounceRemaining}초 후 전원 켜기)");
     }
 }

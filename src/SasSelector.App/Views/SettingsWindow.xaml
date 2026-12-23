@@ -833,17 +833,71 @@
                     <!-- Automatic Power Switching (WASAPI + PC-Mapped Source Gate) -->
                     <Border Grid.Row="0" Style="{StaticResource HiFiCardStyle}" Margin="0,0,0,10">
                         <StackPanel>
-                            <Grid Margin="0,0,0,8">
-                                <StackPanel>
-                                    <TextBlock Text="자동 전원 전환 (AUTO POWER SWITCHING)" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,2" />
-                                    <TextBlock Text="{Binding AutoPowerLiveStatus}" FontSize="11.5" Foreground="{DynamicResource AccentSoftTextBrush}" />
+                            <StackPanel Margin="0,0,0,10">
+                                <TextBlock Text="자동 전원 전환 (AUTO POWER SWITCHING)" Style="{StaticResource SectionLabelStyle}" Margin="0,0,0,2" />
+                                <TextBlock Text="{Binding AutoPowerLiveStatus}" FontSize="11.5" Foreground="{DynamicResource AccentSoftTextBrush}" />
+                            </StackPanel>
+
+                            <!-- Auto ON (PC playback detected -> power on) -->
+                            <Grid Margin="0,0,0,4">
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,64,0">
+                                    <TextBlock Text="자동 ON — PC 오디오 재생 감지 시 전원 켜기" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
+                                    <TextBlock Text="설정한 확인 시간 동안 재생이 지속되면 S.A.S 전원을 켭니다."
+                                               FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
                                 </StackPanel>
-                                <CheckBox HorizontalAlignment="Right"
+                                <CheckBox HorizontalAlignment="Right" VerticalAlignment="Center"
                                           Style="{StaticResource PillToggleSwitchStyle}"
-                                          IsChecked="{Binding AutoPowerEnabled, Mode=TwoWay}" />
+                                          IsChecked="{Binding AutoOnEnabled, Mode=TwoWay}" />
+                            </Grid>
+
+                            <Grid Margin="0,0,0,12">
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding AutoOnEnabled}" Value="False">
+                                                <Setter Property="Opacity" Value="0.45" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="16" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="재생 지속 확인 시간 (초)" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
+                                <TextBox Grid.Column="1" Style="{StaticResource DarkTextBoxStyle}" Text="{Binding AutoPowerPlaybackDebounceSeconds}" IsEnabled="{Binding AutoOnEnabled}" />
+                                <TextBlock Grid.Column="3"
+                                           Text="짧은 알림음·효과음(false positive)으로 잘못 켜지지 않도록, 재생이 이 시간 이상 지속될 때만 전원을 켭니다 (0 = 즉시)"
+                                           VerticalAlignment="Center"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource MutedBrush}"
+                                           TextWrapping="Wrap" />
+                            </Grid>
+
+                            <!-- Auto OFF (silence for N seconds -> power off) -->
+                            <Grid Margin="0,0,0,4">
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,64,0">
+                                    <TextBlock Text="자동 OFF — 무음 지속 시 전원 끄기" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" />
+                                    <TextBlock Text="아래 시간 동안 소리가 없으면 S.A.S 전원을 끕니다."
+                                               FontSize="11.5" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <CheckBox HorizontalAlignment="Right" VerticalAlignment="Center"
+                                          Style="{StaticResource PillToggleSwitchStyle}"
+                                          IsChecked="{Binding AutoOffEnabled, Mode=TwoWay}" />
                             </Grid>
 
                             <Grid Margin="0,0,0,10">
+                                <Grid.Style>
+                                    <Style TargetType="Grid">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding AutoOffEnabled}" Value="False">
+                                                <Setter Property="Opacity" Value="0.45" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Grid.Style>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="170" />
                                     <ColumnDefinition Width="100" />
@@ -851,7 +905,7 @@
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="0" Text="무음 시 자동 OFF 시간 (초)" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource MutedBrush}" />
-                                <TextBox Grid.Column="1" Style="{StaticResource DarkTextBoxStyle}" Text="{Binding AutoPowerSilenceSeconds}" />
+                                <TextBox Grid.Column="1" Style="{StaticResource DarkTextBoxStyle}" Text="{Binding AutoPowerSilenceSeconds}" IsEnabled="{Binding AutoOffEnabled}" />
                                 <TextBlock Grid.Column="3"
                                            Text="매핑된 PC 재생 장치의 오디오를 감시합니다 (프로파일 미설정 시 현재 기본 재생 장치 기준)"
                                            VerticalAlignment="Center"

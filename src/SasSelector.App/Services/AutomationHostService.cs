@@ -131,16 +131,16 @@ public sealed class AutomationHostService : IDisposable
                 .Select(r => r.TargetDeviceId!))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        bool meterPlaying = cfg.AutoPower.Enabled &&
+        bool meterPlaying = cfg.AutoPower.IsEnabled &&
                             _audioController.IsAudioPlaying(cfg.AutoPower.AudioScope, cfg.AutoPower.PeakThreshold, mappedDeviceIds);
 
         // Exclusive-mode players (Roon, HQPlayer ...) bypass the Windows audio engine, so the peak meter
         // stays at zero; the GSMTC media session still reports Playing and keeps the power on.
-        var media = cfg.AutoPower.Enabled && cfg.AutoPower.KeepAliveOnMediaSession
+        var media = cfg.AutoPower.IsEnabled && cfg.AutoPower.KeepAliveOnMediaSession
             ? _mediaSession.GetActivity()
             : MediaSessionActivity.Empty;
 
-        bool playing = cfg.AutoPower.Enabled &&
+        bool playing = cfg.AutoPower.IsEnabled &&
                        AutoPowerController.IsAudioPlaying(meterPlaying, media, cfg.AutoPower);
 
         var playbackSource = cfg.AutoPower.KeepAliveOnMediaSession && !meterPlaying && media.IsPlaying

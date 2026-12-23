@@ -19,7 +19,7 @@ Native **.NET 10 WPF** desktop companion, Sound Chain manager, and Windows Setup
 - **Global Keyboard Shortcuts (`전역 단축키`)**: Compact `Dropdown + Key Capture + + 추가` workflow supporting hardware switches, `현재 S.A.S 체인 상태 표시`, window toggle, and Profiles — with immediate Win32 hotkey registration and immediate deregistration upon deletion.
 - **Event Triggers & Auto Power (`이벤트 트리거`)**:
   - Multi-action rules triggered on **App Launch / Foreground Focus** (with optional exit/blur restore), **Windows Playback Device Change**, or **S.A.S Hardware Switch** (with anti-recursion cascade suppression).
-  - **WASAPI Auto Power Switching**: Automatic Power ON on audio playback and Power OFF after `N` seconds of silence on mapped Windows playback devices, protected by explicit **Excluded Sources** (`Source 1..3`, e.g., LP / CDP) so non-PC listening is never interrupted.
+  - **WASAPI Auto Power Switching**: Independent **Auto ON** (Power ON once playback lasts the configured confirmation time in seconds, guarding against short false positives such as notification chimes) and **Auto OFF** (Power OFF after `N` seconds of silence) switches on mapped Windows playback devices, protected by explicit **Excluded Sources** (`Source 1..3`, e.g., LP / CDP) so non-PC listening is never interrupted.
 - **Customizable Chain Status Notifications**: Choose Windows Toast or Custom Top-Left / Top-Right OSD, and individually toggle any combination of `Windows Playback`, `Sound Chain Profile`, `Source`, `Amp`, `Speaker`, `Subwoofer`, and `Display`.
 
 ## Project Layout

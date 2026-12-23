@@ -30,3 +30,7 @@ source settings.txt
 
 # Local handoff notes (never commit)
 /handoff.md
+
+# Local tool scripts (never commit)
+tools/fix_mobile_media.ps1
+tools/make_skin_mockup.ps1

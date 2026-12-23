@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace SasSelector.Core.Models;
 
 public enum EventTriggerKind
@@ -115,8 +117,31 @@ public enum AutoPowerAudioScope
 
 public sealed class AutoPowerConfig
 {
-    public bool Enabled { get; set; }
+    /// <summary>Auto ON: turn the S.A.S power on when PC audio keeps playing (see PlaybackDebounceSeconds).</summary>
+    public bool AutoOnEnabled { get; set; }
+
+    /// <summary>Auto OFF: turn the S.A.S power off after SilenceTimeoutSeconds of silence.</summary>
+    public bool AutoOffEnabled { get; set; }
+
+    /// <summary>
+    /// Legacy single ON/OFF switch (pre-split configs, JSON key "enabled"). Older config files only stored
+    /// this flag; Normalize() folds it into both AutoOnEnabled and AutoOffEnabled and then clears it, so newly
+    /// saved configs only contain the split flags.
+    /// </summary>
+    [JsonPropertyName("enabled")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? LegacyEnabled { get; set; }
+
+    /// <summary>True when either the Auto ON or the Auto OFF half is enabled.</summary>
+    [JsonIgnore]
+    public bool IsEnabled => AutoOnEnabled || AutoOffEnabled;
+
     public int SilenceTimeoutSeconds { get; set; } = 180;
+
+    /// <summary>
+    /// Auto ON confirmation window: PC audio must keep playing for this many seconds before the power turns
+    /// on. Guards against short false positives such as notification chimes. 0 = turn on immediately.
+    /// </summary>
     public int PlaybackDebounceSeconds { get; set; } = 1;
     public float PeakThreshold { get; set; } = 0.0005f;
     public int ManualOffCooldownSeconds { get; set; } = 30;
@@ -145,7 +170,8 @@ public sealed class AutoPowerConfig
 
         return new AutoPowerConfig
         {
-            Enabled = Enabled,
+            AutoOnEnabled = AutoOnEnabled,
+            AutoOffEnabled = AutoOffEnabled,
             SilenceTimeoutSeconds = SilenceTimeoutSeconds,
             PlaybackDebounceSeconds = PlaybackDebounceSeconds,
             PeakThreshold = PeakThreshold,
@@ -158,8 +184,16 @@ public sealed class AutoPowerConfig
 
     public void Normalize()
     {
+        // Migrate the legacy single toggle: it controlled both Auto ON and Auto OFF.
+        if (LegacyEnabled.HasValue)
+        {
+            AutoOnEnabled = LegacyEnabled.Value;
+            AutoOffEnabled = LegacyEnabled.Value;
+            LegacyEnabled = null;
+        }
+
         SilenceTimeoutSeconds = Math.Clamp(SilenceTimeoutSeconds, 10, 7200);
-        PlaybackDebounceSeconds = Math.Clamp(PlaybackDebounceSeconds, 0, 30);
+        PlaybackDebounceSeconds = Math.Clamp(PlaybackDebounceSeconds, 0, 60);
         PeakThreshold = Math.Clamp(PeakThreshold, 0.00005f, 0.2f);
         ManualOffCooldownSeconds = Math.Clamp(ManualOffCooldownSeconds, 0, 600);
         if (ExcludedSasSources is null || ExcludedSasSources.Length != PortAliases.SlotCount)

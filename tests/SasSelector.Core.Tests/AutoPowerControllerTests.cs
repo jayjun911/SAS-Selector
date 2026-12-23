@@ -20,7 +20,8 @@ public sealed class AutoPowerControllerTests
         var ctrl = new AutoPowerController(() => now);
         var cfg = new AutoPowerConfig
         {
-            Enabled = true,
+            AutoOnEnabled = true,
+            AutoOffEnabled = true,
             SilenceTimeoutSeconds = 10,
             PlaybackDebounceSeconds = 1
         };
@@ -49,7 +50,8 @@ public sealed class AutoPowerControllerTests
         var ctrl = new AutoPowerController(() => now);
         var cfg = new AutoPowerConfig
         {
-            Enabled = true,
+            AutoOnEnabled = true,
+            AutoOffEnabled = true,
             SilenceTimeoutSeconds = 30,
             PlaybackDebounceSeconds = 2
         };
@@ -102,7 +104,7 @@ public sealed class AutoPowerControllerTests
     {
         var now = new DateTime(2026, 12, 12, 12, 0, 0, DateTimeKind.Utc);
         var ctrl = new AutoPowerController(() => now);
-        var cfg = new AutoPowerConfig { Enabled = true, SilenceTimeoutSeconds = 300, PlaybackDebounceSeconds = 1 };
+        var cfg = new AutoPowerConfig { AutoOnEnabled = true, AutoOffEnabled = true, SilenceTimeoutSeconds = 300, PlaybackDebounceSeconds = 1 };
         var excluded = new HashSet<int>();
 
         // Roon (exclusive) playing while the device is ON: stays on, and the status explains why.
@@ -141,7 +143,7 @@ public sealed class AutoPowerControllerTests
     {
         var now = new DateTime(2026, 12, 18, 12, 0, 0, DateTimeKind.Utc);
         var ctrl = new AutoPowerController(() => now);
-        var cfg = new AutoPowerConfig { Enabled = true, SilenceTimeoutSeconds = 300, PlaybackDebounceSeconds = 1 };
+        var cfg = new AutoPowerConfig { AutoOnEnabled = true, AutoOffEnabled = true, SilenceTimeoutSeconds = 300, PlaybackDebounceSeconds = 1 };
 
         // Spotify renders to this PC but is between tracks (meter silent): the power stays on, and the
         // status must not claim that it is keeping it on for an exclusive-mode player.
@@ -171,7 +173,7 @@ public sealed class AutoPowerControllerTests
     {
         var now = new DateTime(2026, 11, 30, 12, 0, 0, DateTimeKind.Utc);
         var ctrl = new AutoPowerController(() => now);
-        var cfg = new AutoPowerConfig { Enabled = true, PlaybackDebounceSeconds = 1, ManualOffCooldownSeconds = 30 };
+        var cfg = new AutoPowerConfig { AutoOnEnabled = true, AutoOffEnabled = true, PlaybackDebounceSeconds = 1, ManualOffCooldownSeconds = 30 };
         var excludedSources = new HashSet<int>();
 
         ctrl.NotifyManualPowerOff(cfg);
@@ -187,5 +189,133 @@ public sealed class AutoPowerControllerTests
         ctrl.Evaluate(cfg, StateWith(false, 0), true, isAudioPlaying: true, excludedSources);
         now = now.AddSeconds(2);
         Assert.Equal(AutoPowerCommand.TurnOn, ctrl.Evaluate(cfg, StateWith(false, 0), true, isAudioPlaying: true, excludedSources).Command);
+    }
+
+    [Fact]
+    public void Evaluate_OnlyAutoOffEnabled_NeverTurnsOn_ButTurnsOffAfterSilence()
+    {
+        var now = new DateTime(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc);
+        var ctrl = new AutoPowerController(() => now);
+        var cfg = new AutoPowerConfig
+        {
+            AutoOffEnabled = true,
+            SilenceTimeoutSeconds = 20,
+            PlaybackDebounceSeconds = 1
+        };
+        var excluded = new HashSet<int>();
+
+        // Device OFF while audio plays: Auto ON is disabled -> stays off.
+        for (int i = 0; i < 5; i++)
+        {
+            var off = ctrl.Evaluate(cfg, StateWith(false, 0), true, isAudioPlaying: true, excluded);
+            Assert.Equal(AutoPowerStatus.AutoOnDisabled, off.Status);
+            Assert.Equal(AutoPowerCommand.None, off.Command);
+            now = now.AddSeconds(1);
+        }
+
+        // Device ON while silent: Auto OFF still counts down and turns off.
+        var counting = ctrl.Evaluate(cfg, StateWith(true, 0), true, isAudioPlaying: false, excluded);
+        Assert.Equal(AutoPowerCommand.None, counting.Command);
+        Assert.Equal(20, counting.RemainingSilenceSeconds);
+
+        now = now.AddSeconds(20);
+        Assert.Equal(AutoPowerCommand.TurnOff, ctrl.Evaluate(cfg, StateWith(true, 0), true, isAudioPlaying: false, excluded).Command);
+    }
+
+    [Fact]
+    public void Evaluate_OnlyAutoOnEnabled_TurnsOnAfterDebounce_ButNeverTurnsOff()
+    {
+        var now = new DateTime(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc);
+        var ctrl = new AutoPowerController(() => now);
+        var cfg = new AutoPowerConfig
+        {
+            AutoOnEnabled = true,
+            SilenceTimeoutSeconds = 10,
+            PlaybackDebounceSeconds = 2
+        };
+        var excluded = new HashSet<int>();
+
+        // Device ON through a long silence: Auto OFF is disabled -> never turns off.
+        ctrl.Evaluate(cfg, StateWith(true, 0), true, isAudioPlaying: false, excluded);
+        now = now.AddSeconds(600);
+        var silent = ctrl.Evaluate(cfg, StateWith(true, 0), true, isAudioPlaying: false, excluded);
+        Assert.Equal(AutoPowerStatus.AutoOffDisabled, silent.Status);
+        Assert.Equal(AutoPowerCommand.None, silent.Command);
+        Assert.Equal(0, silent.RemainingSilenceSeconds);
+
+        // Device OFF while audio plays: Auto ON debounces, then turns on.
+        Assert.Equal(AutoPowerCommand.None, ctrl.Evaluate(cfg, StateWith(false, 0), true, true, excluded).Command);
+        now = now.AddSeconds(1);
+        var waiting = ctrl.Evaluate(cfg, StateWith(false, 0), true, true, excluded);
+        Assert.Equal(AutoPowerStatus.WaitingPlaybackDebounce, waiting.Status);
+        Assert.Equal(AutoPowerCommand.None, waiting.Command);
+        Assert.Contains("1초 후", waiting.StatusMessage);
+        now = now.AddSeconds(1);
+        Assert.Equal(AutoPowerCommand.TurnOn, ctrl.Evaluate(cfg, StateWith(false, 0), true, true, excluded).Command);
+    }
+
+    [Fact]
+    public void Evaluate_BothDisabled_ReturnsDisabled()
+    {
+        var now = new DateTime(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc);
+        var ctrl = new AutoPowerController(() => now);
+        var cfg = new AutoPowerConfig { AutoOnEnabled = false, AutoOffEnabled = false };
+        var excluded = new HashSet<int>();
+
+        var on = ctrl.Evaluate(cfg, StateWith(false, 0), true, isAudioPlaying: true, excluded);
+        Assert.Equal(AutoPowerStatus.Disabled, on.Status);
+        Assert.Equal(AutoPowerCommand.None, on.Command);
+        Assert.Equal("자동 전원 비활성", on.StatusMessage);
+
+        now = now.AddSeconds(3600);
+        var off = ctrl.Evaluate(cfg, StateWith(true, 0), true, isAudioPlaying: false, excluded);
+        Assert.Equal(AutoPowerStatus.Disabled, off.Status);
+        Assert.Equal(AutoPowerCommand.None, off.Command);
+    }
+
+    [Fact]
+    public void Evaluate_LongDebounceIgnoresShortFalsePositiveSounds()
+    {
+        var now = new DateTime(2026, 12, 22, 12, 0, 0, DateTimeKind.Utc);
+        var ctrl = new AutoPowerController(() => now);
+        var cfg = new AutoPowerConfig
+        {
+            AutoOnEnabled = true,
+            AutoOffEnabled = true,
+            SilenceTimeoutSeconds = 60,
+            PlaybackDebounceSeconds = 5
+        };
+        var excluded = new HashSet<int>();
+
+        // A 1 second notification chime while the device is OFF must not turn the power on.
+        Assert.Equal(AutoPowerCommand.None, ctrl.Evaluate(cfg, StateWith(false, 0), true, true, excluded).Command);
+        now = now.AddSeconds(1);
+        Assert.Equal(AutoPowerCommand.None, ctrl.Evaluate(cfg, StateWith(false, 0), true, true, excluded).Command);
+        // Chime ends -> the debounce timer resets.
+        Assert.Equal(AutoPowerCommand.None, ctrl.Evaluate(cfg, StateWith(false, 0), true, false, excluded).Command);
+
+        // Sustained playback for 5 seconds does turn the power on.
+        Assert.Equal(AutoPowerCommand.None, ctrl.Evaluate(cfg, StateWith(false, 0), true, true, excluded).Command);
+        now = now.AddSeconds(4);
+        Assert.Equal(AutoPowerCommand.None, ctrl.Evaluate(cfg, StateWith(false, 0), true, true, excluded).Command);
+        now = now.AddSeconds(1);
+        Assert.Equal(AutoPowerCommand.TurnOn, ctrl.Evaluate(cfg, StateWith(false, 0), true, true, excluded).Command);
+    }
+
+    [Fact]
+    public void AutoPowerConfig_CloneCopiesSplitFlagsAndDebounce()
+    {
+        var cfg = new AutoPowerConfig
+        {
+            AutoOnEnabled = true,
+            AutoOffEnabled = false,
+            PlaybackDebounceSeconds = 7
+        };
+
+        var clone = cfg.Clone();
+        Assert.True(clone.AutoOnEnabled);
+        Assert.False(clone.AutoOffEnabled);
+        Assert.Equal(7, clone.PlaybackDebounceSeconds);
+        Assert.True(clone.IsEnabled);
     }
 }

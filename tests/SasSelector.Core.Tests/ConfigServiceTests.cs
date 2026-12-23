@@ -134,4 +134,66 @@ public sealed class ConfigServiceTests
                 Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    [Fact]
+    public void LegacyAutoPowerEnabled_MigratesToSplitFlagsAndSavesSplitFlags()
+    {
+        var tempDir = Path.Combine(Path.GetTempPath(), $"sas-cfg-{Guid.NewGuid():N}");
+        var path = Path.Combine(tempDir, "config.json");
+
+        try
+        {
+            Directory.CreateDirectory(tempDir);
+            var legacyJson =
+                "{"
+                + "\"configVersion\": 2,"
+                + "\"hasCompletedInitialSetup\": true,"
+                + "\"deviceHost\": \"192.0.2.50\","
+                + "\"autoPower\": {"
+                + "\"enabled\": true,"
+                + "\"silenceTimeoutSeconds\": 3600,"
+                + "\"playbackDebounceSeconds\": 3,"
+                + "\"peakThreshold\": 0.0005,"
+                + "\"manualOffCooldownSeconds\": 30,"
+                + "\"audioScope\": \"MappedPcDevicesOnly\","
+                + "\"keepAliveOnMediaSession\": true,"
+                + "\"excludedSasSources\": [false, true, true]"
+                + "}}";
+            File.WriteAllText(path, legacyJson);
+
+            var svc = new ConfigService(path);
+            var cfg = svc.Current;
+
+            // Pre-split single toggle controlled both halves -> both enabled, other values kept.
+            Assert.True(cfg.AutoPower.AutoOnEnabled);
+            Assert.True(cfg.AutoPower.AutoOffEnabled);
+            Assert.True(cfg.AutoPower.IsEnabled);
+            Assert.Equal(3600, cfg.AutoPower.SilenceTimeoutSeconds);
+            Assert.Equal(3, cfg.AutoPower.PlaybackDebounceSeconds);
+
+            // Re-saving writes the split flags and drops the legacy "enabled" key.
+            svc.Update(c => c.AutoPower.AutoOnEnabled = false);
+            var json = File.ReadAllText(path);
+            using (var doc = System.Text.Json.JsonDocument.Parse(json))
+            {
+                var autoPower = doc.RootElement.GetProperty("autoPower");
+                Assert.False(autoPower.TryGetProperty("enabled", out _));
+                Assert.False(autoPower.GetProperty("autoOnEnabled").GetBoolean());
+                Assert.True(autoPower.GetProperty("autoOffEnabled").GetBoolean());
+                Assert.Equal(3600, autoPower.GetProperty("silenceTimeoutSeconds").GetInt32());
+                Assert.Equal(3, autoPower.GetProperty("playbackDebounceSeconds").GetInt32());
+            }
+
+            var reloaded = new ConfigService(path).Current;
+            Assert.False(reloaded.AutoPower.AutoOnEnabled);
+            Assert.True(reloaded.AutoPower.AutoOffEnabled);
+            Assert.Equal(3600, reloaded.AutoPower.SilenceTimeoutSeconds);
+            Assert.Equal(3, reloaded.AutoPower.PlaybackDebounceSeconds);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, recursive: true);
+        }
+    }
 }
