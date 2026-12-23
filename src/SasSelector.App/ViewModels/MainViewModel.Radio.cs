@@ -243,5 +243,6 @@ public sealed partial class MainViewModel
             RadioEngineState.Playing => $"{RadioFrequency:0.0} MHz",
             _ => nearest is null ? "FM RADIO" : $"{nearest.Name} · {nearest.Frequency:0.0} MHz",
         };
+        RefreshRadioPresets();
     }
 }

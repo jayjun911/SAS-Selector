@@ -759,6 +759,9 @@
                                                             <DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
                                                                 <Setter Property="Source" Value="{DynamicResource SkinRadioPresetDown}" />
                                                             </DataTrigger>
+                                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                <Setter Property="Source" Value="{DynamicResource SkinRadioPresetDown}" />
+                                                            </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Image.Style>
