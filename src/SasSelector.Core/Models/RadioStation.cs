@@ -53,8 +53,8 @@ public static class RadioStationDefaults
         new() { Frequency = 95.1, Name = "TBS FM", Url = "https://cdnfm.tbs.seoul.kr/tbs/_definst_/tbs_fm_web_360.smil/chunklist.m3u8" },
         new() { Frequency = 95.9, Name = "MBC 표준FM", Resolver = "mbc:sfm" },
         new() { Frequency = 98.1, Name = "CBS 표준FM", Url = "https://m-aac.cbs.co.kr/mweb_cbs981/_definst_/cbs981.stream/playlist.m3u8" },
-        new() { Frequency = 103.5, Name = "SBS Love FM", Resolver = "sbs:lovefm" },
+        new() { Frequency = 103.5, Name = "SBS Love FM", Resolver = "sbs:lovepc/lovefm" },
         new() { Frequency = 104.5, Name = "EBS FM", Url = "https://ebsonair.ebs.co.kr/fmradiobandiaod/bandiappaac/playlist.m3u8" },
-        new() { Frequency = 107.7, Name = "SBS Power FM", Resolver = "sbs:powerfm" },
+        new() { Frequency = 107.7, Name = "SBS Power FM", Resolver = "sbs:powerpc/powerfm" },
     ];
 }

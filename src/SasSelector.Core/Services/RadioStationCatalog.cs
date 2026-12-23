@@ -78,6 +78,13 @@ public sealed class RadioStationCatalog
                 DiagnosticsLog.Write("radio", $"station skipped, duplicate frequency: {station.Frequency} {station.Name}");
                 continue;
             }
+            // Heal resolver ids from the first seeded defaults (SBS path fix).
+            station.Resolver = station.Resolver switch
+            {
+                "sbs:powerfm" => "sbs:powerpc/powerfm",
+                "sbs:lovefm" => "sbs:lovepc/lovefm",
+                _ => station.Resolver,
+            };
             bool hasUrl = Uri.TryCreate(station.Url, UriKind.Absolute, out var uri)
                           && (uri.Scheme == Uri.UriSchemeHttp || uri.Scheme == Uri.UriSchemeHttps);
             bool hasResolver = IsKnownResolver(station.Resolver);

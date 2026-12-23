@@ -612,11 +612,7 @@
                 <!-- FM dial: skin face + drawn needle, drag/wheel to tune -->
                 <Grid Grid.Row="0">
                     <Image Source="{DynamicResource SkinRadioDial}" Stretch="Fill" />
-                    <Canvas x:Name="RadioDialCanvas" Background="Transparent"
-                            MouseLeftButtonDown="RadioDial_MouseLeftButtonDown"
-                            MouseMove="RadioDial_MouseMove"
-                            MouseLeftButtonUp="RadioDial_MouseLeftButtonUp"
-                            MouseWheel="RadioDial_MouseWheel">
+                    <Canvas x:Name="RadioDialCanvas" Background="Transparent">
                         <Rectangle x:Name="RadioNeedle" Width="2" Height="110"
                                    Fill="{DynamicResource SkinRadioNeedleBrush}" />
                     </Canvas>
@@ -688,16 +684,19 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                        <Button Style="{StaticResource RackSmallButtonStyle}" Content="◀" Width="36" Height="30"
-                                Command="{Binding RadioTuneStepCommand}" CommandParameter="-0.1" />
-                        <Button Style="{StaticResource RackSmallButtonStyle}" Content="{Binding RadioFrequencyText}"
-                                Width="92" Height="30" Margin="6,0"
-                                ToolTip="재생/정지"
-                                Tag="{Binding RadioPlaying, Converter={StaticResource BoolToStr}}"
-                                Command="{Binding ToggleRadioPlayCommand}" />
-                        <Button Style="{StaticResource RackSmallButtonStyle}" Content="▶" Width="36" Height="30"
-                                Command="{Binding RadioTuneStepCommand}" CommandParameter="0.1" />
+                    <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Width="300">
+                        <Grid>
+                            <TextBlock Text="TUNE" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource RackMutedBrush}" />
+                            <Button HorizontalAlignment="Right" Style="{StaticResource RackSmallButtonStyle}"
+                                    Content="{Binding RadioFrequencyText}" Width="92" Height="24"
+                                    ToolTip="재생/정지"
+                                    Tag="{Binding RadioPlaying, Converter={StaticResource BoolToStr}}"
+                                    Command="{Binding ToggleRadioPlayCommand}" />
+                        </Grid>
+                        <Slider x:Name="RadioTuneSlider" Minimum="87.5" Maximum="108" TickFrequency="0.1"
+                                IsSnapToTickEnabled="True" Margin="0,6,0,0"
+                                ValueChanged="RadioTuneSlider_ValueChanged" />
                     </StackPanel>
                 </Grid>
             </Grid>

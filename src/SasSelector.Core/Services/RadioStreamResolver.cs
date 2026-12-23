@@ -86,7 +86,7 @@ public sealed class RadioStreamResolver
 
                 if (key.Equals("Policy", StringComparison.OrdinalIgnoreCase))
                 {
-                    string b64 = value.Replace('-', '+').Replace('_', '/').Replace('~', '=');
+                    string b64 = value.Replace('-', '+').Replace('_', '/').Replace('~', '=').TrimEnd('=');
                     b64 = b64.PadRight((b64.Length + 3) / 4 * 4, '=');
                     var json = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(b64));
                     using var doc = JsonDocument.Parse(json);

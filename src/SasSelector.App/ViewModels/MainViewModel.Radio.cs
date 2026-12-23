@@ -74,6 +74,8 @@ public sealed partial class MainViewModel
     {
         IsRadioOpen = !IsRadioOpen;
         _configService.Update(c => c.RadioPanelOpen = IsRadioOpen);
+        if (IsRadioOpen && !_radioStarted && _radioTuning?.StreamCandidate is { } candidate)
+            _radioEngine.Prebuffer(candidate);
     }
 
     [RelayCommand]
@@ -115,8 +117,9 @@ public sealed partial class MainViewModel
     }
 
     [RelayCommand]
-    private void RadioTuneStep(double deltaMHz) =>
-        TuneRadioTo(RadioFrequency + deltaMHz);
+    private void RadioTuneStep(string deltaMHz) =>
+        TuneRadioTo(RadioFrequency + double.Parse(deltaMHz,
+            System.Globalization.CultureInfo.InvariantCulture));
 
     [RelayCommand]
     private void CycleRadioDim()
@@ -156,11 +159,15 @@ public sealed partial class MainViewModel
         _radioEngine.SetMix(_radioTuning.Mix);
         UpdateRadioTexts();
 
-        // Follow the dwell-filtered candidate while playing.
-        if (_radioStarted && _radioTuning.StreamCandidate is { } candidate
+        // Follow the dwell-filtered candidate; prebuffer when stopped so the
+        // station is already decoded when the needle lands / play is pressed.
+        if (_radioTuning.StreamCandidate is { } candidate
             && !ReferenceEquals(candidate, _radioEngine.Station))
         {
-            _radioEngine.Start(candidate);
+            if (_radioStarted)
+                _radioEngine.Start(candidate);
+            else if (IsRadioOpen)
+                _radioEngine.Prebuffer(candidate);
         }
     }
 

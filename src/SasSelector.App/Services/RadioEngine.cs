@@ -43,6 +43,7 @@ public sealed class RadioEngine : IDisposable
     private RadioStation? _station;
     private int _generation;
     private bool _disposed;
+    private bool _prebufferOnly;
 
     public RadioEngine(IWindowsAudioController audio)
     {
@@ -68,12 +69,45 @@ public sealed class RadioEngine : IDisposable
     public bool IsPlaying => State is RadioEngineState.Buffering or RadioEngineState.Playing
         or RadioEngineState.Reconnecting or RadioEngineState.DeviceWait;
 
+    /// <summary>
+    /// Start decoding a station without opening the output, so pressing play
+    /// (or landing on the station) is instant instead of HLS-buffering first.
+    /// </summary>
+    public void Prebuffer(RadioStation station)
+    {
+        lock (_gate)
+        {
+            if (_disposed || IsPlaying)
+                return;
+            if (ReferenceEquals(_station, station) && _ffmpeg is { HasExited: false })
+                return;
+            _prebufferOnly = true;
+            StartLocked(station);
+        }
+    }
+
     public void Start(RadioStation station)
     {
         lock (_gate)
         {
             if (_disposed)
                 return;
+            bool wasPrebuffering = _prebufferOnly && ReferenceEquals(_station, station)
+                                   && _ffmpeg is { HasExited: false };
+            _prebufferOnly = false;
+            if (wasPrebuffering)
+            {
+                EnsureOutput();
+                SetState(_mixer.HasBroadcast ? RadioEngineState.Playing : RadioEngineState.Buffering);
+                return;
+            }
+            StartLocked(station);
+        }
+    }
+
+    private void StartLocked(RadioStation station)
+    {
+        {
             _station = station;
             int generation = ++_generation;
             _runCts?.Cancel();
@@ -88,6 +122,8 @@ public sealed class RadioEngine : IDisposable
         lock (_gate)
         {
             _generation++;
+            _prebufferOnly = false;
+            _station = null;
             _runCts?.Cancel();
             KillFfmpeg();
             StopOutput();
@@ -104,8 +140,9 @@ public sealed class RadioEngine : IDisposable
             try
             {
                 var resolved = await _resolver.ResolveAsync(station, ct);
-                EnsureOutput();
-                if (_output is null)
+                if (!_prebufferOnly)
+                    EnsureOutput();
+                if (!_prebufferOnly && _output is null)
                 {
                     SetState(RadioEngineState.DeviceWait);
                     await Task.Delay(2000, ct);
