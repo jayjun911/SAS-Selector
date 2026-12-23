@@ -38,6 +38,10 @@ jobs:
         shell: pwsh
         run: dotnet test tests/SasSelector.Core.Tests/SasSelector.Core.Tests.csproj -c Release
 
+      - name: Fetch LGPL ffmpeg for FM radio
+        shell: pwsh
+        run: ./tools/get-ffmpeg.ps1
+
       - name: Publish Windows Desktop App (win-x64 self-contained)
         shell: pwsh
         run: |

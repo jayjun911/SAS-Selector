@@ -40,4 +40,16 @@
     </Content>
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- FM radio decoder (LGPL ffmpeg, fetched by tools/get-ffmpeg.ps1; not in git). -->
+    <Content Include="..\..\tools\ffmpeg\ffmpeg.exe" Condition="Exists('..\..\tools\ffmpeg\ffmpeg.exe')">
+      <Link>ffmpeg\ffmpeg.exe</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="..\..\tools\ffmpeg\FFMPEG-NOTICE.txt" Condition="Exists('..\..\tools\ffmpeg\FFMPEG-NOTICE.txt')">
+      <Link>ffmpeg\FFMPEG-NOTICE.txt</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>
