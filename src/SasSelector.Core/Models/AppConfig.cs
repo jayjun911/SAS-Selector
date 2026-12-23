@@ -256,8 +256,8 @@ public sealed class AppConfig
         RadioVolume = Math.Clamp(double.IsNaN(RadioVolume) ? 0.8 : RadioVolume, 0.0, 1.0);
         RadioDimLevel = Math.Clamp(RadioDimLevel, 0, 2);
         RadioPresets ??= [];
-        RadioPresets = RadioPresets.Take(6).Select(s => s?.Trim() ?? string.Empty).ToList();
-        while (RadioPresets.Count < 6) RadioPresets.Add(string.Empty);
+        RadioPresets = RadioPresets.Take(10).Select(s => s?.Trim() ?? string.Empty).ToList();
+        while (RadioPresets.Count < 10) RadioPresets.Add(string.Empty);
 
         AutoPower ??= new AutoPowerConfig();
         AutoPower.Normalize();

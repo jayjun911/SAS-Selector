@@ -335,28 +335,83 @@ public partial class MainWindow : Window
     private double RadioDialX88 => Application.Current.Resources["SkinRadioDial88X"] is double v ? v : 0.301;
     private double RadioDialX108 => Application.Current.Resources["SkinRadioDial108X"] is double v ? v : 0.897;
 
-    private bool _syncingTuneSlider;
-
-    private void RadioTuneSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (_syncingTuneSlider)
-            return;
-        if (DataContext is MainViewModel vm)
-            vm.TuneRadioTo(Math.Round(e.NewValue * 10) / 10.0);
-    }
+    private double _needleX = -1;
+    private double _needleTargetX = -1;
+    private bool _needleAnimating;
 
     private void PositionRadioNeedle()
     {
-        if (DataContext is MainViewModel tuneVm && Math.Abs(RadioTuneSlider.Value - tuneVm.RadioFrequency) > 0.001)
-        {
-            _syncingTuneSlider = true;
-            try { RadioTuneSlider.Value = tuneVm.RadioFrequency; }
-            finally { _syncingTuneSlider = false; }
-        }
         if (DataContext is not MainViewModel vm || RadioDialCanvas.ActualWidth <= 0)
             return;
         double frac = RadioDialX88 + (vm.RadioFrequency - 88.0) / 20.0 * (RadioDialX108 - RadioDialX88);
-        Canvas.SetLeft(RadioNeedle, Math.Clamp(frac, 0, 1) * RadioDialCanvas.ActualWidth - 1);
+        _needleTargetX = Math.Clamp(frac, 0, 1) * RadioDialCanvas.ActualWidth - 1;
+        if (_needleX < 0)
+        {
+            _needleX = _needleTargetX;
+            ApplyNeedleX();
+            return;
+        }
+        if (!_needleAnimating)
+        {
+            _needleAnimating = true;
+            CompositionTarget.Rendering += NeedleAnimationStep;
+        }
+    }
+
+    private void NeedleAnimationStep(object? sender, EventArgs e)
+    {
+        _needleX += (_needleTargetX - _needleX) * 0.18;
+        if (Math.Abs(_needleTargetX - _needleX) < 0.2)
+        {
+            _needleX = _needleTargetX;
+            CompositionTarget.Rendering -= NeedleAnimationStep;
+            _needleAnimating = false;
+        }
+        ApplyNeedleX();
+    }
+
+    private void ApplyNeedleX()
+    {
+        Canvas.SetLeft(RadioNeedle, _needleX);
+        Canvas.SetLeft(RadioNeedleShadow1, _needleX + 5);
+        Canvas.SetLeft(RadioNeedleShadow2, _needleX + 3);
+    }
+
+    // TUNE roller: drag horizontally, pattern shifts like a rolling drum.
+    private bool _rollerDragging;
+    private double _rollerLastX;
+    private double _rollerOffset;
+
+    private void RadioRoller_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _rollerDragging = true;
+        _rollerLastX = e.GetPosition(this).X;
+        ((UIElement)sender).CaptureMouse();
+    }
+
+    private void RadioRoller_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_rollerDragging || DataContext is not MainViewModel vm)
+            return;
+        double x = e.GetPosition(this).X;
+        double dx = x - _rollerLastX;
+        _rollerLastX = x;
+        _rollerOffset = (_rollerOffset + dx) % 300;
+        if (_rollerOffset > 0) _rollerOffset -= 300;
+        RadioRollerShift.X = _rollerOffset;
+        vm.TuneRadioTo(vm.RadioFrequency + dx * 0.005);
+    }
+
+    private void RadioRoller_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        _rollerDragging = false;
+        ((UIElement)sender).ReleaseMouseCapture();
+    }
+
+    private void RadioRoller_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.TuneRadioTo(vm.RadioFrequency + (e.Delta > 0 ? 0.1 : -0.1));
     }
 
     private double RadioFrequencyFromX(double x)

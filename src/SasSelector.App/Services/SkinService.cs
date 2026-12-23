@@ -301,6 +301,13 @@ public sealed class SkinService : ISkinService, IDisposable
         res["SkinRadioDial"] = Load(d, "radio-dial");
         res["SkinRadioVu"] = Load(d, "radio-vu");
         res["SkinRadioPreset"] = Load(d, "radio-preset");
+        res["SkinRadioRoller"] = Load(d, "radio-roller");
+        res["SkinRadioDimOn"] = Load(d, "radio-dim-on");
+        res["SkinRadioDimOff"] = Load(d, "radio-dim-off");
+        res["SkinRadioArrowLeft"] = Load(d, "radio-arrow-left");
+        res["SkinRadioArrowRight"] = Load(d, "radio-arrow-right");
+        res["SkinRadioPillarLeft"] = Load(d, "panel-frame-left");
+        res["SkinRadioPillarRight"] = Load(d, "panel-frame-right");
         res["SkinRadioNeedleBrush"] = Brush(skin.Radio.Color);
         res["SkinRadioNeedleWidth"] = skin.Radio.Width;
         res["SkinRadioDial88X"] = skin.Radio.Dial88X;

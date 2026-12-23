@@ -58,16 +58,19 @@ public sealed partial class MainViewModel
         IsRadioOpen = cfg.RadioPanelOpen;
         _radioEngine.Volume = (float)cfg.RadioVolume;
         RadioDimOpacity = DimOpacity(cfg.RadioDimLevel);
+        RadioDimmed = cfg.RadioDimLevel > 0;
         _radioEngine.StateChanged += (_, _) =>
             Application.Current?.Dispatcher.BeginInvoke(UpdateRadioState);
 
-        for (int slot = 1; slot <= 6; slot++)
+        for (int slot = 1; slot <= 10; slot++)
             RadioPresets.Add(new RadioPresetItemViewModel { Slot = slot });
         RefreshRadioPresets();
         UpdateRadioTexts();
     }
 
-    private static double DimOpacity(int level) => level switch { 1 => 0.7, 2 => 0.4, _ => 1.0 };
+    private static double DimOpacity(int level) => level > 0 ? 0.35 : 1.0;
+
+    [ObservableProperty] private bool _radioDimmed;
 
     [RelayCommand]
     private void ToggleRadioPanel()
@@ -124,9 +127,10 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void CycleRadioDim()
     {
-        int level = (_configService.Current.RadioDimLevel + 1) % 3;
+        int level = _configService.Current.RadioDimLevel > 0 ? 0 : 1;
         _configService.Update(c => c.RadioDimLevel = level);
         RadioDimOpacity = DimOpacity(level);
+        RadioDimmed = level > 0;
     }
 
     /// <summary>Global shortcut entry point (HotKeyManager event, any thread).</summary>
