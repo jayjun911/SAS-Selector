@@ -165,7 +165,7 @@ HiFi Rose의 Rose Radio 패널 느낌을 가져오되, 첫 스킨은 **McIntosh 
 | 104.5 | EBS FM | |
 | 107.7 | SBS Power FM | 리졸버 필요 추정 |
 
-실제 스트림 URL과 리졸버 필요 여부는 구현 전 스파이크(§9 단계 0)에서 ffmpeg으로 1곳씩 실측해 확정한다. 위 '리졸버 필요 추정'은 추정일 뿐이다. 목업 프리셋(89.7, 94.5)은 예시이며 기본 목록과 다를 수 있다. 참고 목록: https://radioko.com/kr/ (74곳 정리, 단 기본 탑재는 위 10개 이하).
+스파이크 실측 완료 (2026-12-23): KBS `cfpwwwapi.kbs.co.kr/api/v1/landing/live/channel_code/{24=93.1,25=89.1}`, MBC `sminiplay.imbc.com/aacplay.ashx?channel={mfm=91.9,sfm=95.9}`, SBS `apis.sbs.co.kr/play-api/1.0/livestream/{powerfm,lovefm}/pc`가 서명 URL을 발급한다. CBS(93.9/98.1 `m-aac.cbs.co.kr`), TBS(95.1 `cdnfm.tbs.seoul.kr`), EBS(104.5)는 직접 HLS로 ffmpeg 디코딩 확인. 기본값은 `RadioStationDefaults`에 반영됨. 목업 프리셋(89.7, 94.5)은 예시이며 기본 목록과 다를 수 있다. 참고 목록: https://radioko.com/kr/ (74곳 정리, 단 기본 탑재는 위 10개 이하).
 
 ### 4.3 서명 URL 문제와 리졸버
 
