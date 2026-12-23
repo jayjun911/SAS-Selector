@@ -344,7 +344,7 @@ public partial class MainWindow : Window
         if (DataContext is not MainViewModel vm || RadioDialCanvas.ActualWidth <= 0)
             return;
         double frac = RadioDialX88 + (vm.RadioFrequency - 88.0) / 20.0 * (RadioDialX108 - RadioDialX88);
-        _needleTargetX = Math.Clamp(frac, 0, 1) * RadioDialCanvas.ActualWidth - 1;
+        _needleTargetX = Math.Clamp(frac, RadioDialX88, RadioDialX108) * RadioDialCanvas.ActualWidth - 1;
         if (_needleX < 0)
         {
             _needleX = _needleTargetX;

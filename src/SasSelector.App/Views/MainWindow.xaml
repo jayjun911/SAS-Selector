@@ -66,6 +66,13 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="RadioGreenTextStyle" TargetType="TextBlock" BasedOn="{StaticResource RackGroupLabelStyle}">
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#2BE36B" BlurRadius="6" ShadowDepth="0" Opacity="0.8" />
+                </Setter.Value>
+            </Setter>
+        </Style>
         </ResourceDictionary>
     </Window.Resources>
 
@@ -640,7 +647,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="46" />
                         </Grid.ColumnDefinitions>
-                        <Grid Grid.Column="0" Opacity="{Binding RadioDimOpacity}">
+                        <Grid Grid.Column="0" Opacity="{Binding RadioDimOpacity}" Margin="-24,0,0,0">
                             <Image Source="{DynamicResource SkinRadioDial}" Stretch="Fill" />
                             <Canvas x:Name="RadioDialCanvas" Background="Transparent">
                                 <Rectangle x:Name="RadioNeedleShadow1" Width="7" Height="104" Fill="#66000000" />
@@ -665,7 +672,7 @@
                                     </Image.Style>
                                 </Image>
                             </Button>
-                            <TextBlock Text="DIM" HorizontalAlignment="Center" FontSize="10" FontWeight="SemiBold"
+                            <TextBlock Text="DIM" Style="{StaticResource RadioGreenTextStyle}" HorizontalAlignment="Center" FontSize="10" FontWeight="SemiBold"
                                        Foreground="{StaticResource RackMutedBrush}" />
                         </StackPanel>
                     </Grid>
@@ -684,7 +691,7 @@
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="TUNING" FontSize="10" FontWeight="SemiBold"
+                            <TextBlock Text="TUNING" Style="{StaticResource RadioGreenTextStyle}" FontSize="10" FontWeight="SemiBold"
                                        Foreground="{StaticResource RackMutedBrush}" Margin="0,0,14,0" />
                             <Ellipse Width="9" Height="9" Margin="0,0,5,0" Fill="#33373D">
                                 <Ellipse.Style>
@@ -697,13 +704,12 @@
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="STEREO" FontSize="10" FontWeight="SemiBold"
+                            <TextBlock Text="STEREO" Style="{StaticResource RadioGreenTextStyle}" FontSize="10" FontWeight="SemiBold"
                                        Foreground="{StaticResource RackMutedBrush}" />
                         </StackPanel>
                         <Border Background="#101216" BorderBrush="#2A2D33" BorderThickness="1"
                                 Margin="190,0,266,0" Padding="10,0">
-                            <TextBlock Text="{Binding RadioDisplayText}" VerticalAlignment="Center"
-                                       FontSize="13" Foreground="#7FD4F2" />
+                            <TextBlock Text="{Binding RadioDisplayText}" VerticalAlignment="Center" Style="{StaticResource RadioGreenTextStyle}" FontSize="13" />
                         </Border>
                         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,150,0">
                             <Button Width="44" Height="24" Style="{StaticResource RadioFlatButtonStyle}"
@@ -715,31 +721,22 @@
                             </Button>
                             <Border Background="#15171B" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="3"
                                     Width="104" Height="24" Margin="6,0,0,0">
-                                <TextBlock Text="대한민국" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                <TextBlock Text="대한민국" Style="{StaticResource RadioGreenTextStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                            FontSize="12" Foreground="{StaticResource RackTextBrush}" />
                             </Border>
                         </StackPanel>
-                        <Button HorizontalAlignment="Right" VerticalAlignment="Center" Width="54" Height="24" Margin="0,0,92,0"
-                                Style="{StaticResource RackSmallButtonStyle}" Content="떼어내기"
-                                ToolTip="바 디스플레이로 분리" Click="DetachRadio_Click" />
-                        <Button HorizontalAlignment="Right" VerticalAlignment="Center" Width="88" Height="24"
-                                Style="{StaticResource RackSmallButtonStyle}"
-                                Content="{Binding RadioFrequencyText}"
-                                ToolTip="재생/정지"
-                                Tag="{Binding RadioPlaying, Converter={StaticResource BoolToStr}}"
-                                Command="{Binding ToggleRadioPlayCommand}" />
                     </Grid>
 
                     <!-- Bottom row: VU, presets, roller -->
                     <Grid Grid.Row="2" Margin="0,4,0,0">
-                        <Grid Width="248" Height="86" HorizontalAlignment="Left" VerticalAlignment="Center"
+                        <Grid Width="232" Height="78" Margin="0,0,0,8" HorizontalAlignment="Left" VerticalAlignment="Center"
                               Opacity="{Binding RadioDimOpacity}">
                             <Image Source="{DynamicResource SkinRadioVu}" Stretch="Fill" />
                             <Canvas Background="Transparent">
-                                <Line X1="124" Y1="118" X2="124" Y2="18" Stroke="#14161A" StrokeThickness="1.6"
+                                <Line X1="116" Y1="108" X2="116" Y2="16" Stroke="#14161A" StrokeThickness="1.6"
                                       RenderTransformOrigin="0.5,1">
                                     <Line.RenderTransform>
-                                        <RotateTransform Angle="{Binding VuLeftAngle}" CenterX="124" CenterY="118" />
+                                        <RotateTransform Angle="{Binding VuLeftAngle}" CenterX="116" CenterY="108" />
                                     </Line.RenderTransform>
                                 </Line>
                             </Canvas>
@@ -779,8 +776,7 @@
                                                 </Image.Style>
                                             </Image>
                                         </Button>
-                                        <TextBlock Text="{Binding Label}" HorizontalAlignment="Center"
-                                                   FontSize="11" Foreground="{StaticResource RackTextBrush}" />
+                                        <TextBlock Text="{Binding Label}" HorizontalAlignment="Center" Style="{StaticResource RadioGreenTextStyle}" FontSize="11" />
                                     </StackPanel>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -816,7 +812,7 @@
                                         Command="{Binding RadioTuneStepCommand}" CommandParameter="-0.1">
                                     <Image Source="{DynamicResource SkinRadioArrowLeft}" Stretch="Uniform" />
                                 </Button>
-                                <TextBlock Text="TUNE" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                <TextBlock Text="TUNE" Style="{StaticResource RadioGreenTextStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                            FontSize="11" FontWeight="SemiBold"
                                            Foreground="{StaticResource RackMutedBrush}" />
                                 <Button HorizontalAlignment="Right" Width="64" Height="26" Style="{StaticResource RadioFlatButtonStyle}"
