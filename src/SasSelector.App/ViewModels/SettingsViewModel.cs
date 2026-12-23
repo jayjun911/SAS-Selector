@@ -1111,6 +1111,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         desiredTargets.Add(new(ShortcutAction.SubwooferToggle, null, "Subwoofer 토글"));
         desiredTargets.Add(new(ShortcutAction.ShowCurrentChain, null, "현재 S.A.S 체인 상태 표시"));
         desiredTargets.Add(new(ShortcutAction.ShowHideWindow, null, "창 열기 / 숨기기"));
+        desiredTargets.Add(new(ShortcutAction.RadioPanelToggle, null, "라디오 패널 열기 / 닫기"));
+        desiredTargets.Add(new(ShortcutAction.RadioPlayToggle, null, "라디오 재생 / 정지"));
+        for (int i = 0; i < 6; i++)
+            desiredTargets.Add(new(ShortcutAction.RadioPreset1 + i, null, $"라디오 프리셋 {i + 1}"));
 
         foreach (var p in Profiles)
         {
@@ -1165,6 +1169,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         ShortcutAction.SubwooferToggle => "Subwoofer 토글",
         ShortcutAction.ShowCurrentChain => "현재 S.A.S 체인 상태 표시",
         ShortcutAction.ShowHideWindow => "창 열기 / 숨기기",
+        ShortcutAction.RadioPanelToggle => "라디오 패널 열기 / 닫기",
+        ShortcutAction.RadioPlayToggle => "라디오 재생 / 정지",
+        >= ShortcutAction.RadioPreset1 and <= ShortcutAction.RadioPreset6 =>
+            $"라디오 프리셋 {action - ShortcutAction.RadioPreset1 + 1}",
         ShortcutAction.ApplyProfile => $"Profile: {Profiles.FirstOrDefault(p => p.Model.Id == profileId)?.Model.Name ?? "(삭제됨)"}",
         _ => action.ToString()
     };

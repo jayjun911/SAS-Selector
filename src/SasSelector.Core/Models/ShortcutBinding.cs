@@ -20,7 +20,15 @@ public enum ShortcutAction
     SubwooferToggle,
     ShowCurrentChain,
     ShowHideWindow,
-    ApplyProfile
+    ApplyProfile,
+    RadioPanelToggle,
+    RadioPlayToggle,
+    RadioPreset1,
+    RadioPreset2,
+    RadioPreset3,
+    RadioPreset4,
+    RadioPreset5,
+    RadioPreset6
 }
 
 [Flags]

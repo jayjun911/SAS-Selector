@@ -126,6 +126,26 @@ public sealed partial class MainViewModel
         RadioDimOpacity = DimOpacity(level);
     }
 
+    /// <summary>Global shortcut entry point (HotKeyManager event, any thread).</summary>
+    public void HandleRadioShortcut(ShortcutAction action)
+    {
+        Application.Current?.Dispatcher.BeginInvoke(async () =>
+        {
+            switch (action)
+            {
+                case ShortcutAction.RadioPanelToggle:
+                    ToggleRadioPanel();
+                    break;
+                case ShortcutAction.RadioPlayToggle:
+                    await ToggleRadioPlayAsync();
+                    break;
+                case >= ShortcutAction.RadioPreset1 and <= ShortcutAction.RadioPreset6:
+                    await RadioPresetAsync(action - ShortcutAction.RadioPreset1 + 1);
+                    break;
+            }
+        });
+    }
+
     /// <summary>Dial drag/wheel entry point from the view (frequency in MHz).</summary>
     public void TuneRadioTo(double frequencyMHz)
     {

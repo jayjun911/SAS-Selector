@@ -97,6 +97,7 @@ public partial class App : Application
         trayService.ExitRequested += (_, _) => ExitApplication();
 
         hotKeyManager.ToggleMainWindowRequested += (_, _) => Dispatcher.BeginInvoke(ToggleMainWindow);
+        hotKeyManager.RadioShortcutRequested += (_, action) => mainVm.HandleRadioShortcut(action);
 
         syncService.DeviceIpRediscovered += (_, newIp) =>
             notificationService.Show(

@@ -18,6 +18,7 @@ public interface IHotKeyManager
     IReadOnlyDictionary<Guid, HotKeyRegistrationState> RegistrationStates { get; }
     event EventHandler? RegistrationStatesChanged;
     event EventHandler? ToggleMainWindowRequested;
+    event EventHandler<ShortcutAction>? RadioShortcutRequested;
 
     void Initialize();
     void ApplyBindings(IEnumerable<ShortcutBinding> bindings);
@@ -54,6 +55,7 @@ public sealed class HotKeyManager : IHotKeyManager, IDisposable
 
     public event EventHandler? RegistrationStatesChanged;
     public event EventHandler? ToggleMainWindowRequested;
+    public event EventHandler<ShortcutAction>? RadioShortcutRequested;
 
     public void Initialize()
     {
@@ -137,6 +139,14 @@ public sealed class HotKeyManager : IHotKeyManager, IDisposable
         if (binding.Action == ShortcutAction.ApplyProfile && binding.ProfileId is Guid profileId)
         {
             await _chainEngine.ApplyProfileByIdAsync(profileId, isExplicitUserOrShortcut: true).ConfigureAwait(false);
+            return;
+        }
+
+        // Radio works regardless of device connection/power gate (playback powers
+        // the S.A.S on itself); handled by MainViewModel via event.
+        if (binding.Action is >= ShortcutAction.RadioPanelToggle and <= ShortcutAction.RadioPreset6)
+        {
+            RadioShortcutRequested?.Invoke(this, binding.Action);
             return;
         }
 
