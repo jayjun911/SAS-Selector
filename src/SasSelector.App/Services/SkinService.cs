@@ -34,6 +34,15 @@ public sealed class NeedleSpec
     public double CapRadius { get; init; } = 3.15;
 }
 
+/// <summary>FM 다이얼 바늘 스펙 — 스킨 폴더의 radio.json. 다이얼 좌표는 이미지 폭 기준 정규화(0..1).</summary>
+public sealed class RadioNeedleSpec
+{
+    public string Color { get; init; } = "#E83A1E";
+    public double Width { get; init; } = 2.0;
+    public double Dial88X { get; init; } = 0.301;
+    public double Dial108X { get; init; } = 0.897;
+}
+
 /// <summary>스캔된 스킨(폴더). 폴더 이름 = Id = 표시명(오버라이드 가능).</summary>
 public sealed class SkinInfo
 {
@@ -42,6 +51,7 @@ public sealed class SkinInfo
     public string DisplayName { get; set; } = string.Empty;
     public SkinTextStyle Style { get; set; } = new();
     public NeedleSpec Needle { get; set; } = new();
+    public RadioNeedleSpec Radio { get; set; } = new();
     public double FrameWidth { get; set; }
     public string BaseColor { get; set; } = "#0A0B0D";
     public string SelectedBorderColor { get; set; } = "#C9962E";
@@ -192,6 +202,24 @@ public sealed class SkinService : ISkinService, IDisposable
             catch { }
         }
 
+        var radioJson = Path.Combine(dir, "radio.json");
+        if (File.Exists(radioJson))
+        {
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(radioJson));
+                var r = doc.RootElement;
+                info.Radio = new RadioNeedleSpec
+                {
+                    Color = Str(r, "needleColor") ?? "#E83A1E",
+                    Width = Num(r, "needleWidth") ?? 2.0,
+                    Dial88X = Num(r, "dial88X") ?? 0.301,
+                    Dial108X = Num(r, "dial108X") ?? 0.897
+                };
+            }
+            catch { }
+        }
+
         var styleJson = Path.Combine(dir, "style.json");
         if (File.Exists(styleJson))
         {
@@ -270,6 +298,13 @@ public sealed class SkinService : ISkinService, IDisposable
         CurrentLogoOn = Load(d, "logo-on");
         CurrentLogoOff = Load(d, "logo-off");
         res["SkinBgPanel"] = Load(d, "bg-panel");
+        res["SkinRadioDial"] = Load(d, "radio-dial");
+        res["SkinRadioVu"] = Load(d, "radio-vu");
+        res["SkinRadioPreset"] = Load(d, "radio-preset");
+        res["SkinRadioNeedleBrush"] = Brush(skin.Radio.Color);
+        res["SkinRadioNeedleWidth"] = skin.Radio.Width;
+        res["SkinRadioDial88X"] = skin.Radio.Dial88X;
+        res["SkinRadioDial108X"] = skin.Radio.Dial108X;
         res["SkinMorePanel"] = Load(d, "more-panel");
 
         res["SkinLabelFont"] = LoadFont(d, skin.Style);
