@@ -339,6 +339,12 @@ public partial class MainWindow : Window
     private double _needleTargetX = -1;
     private bool _needleAnimating;
 
+    private void RadioDialCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        _needleX = -1;
+        PositionRadioNeedle();
+    }
+
     private void PositionRadioNeedle()
     {
         if (DataContext is not MainViewModel vm || RadioDialCanvas.ActualWidth <= 0)

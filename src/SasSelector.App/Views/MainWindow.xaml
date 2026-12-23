@@ -69,7 +69,7 @@
         <Style x:Key="RadioGreenTextStyle" TargetType="TextBlock" BasedOn="{StaticResource RackGroupLabelStyle}">
             <Setter Property="Effect">
                 <Setter.Value>
-                    <DropShadowEffect Color="#2BE36B" BlurRadius="6" ShadowDepth="0" Opacity="0.8" />
+                    <DropShadowEffect Color="#2BE36B" BlurRadius="3" ShadowDepth="0" Opacity="0.55" />
                 </Setter.Value>
             </Setter>
         </Style>
@@ -649,7 +649,7 @@
                         </Grid.ColumnDefinitions>
                         <Grid Grid.Column="0" Opacity="{Binding RadioDimOpacity}" Margin="-24,0,0,0">
                             <Image Source="{DynamicResource SkinRadioDial}" Stretch="Fill" />
-                            <Canvas x:Name="RadioDialCanvas" Background="Transparent">
+                            <Canvas x:Name="RadioDialCanvas" Background="Transparent" SizeChanged="RadioDialCanvas_SizeChanged">
                                 <Rectangle x:Name="RadioNeedleShadow1" Width="7" Height="104" Fill="#66000000" />
                                 <Rectangle x:Name="RadioNeedleShadow2" Width="3" Height="104" Fill="#88000000" />
                                 <Rectangle x:Name="RadioNeedle" Width="2" Height="104"
@@ -679,7 +679,7 @@
 
                     <!-- Status row -->
                     <Grid Grid.Row="1" Margin="0,4,0,0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
                             <Ellipse Width="9" Height="9" Margin="2,0,5,0" Fill="#33373D">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
