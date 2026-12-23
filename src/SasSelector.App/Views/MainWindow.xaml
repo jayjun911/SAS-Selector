@@ -598,7 +598,7 @@
         </Border>
 
         <!-- ================= FM RADIO DRAWER ================= -->
-        <Border Grid.Row="2" Grid.Column="1"
+        <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
                 BorderBrush="#2A2D33" BorderThickness="0,1,0,0"
                 Background="#0B0C0E"
                 Visibility="{Binding IsRadioOpen, Converter={StaticResource BoolToVis}}">
@@ -634,7 +634,7 @@
                             </Canvas>
                         </Grid>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
-                            <Button Width="34" Height="58" Background="Transparent" BorderThickness="0"
+                            <Button Width="34" Height="58" Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}"
                                     ToolTip="DIM: 다이얼/VU 밝기" Command="{Binding CycleRadioDimCommand}">
                                 <Image Stretch="Uniform">
                                     <Image.Style>
@@ -708,10 +708,10 @@
                               Opacity="{Binding RadioDimOpacity}">
                             <Image Source="{DynamicResource SkinRadioVu}" Stretch="Fill" />
                             <Canvas Background="Transparent">
-                                <Line X1="124" Y1="86" X2="124" Y2="10" Stroke="#14161A" StrokeThickness="1.6"
+                                <Line X1="124" Y1="118" X2="124" Y2="18" Stroke="#14161A" StrokeThickness="1.6"
                                       RenderTransformOrigin="0.5,1">
                                     <Line.RenderTransform>
-                                        <RotateTransform Angle="{Binding VuLeftAngle}" CenterX="124" CenterY="86" />
+                                        <RotateTransform Angle="{Binding VuLeftAngle}" CenterX="124" CenterY="118" />
                                     </Line.RenderTransform>
                                 </Line>
                             </Canvas>
@@ -726,7 +726,7 @@
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Margin="5,0">
-                                        <Button Width="48" Height="48" Background="Transparent" BorderThickness="0"
+                                        <Button Width="48" Height="48" Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}"
                                                 ToolTip="클릭: 이동+재생 · 우클릭: 현재 방송국 저장"
                                                 Command="{Binding DataContext.RadioPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                 CommandParameter="{Binding Slot}">
@@ -751,19 +751,21 @@
                                     MouseLeftButtonUp="RadioRoller_MouseLeftButtonUp"
                                     MouseWheel="RadioRoller_MouseWheel">
                                 <Grid>
-                                    <Image x:Name="RadioRollerImage" Source="{DynamicResource SkinRadioRoller}"
-                                           Stretch="Fill" Width="600" HorizontalAlignment="Left">
-                                        <Image.RenderTransform>
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                                        <StackPanel.RenderTransform>
                                             <TranslateTransform x:Name="RadioRollerShift" />
-                                        </Image.RenderTransform>
-                                    </Image>
+                                        </StackPanel.RenderTransform>
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" />
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" />
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" />
+                                    </StackPanel>
                                     <Rectangle Fill="#55000000" HorizontalAlignment="Left" Width="26" />
                                     <Rectangle Fill="#55000000" HorizontalAlignment="Right" Width="26" />
                                 </Grid>
                             </Border>
                             <Grid Margin="0,4,0,0">
                                 <Button HorizontalAlignment="Left" Width="64" Height="26"
-                                        Background="Transparent" BorderThickness="0" ToolTip="아래로 튜닝"
+                                        Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}" ToolTip="아래로 튜닝"
                                         Command="{Binding RadioTuneStepCommand}" CommandParameter="-0.1">
                                     <Image Source="{DynamicResource SkinRadioArrowLeft}" Stretch="Uniform" />
                                 </Button>
@@ -771,7 +773,7 @@
                                            FontSize="11" FontWeight="SemiBold"
                                            Foreground="{StaticResource RackMutedBrush}" />
                                 <Button HorizontalAlignment="Right" Width="64" Height="26"
-                                        Background="Transparent" BorderThickness="0" ToolTip="위로 튜닝"
+                                        Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}" ToolTip="위로 튜닝"
                                         Command="{Binding RadioTuneStepCommand}" CommandParameter="0.1">
                                     <Image Source="{DynamicResource SkinRadioArrowRight}" Stretch="Uniform" />
                                 </Button>
