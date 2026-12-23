@@ -95,7 +95,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         AutoPowerController autoPowerController,
         IWindowsAudioController audioController,
         IMediaSessionService mediaService,
-        ISkinService skinService)
+        ISkinService skinService,
+        RadioEngine radioEngine)
     {
         _syncService = syncService;
         _configService = configService;
@@ -105,6 +106,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _audioController = audioController;
         _mediaService = mediaService;
         _skinService = skinService;
+        _radioEngine = radioEngine;
+        InitRadio();
         _skinService.SkinsChanged += OnSkinsChanged;
 
         for (int i = 0; i < PortAliases.SlotCount; i++)
@@ -639,6 +642,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task ToggleMediaPlayPauseAsync()
     {
+        if (RadioPlaying)
+        {
+            StopRadio();
+            return;
+        }
         var snapshot = _mediaSnapshot;
         bool ok = snapshot.IsPlaying
             ? await _mediaService.TryPauseAsync()
@@ -729,6 +737,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void ApplyMediaSnapshot(MediaPlaybackSnapshot snapshot)
     {
+        if (RadioPlaying)
+        {
+            // Album View shows the radio while it plays (design doc section 13).
+            HasMediaSession = true;
+            AlbumTitleText = RadioStationText;
+            AlbumArtistText = RadioFrequencyText;
+            AlbumNameText = "FM RADIO";
+            MediaSourceLabel = "RADIO";
+            IsMediaPlaying = true;
+            CanTogglePlayPause = true;
+            CanSkipNext = false;
+            CanSkipPrevious = false;
+            CanSeek = false;
+            MediaDurationText = "--:--";
+            HasAlbumArt = false;
+            return;
+        }
         HasMediaSession = snapshot.HasSession;
         AlbumTitleText = snapshot.HasSession
             ? (string.IsNullOrWhiteSpace(snapshot.Title) ? "알 수 없는 트랙" : snapshot.Title)

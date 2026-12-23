@@ -65,6 +65,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="180" />
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -548,6 +549,11 @@
                                   SelectedItem="{Binding SelectedRackSkin, Mode=TwoWay}"
                                   DisplayMemberPath="DisplayName" />
                         <Button Style="{StaticResource RackSmallButtonStyle}" Margin="10,0,0,0"
+                                Content="RADIO" FontWeight="SemiBold"
+                                ToolTip="FM 라디오 패널 열기/닫기"
+                                Tag="{Binding IsRadioOpen, Converter={StaticResource BoolToStr}}"
+                                Command="{Binding ToggleRadioPanelCommand}" />
+                        <Button Style="{StaticResource RackSmallButtonStyle}" Margin="10,0,0,0"
                                 Content="SETTING" FontWeight="SemiBold"
                                 Command="{Binding OpenSettingsCommand}" />
                     </StackPanel>
@@ -589,6 +595,108 @@
                     </StackPanel>
                 </StackPanel>
             </StackPanel>
+        </Border>
+
+        <!-- ================= FM RADIO DRAWER ================= -->
+        <Border Grid.Row="2" Grid.Column="1"
+                BorderBrush="#2A2D33" BorderThickness="0,1,0,0"
+                Background="#0B0C0E"
+                Visibility="{Binding IsRadioOpen, Converter={StaticResource BoolToVis}}">
+            <Grid Margin="12,10" Opacity="{Binding RadioDimOpacity}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="110" />
+                    <RowDefinition Height="30" />
+                    <RowDefinition Height="86" />
+                </Grid.RowDefinitions>
+
+                <!-- FM dial: skin face + drawn needle, drag/wheel to tune -->
+                <Grid Grid.Row="0">
+                    <Image Source="{DynamicResource SkinRadioDial}" Stretch="Fill" />
+                    <Canvas x:Name="RadioDialCanvas" Background="Transparent"
+                            MouseLeftButtonDown="RadioDial_MouseLeftButtonDown"
+                            MouseMove="RadioDial_MouseMove"
+                            MouseLeftButtonUp="RadioDial_MouseLeftButtonUp"
+                            MouseWheel="RadioDial_MouseWheel">
+                        <Rectangle x:Name="RadioNeedle" Width="2" Height="110"
+                                   Fill="{DynamicResource SkinRadioNeedleBrush}" />
+                    </Canvas>
+                </Grid>
+
+                <!-- Status row -->
+                <Grid Grid.Row="1" Margin="0,4,0,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="9" Height="9" Margin="2,0,5,0" Fill="#33373D">
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding RadioLocked}" Value="True">
+                                            <Setter Property="Fill" Value="#37D67A" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock Text="TUNING" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource RackMutedBrush}" Margin="0,0,14,0" />
+                        <TextBlock Text="STEREO" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource RackMutedBrush}" />
+                    </StackPanel>
+                    <Border Background="#101216" BorderBrush="#2A2D33" BorderThickness="1"
+                            Margin="170,0,150,0" Padding="10,0">
+                        <TextBlock Text="{Binding RadioDisplayText}" VerticalAlignment="Center"
+                                   FontSize="13" Foreground="#E8E6E3" />
+                    </Border>
+                    <TextBlock Text="대한민국" HorizontalAlignment="Right" VerticalAlignment="Center"
+                               FontSize="12" Foreground="{StaticResource RackMutedBrush}" Margin="0,0,64,0" />
+                    <Button HorizontalAlignment="Right" VerticalAlignment="Center" Width="54" Height="24"
+                            Style="{StaticResource RackSmallButtonStyle}" Content="DIM"
+                            ToolTip="패널 밝기"
+                            Command="{Binding CycleRadioDimCommand}" />
+                </Grid>
+
+                <!-- Bottom row: VU, presets, tune -->
+                <Grid Grid.Row="2" Margin="0,4,0,0">
+                    <Image Source="{DynamicResource SkinRadioVu}" Width="248" Height="86"
+                           HorizontalAlignment="Left" Stretch="Fill" />
+                    <ItemsControl ItemsSource="{Binding RadioPresets}" HorizontalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="10,0">
+                                    <Button Width="56" Height="56" Background="Transparent" BorderThickness="0"
+                                            ToolTip="클릭: 이동+재생 · 우클릭: 현재 방송국 저장"
+                                            Command="{Binding DataContext.RadioPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding Slot}">
+                                        <Button.InputBindings>
+                                            <MouseBinding MouseAction="RightClick"
+                                                          Command="{Binding DataContext.SaveRadioPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                          CommandParameter="{Binding Slot}" />
+                                        </Button.InputBindings>
+                                        <Image Source="{DynamicResource SkinRadioPreset}" Width="52" Height="52" />
+                                    </Button>
+                                    <TextBlock Text="{Binding Label}" HorizontalAlignment="Center"
+                                               FontSize="11" Foreground="{StaticResource RackTextBrush}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <Button Style="{StaticResource RackSmallButtonStyle}" Content="◀" Width="36" Height="30"
+                                Command="{Binding RadioTuneStepCommand}" CommandParameter="-0.1" />
+                        <Button Style="{StaticResource RackSmallButtonStyle}" Content="{Binding RadioFrequencyText}"
+                                Width="92" Height="30" Margin="6,0"
+                                ToolTip="재생/정지"
+                                Tag="{Binding RadioPlaying, Converter={StaticResource BoolToStr}}"
+                                Command="{Binding ToggleRadioPlayCommand}" />
+                        <Button Style="{StaticResource RackSmallButtonStyle}" Content="▶" Width="36" Height="30"
+                                Command="{Binding RadioTuneStepCommand}" CommandParameter="0.1" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
         </Border>
     </Grid>
 </Window>

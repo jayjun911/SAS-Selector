@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using SasSelector.App.Services;
@@ -67,6 +68,8 @@ public partial class MainWindow : Window
         else if (e.PropertyName == nameof(MainViewModel.AlbumView) && DataContext is MainViewModel vm)
             // Fixed: always crossfade, 1000 ms (selector removed from MORE per request).
             AnimateAlbumView(vm.AlbumView, AlbumTransitionKind.Crossfade, 1000);
+        else if (e.PropertyName is nameof(MainViewModel.RadioFrequency) or nameof(MainViewModel.IsRadioOpen))
+            Dispatcher.BeginInvoke(PositionRadioNeedle);
     }
 
     private void EnsureAlbumTransforms()
@@ -324,5 +327,53 @@ public partial class MainWindow : Window
             // Same warm-up as RestoreFromTray: keep the first user click from paying the idle cost.
             _ = _syncService.WarmUpAsync();
         }
+    }
+
+    // ----- FM radio dial -----
+    private bool _radioDialDragging;
+
+    private double RadioDialX88 => Application.Current.Resources["SkinRadioDial88X"] is double v ? v : 0.301;
+    private double RadioDialX108 => Application.Current.Resources["SkinRadioDial108X"] is double v ? v : 0.897;
+
+    private void PositionRadioNeedle()
+    {
+        if (DataContext is not MainViewModel vm || RadioDialCanvas.ActualWidth <= 0)
+            return;
+        double frac = RadioDialX88 + (vm.RadioFrequency - 88.0) / 20.0 * (RadioDialX108 - RadioDialX88);
+        Canvas.SetLeft(RadioNeedle, Math.Clamp(frac, 0, 1) * RadioDialCanvas.ActualWidth - 1);
+    }
+
+    private double RadioFrequencyFromX(double x)
+    {
+        double frac = x / Math.Max(1, RadioDialCanvas.ActualWidth);
+        double freq = 88.0 + (frac - RadioDialX88) / (RadioDialX108 - RadioDialX88) * 20.0;
+        return Math.Round(Math.Clamp(freq, 87.5, 108.0) * 10) / 10.0;
+    }
+
+    private void RadioDial_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        _radioDialDragging = true;
+        RadioDialCanvas.CaptureMouse();
+        if (DataContext is MainViewModel vm)
+            vm.TuneRadioTo(RadioFrequencyFromX(e.GetPosition(RadioDialCanvas).X));
+    }
+
+    private void RadioDial_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_radioDialDragging && DataContext is MainViewModel vm)
+            vm.TuneRadioTo(RadioFrequencyFromX(e.GetPosition(RadioDialCanvas).X));
+    }
+
+    private void RadioDial_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        _radioDialDragging = false;
+        RadioDialCanvas.ReleaseMouseCapture();
+    }
+
+    private void RadioDial_MouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.TuneRadioTo(vm.RadioFrequency + (e.Delta > 0 ? 0.1 : -0.1));
+        e.Handled = true;
     }
 }

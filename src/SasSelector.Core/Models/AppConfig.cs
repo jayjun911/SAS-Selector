@@ -140,6 +140,14 @@ public sealed class AppConfig
     /// <summary>Transition duration in milliseconds (MORE drawer spinner). Clamped 50..1000.</summary>
     public int AlbumTransitionMs { get; set; } = 200;
 
+    // FM radio (docs/radio-design.md). No auto-resume: always starts stopped.
+    public bool RadioPanelOpen { get; set; }
+    public double RadioFrequency { get; set; } = 93.1;
+    public double RadioVolume { get; set; } = 0.8;
+    public int RadioDimLevel { get; set; }
+    /// <summary>Preset slots 1-6 as station ids (empty = unassigned).</summary>
+    public List<string> RadioPresets { get; set; } = [];
+
     public bool LaunchOnWindowsStartup { get; set; }
     public bool StartMinimizedToTray { get; set; }
     public bool MinimizeToTrayOnClose { get; set; } = true;
@@ -243,6 +251,13 @@ public sealed class AppConfig
             }
         }
 
+        RadioFrequency = Math.Clamp(double.IsNaN(RadioFrequency) ? 93.1 : RadioFrequency, 87.5, 108.0);
+        RadioVolume = Math.Clamp(double.IsNaN(RadioVolume) ? 0.8 : RadioVolume, 0.0, 1.0);
+        RadioDimLevel = Math.Clamp(RadioDimLevel, 0, 2);
+        RadioPresets ??= [];
+        RadioPresets = RadioPresets.Take(6).Select(s => s?.Trim() ?? string.Empty).ToList();
+        while (RadioPresets.Count < 6) RadioPresets.Add(string.Empty);
+
         AutoPower ??= new AutoPowerConfig();
         AutoPower.Normalize();
         EqualizerApoConfigPath = EqualizerApoConfigPath?.Trim() ?? string.Empty;
@@ -275,6 +290,11 @@ public sealed class AppConfig
             AlbumView = AlbumView,
             AlbumTransition = AlbumTransition,
             AlbumTransitionMs = AlbumTransitionMs,
+            RadioPanelOpen = RadioPanelOpen,
+            RadioFrequency = RadioFrequency,
+            RadioVolume = RadioVolume,
+            RadioDimLevel = RadioDimLevel,
+            RadioPresets = RadioPresets.ToList(),
             StartMinimizedToTray = StartMinimizedToTray,
             MinimizeToTrayOnClose = MinimizeToTrayOnClose,
             CheckUpdatesOnStartup = CheckUpdatesOnStartup,
