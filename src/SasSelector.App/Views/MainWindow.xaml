@@ -647,7 +647,7 @@
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="46" />
                         </Grid.ColumnDefinitions>
-                        <Grid Grid.Column="0" Opacity="{Binding RadioDimOpacity}" Margin="-24,0,0,0">
+                        <Grid Grid.Column="0" Opacity="{Binding RadioDimOpacity}">
                             <Image Source="{DynamicResource SkinRadioDial}" Stretch="Fill" />
                             <Canvas x:Name="RadioDialCanvas" Background="Transparent" SizeChanged="RadioDialCanvas_SizeChanged">
                                 <Rectangle x:Name="RadioNeedleShadow1" Width="7" Height="104" Fill="#66000000" />
@@ -679,7 +679,7 @@
 
                     <!-- Status row -->
                     <Grid Grid.Row="1" Margin="0,4,0,0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="18,0,0,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="42,0,0,0">
                             <Ellipse Width="9" Height="9" Margin="2,0,5,0" Fill="#33373D">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
@@ -729,7 +729,7 @@
 
                     <!-- Bottom row: VU, presets, roller -->
                     <Grid Grid.Row="2" Margin="0,4,0,0">
-                        <Grid Width="232" Height="78" Margin="0,0,0,8" HorizontalAlignment="Left" VerticalAlignment="Center"
+                        <Grid Width="232" Height="78" Margin="24,0,0,8" HorizontalAlignment="Left" VerticalAlignment="Center"
                               Opacity="{Binding RadioDimOpacity}">
                             <Image Source="{DynamicResource SkinRadioVu}" Stretch="Fill" />
                             <Canvas Background="Transparent">
