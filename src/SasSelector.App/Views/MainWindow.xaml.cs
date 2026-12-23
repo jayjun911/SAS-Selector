@@ -378,6 +378,16 @@ public partial class MainWindow : Window
 
     private void ApplyNeedleX()
     {
+        if (DataContext is MainViewModel vm2 && RadioDialCanvas.ActualWidth > 0)
+        {
+            double cx = RadioDialCanvas.ActualWidth * 0.135;
+            double cy = RadioDialCanvas.ActualHeight * 0.92;
+            double detune = vm2.RadioFrequency - Math.Round(vm2.RadioFrequency * 10) / 10.0;
+            double angle = vm2.RadioLocked ? 0 : Math.Clamp(detune * 160, -28, 28);
+            RadioTuningNeedle.RenderTransform = new RotateTransform(angle, 0, 0);
+            Canvas.SetLeft(RadioTuningNeedle, cx);
+            Canvas.SetTop(RadioTuningNeedle, cy);
+        }
         Canvas.SetLeft(RadioNeedle, _needleX);
         Canvas.SetLeft(RadioNeedleShadow1, _needleX + 5);
         Canvas.SetLeft(RadioNeedleShadow2, _needleX + 3);

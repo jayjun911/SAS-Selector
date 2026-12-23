@@ -66,6 +66,10 @@ public sealed partial class MainViewModel
             RadioPresets.Add(new RadioPresetItemViewModel { Slot = slot });
         RefreshRadioPresets();
         UpdateRadioTexts();
+
+        // Radio panel left open: resume playback at the saved frequency.
+        if (IsRadioOpen)
+            _ = StartRadioAsync();
     }
 
     private static double DimOpacity(int level) => level > 0 ? 0.35 : 1.0;

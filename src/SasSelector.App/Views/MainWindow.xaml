@@ -650,6 +650,7 @@
                         <Grid Grid.Column="0" Opacity="{Binding RadioDimOpacity}">
                             <Image Source="{DynamicResource SkinRadioDial}" Stretch="Fill" />
                             <Canvas x:Name="RadioDialCanvas" Background="Transparent" SizeChanged="RadioDialCanvas_SizeChanged">
+                                <Line x:Name="RadioTuningNeedle" X1="0" Y1="0" X2="0" Y2="-62" Stroke="#14161A" StrokeThickness="1.6" />
                                 <Rectangle x:Name="RadioNeedleShadow1" Width="7" Height="104" Fill="#66000000" />
                                 <Rectangle x:Name="RadioNeedleShadow2" Width="3" Height="104" Fill="#88000000" />
                                 <Rectangle x:Name="RadioNeedle" Width="2" Height="104"
@@ -679,13 +680,13 @@
 
                     <!-- Status row -->
                     <Grid Grid.Row="1" Margin="0,4,0,0">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="42,0,0,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="22,0,0,0">
                             <Ellipse Width="9" Height="9" Margin="2,0,5,0" Fill="#33373D">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding RadioLocked}" Value="True">
-                                                <Setter Property="Fill" Value="#37D67A" />
+                                                <Setter Property="Fill" Value="#2E9BFF" />
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
@@ -729,14 +730,14 @@
 
                     <!-- Bottom row: VU, presets, roller -->
                     <Grid Grid.Row="2" Margin="0,4,0,0">
-                        <Grid Width="232" Height="78" Margin="24,0,0,8" HorizontalAlignment="Left" VerticalAlignment="Center"
+                        <Grid Width="232" Height="78" Margin="22,0,0,8" HorizontalAlignment="Left" VerticalAlignment="Center"
                               Opacity="{Binding RadioDimOpacity}">
                             <Image Source="{DynamicResource SkinRadioVu}" Stretch="Fill" />
                             <Canvas Background="Transparent">
-                                <Line X1="116" Y1="108" X2="116" Y2="16" Stroke="#14161A" StrokeThickness="1.6"
+                                <Line X1="116" Y1="84" X2="116" Y2="14" Stroke="#14161A" StrokeThickness="1.6"
                                       RenderTransformOrigin="0.5,1">
                                     <Line.RenderTransform>
-                                        <RotateTransform Angle="{Binding VuLeftAngle}" CenterX="116" CenterY="108" />
+                                        <RotateTransform Angle="{Binding VuLeftAngle}" CenterX="116" CenterY="84" />
                                     </Line.RenderTransform>
                                 </Line>
                             </Canvas>
@@ -781,7 +782,7 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Width="260" Margin="0,0,46,0">
+                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Width="260" Margin="0,0,68,0">
                             <Border Height="34" ClipToBounds="True" Background="#101216"
                                     BorderBrush="#2A2D33" BorderThickness="1"
                                     MouseLeftButtonDown="RadioRoller_MouseLeftButtonDown"
