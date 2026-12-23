@@ -370,6 +370,22 @@ public partial class MainWindow : Window
         RadioDialCanvas.ReleaseMouseCapture();
     }
 
+    private RadioBarWindow? _radioBarWindow;
+
+    private void DetachRadio_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not MainViewModel vm || _radioBarWindow is not null)
+            return;
+        _radioBarWindow = new RadioBarWindow(vm);
+        _radioBarWindow.Closed += (_, _) =>
+        {
+            _radioBarWindow = null;
+            _configService.Update(c => c.RadioBarDetached = false);
+        };
+        _configService.Update(c => c.RadioBarDetached = true);
+        _radioBarWindow.Show();
+    }
+
     private void RadioDial_MouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (DataContext is MainViewModel vm)

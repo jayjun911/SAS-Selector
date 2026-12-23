@@ -648,6 +648,10 @@
                     </Border>
                     <TextBlock Text="대한민국" HorizontalAlignment="Right" VerticalAlignment="Center"
                                FontSize="12" Foreground="{StaticResource RackMutedBrush}" Margin="0,0,64,0" />
+                    <Button HorizontalAlignment="Right" VerticalAlignment="Center" Width="54" Height="24" Margin="0,0,60,0"
+                            Style="{StaticResource RackSmallButtonStyle}" Content="떼어내기"
+                            ToolTip="바 디스플레이로 분리"
+                            Click="DetachRadio_Click" />
                     <Button HorizontalAlignment="Right" VerticalAlignment="Center" Width="54" Height="24"
                             Style="{StaticResource RackSmallButtonStyle}" Content="DIM"
                             ToolTip="패널 밝기"

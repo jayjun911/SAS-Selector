@@ -145,6 +145,7 @@ public sealed class AppConfig
     public double RadioFrequency { get; set; } = 93.1;
     public double RadioVolume { get; set; } = 0.8;
     public int RadioDimLevel { get; set; }
+    public bool RadioBarDetached { get; set; }
     /// <summary>Preset slots 1-6 as station ids (empty = unassigned).</summary>
     public List<string> RadioPresets { get; set; } = [];
 
@@ -294,6 +295,7 @@ public sealed class AppConfig
             RadioFrequency = RadioFrequency,
             RadioVolume = RadioVolume,
             RadioDimLevel = RadioDimLevel,
+            RadioBarDetached = RadioBarDetached,
             RadioPresets = RadioPresets.ToList(),
             StartMinimizedToTray = StartMinimizedToTray,
             MinimizeToTrayOnClose = MinimizeToTrayOnClose,
