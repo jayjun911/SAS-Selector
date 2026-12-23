@@ -13,7 +13,7 @@ public sealed class RadioMixer : ISampleProvider
 {
     public const int SampleRate = 48000;
     private const int Channels = 2;
-    private const int RingFrames = SampleRate * 3; // 3 s
+    private const int RingFrames = SampleRate * 15; // 15 s jitter buffer
 
     private readonly float[] _ring = new float[RingFrames * Channels];
     private readonly object _gate = new();
@@ -27,32 +27,33 @@ public sealed class RadioMixer : ISampleProvider
     private double _noiseLp, _noiseHp;
     private readonly Random _random = new();
     private int _crackleFrames;
+    private float[] _scratch = new float[8192];
 
     public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(SampleRate, Channels);
 
     public float Volume { get; set; } = 0.8f;
 
     /// <summary>True once broadcast PCM has arrived (buffering -> playing).</summary>
-    public bool HasBroadcast { get { lock (_gate) return _availableFrames > SampleRate / 4; } }
+    public bool HasBroadcast { get { lock (_gate) return _availableFrames > SampleRate / 2; } }
 
     public void SetMix(RadioMix mix) => _target = mix;
 
     public void Write(ReadOnlySpan<byte> pcmF32Le)
     {
-        int frames = pcmF32Le.Length / (sizeof(float) * Channels);
+        var samples = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, float>(pcmF32Le);
+        int frames = samples.Length / Channels;
         lock (_gate)
         {
-            for (int i = 0; i < frames; i++)
+            int first = Math.Min(frames, RingFrames - _writePos);
+            samples[..(first * Channels)].CopyTo(_ring.AsSpan(_writePos * Channels));
+            if (frames > first)
+                samples[(first * Channels)..(frames * Channels)].CopyTo(_ring.AsSpan(0));
+            _writePos = (_writePos + frames) % RingFrames;
+            _availableFrames += frames;
+            if (_availableFrames > RingFrames)
             {
-                float l = BitConverter.ToSingle(pcmF32Le.Slice(i * 8, 4));
-                float r = BitConverter.ToSingle(pcmF32Le.Slice(i * 8 + 4, 4));
-                _ring[_writePos * Channels] = l;
-                _ring[_writePos * Channels + 1] = r;
-                _writePos = (_writePos + 1) % RingFrames;
-                if (_availableFrames < RingFrames)
-                    _availableFrames++;
-                else
-                    _readPos = (_readPos + 1) % RingFrames; // drop oldest on overrun
+                _readPos = (_readPos + (_availableFrames - RingFrames)) % RingFrames;
+                _availableFrames = RingFrames;
             }
         }
     }
@@ -74,23 +75,30 @@ public sealed class RadioMixer : ISampleProvider
         double alpha = 1.0 - Math.Exp(-2.0 * Math.PI * _target.LowpassHz / SampleRate);
         const double smooth = 0.002; // per-sample gain smoothing (~10 ms)
 
+        // Pull the whole block under one lock; per-sample locking starves
+        // the audio thread against the ffmpeg writer and stutters.
+        if (_scratch.Length < count)
+            _scratch = new float[count];
+        int got;
+        lock (_gate)
+        {
+            got = Math.Min(frames, _availableFrames);
+            int first = Math.Min(got, RingFrames - _readPos);
+            _ring.AsSpan(_readPos * Channels, first * Channels).CopyTo(_scratch);
+            if (got > first)
+                _ring.AsSpan(0, (got - first) * Channels).CopyTo(_scratch.AsSpan(first * Channels));
+            _readPos = (_readPos + got) % RingFrames;
+            _availableFrames -= got;
+        }
+
         for (int i = 0; i < frames; i++)
         {
             _broadcastGain += (_target.BroadcastGain - _broadcastGain) * smooth;
             _noiseGain += (_target.NoiseGain - _noiseGain) * smooth;
             _sideGain += (_target.SideGain - _sideGain) * smooth;
 
-            float inL = 0, inR = 0;
-            lock (_gate)
-            {
-                if (_availableFrames > 0)
-                {
-                    inL = _ring[_readPos * Channels];
-                    inR = _ring[_readPos * Channels + 1];
-                    _readPos = (_readPos + 1) % RingFrames;
-                    _availableFrames--;
-                }
-            }
+            float inL = i < got ? _scratch[i * Channels] : 0;
+            float inR = i < got ? _scratch[i * Channels + 1] : 0;
 
             _lpL += alpha * (inL - _lpL);
             _lpR += alpha * (inR - _lpR);
