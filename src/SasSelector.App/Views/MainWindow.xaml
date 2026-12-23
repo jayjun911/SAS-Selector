@@ -751,7 +751,18 @@
                                                               Command="{Binding DataContext.SaveRadioPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                               CommandParameter="{Binding Slot}" />
                                             </Button.InputBindings>
-                                            <Image Source="{DynamicResource SkinRadioPreset}" Width="44" Height="44" />
+                                            <Image Width="44" Height="44">
+                                                <Image.Style>
+                                                    <Style TargetType="Image">
+                                                        <Setter Property="Source" Value="{DynamicResource SkinRadioPreset}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
+                                                                <Setter Property="Source" Value="{DynamicResource SkinRadioPresetDown}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Image.Style>
+                                            </Image>
                                         </Button>
                                         <TextBlock Text="{Binding Label}" HorizontalAlignment="Center"
                                                    FontSize="11" Foreground="{StaticResource RackTextBrush}" />
@@ -772,7 +783,9 @@
                                             <TranslateTransform x:Name="RadioRollerShift" />
                                         </Canvas.RenderTransform>
                                         <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" Canvas.Left="0" />
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" Canvas.Left="300" />
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" Canvas.Left="300" RenderTransformOrigin="0.5,0.5">
+                                            <Image.RenderTransform><ScaleTransform ScaleX="-1" /></Image.RenderTransform>
+                                        </Image>
                                         <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="300" Height="44" Canvas.Left="600" />
                                     </Canvas>
                                     <Rectangle Fill="#55000000" HorizontalAlignment="Left" Width="26" />
