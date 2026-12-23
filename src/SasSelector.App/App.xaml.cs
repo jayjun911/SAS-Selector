@@ -184,6 +184,7 @@ public partial class App : Application
         sc.AddSingleton<ISkinService, SkinService>();
         sc.AddSingleton<IEqualizerApoController, EqualizerApoService>();
         sc.AddSingleton<AutoPowerController>();
+        sc.AddSingleton<RadioEngine>();
         sc.AddSingleton<SoundChainEngine>();
         sc.AddSingleton<AutomationHostService>();
 
