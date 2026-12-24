@@ -241,6 +241,7 @@ public sealed partial class MainViewModel
         {
             RadioEngineState.Error => $"오류: {_radioEngine.ErrorMessage}",
             RadioEngineState.Buffering when nearest is not null && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.4 => $"{nearest.Name} · 버퍼링...",
+            RadioEngineState.Playing when nearest is not null && !RadioLocked && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.4 => $"{nearest.Name} · 버퍼드",
             RadioEngineState.Reconnecting => $"{nearest?.Name} · 재연결 중...",
             RadioEngineState.DeviceWait => "출력 장치 대기 중...",
             RadioEngineState.Playing when RadioLocked => $"{nearest?.Name} · {nearest?.Frequency:0.0} MHz",
