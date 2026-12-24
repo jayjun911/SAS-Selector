@@ -356,6 +356,11 @@ public partial class MainWindow : Window
     private double _needleTargetX = -1;
     private bool _needleAnimating;
 
+    private void RadioSettings_Click(object sender, RoutedEventArgs e)
+    {
+        // Radio settings window: to be implemented.
+    }
+
     private void RadioDialCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         _needleX = -1;
