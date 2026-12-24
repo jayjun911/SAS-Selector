@@ -14,16 +14,16 @@
   "tuningPivotY": 0.135,
   "tuningNeedleLength": 0.649,
   "tuningZoneMHz": 0.3,
-  "tuningParkAngle": 60,
+  "tuningParkAngle": 63,
   "tuningSmoothing": 0.05,
   "tuningStepAnglesNegative": [
-    20,
-    20,
-    20
+    17,
+    14,
+    14
   ],
   "tuningStepAnglesPositive": [
-    20,
-    20,
-    20
+    15,
+    14,
+    10
   ]
 }
