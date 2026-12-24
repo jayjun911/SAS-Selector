@@ -388,7 +388,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            var path = System.IO.Path.Combine(AppContext.BaseDirectory, "radio-noise", "dim-down.wav");
+            var path = System.IO.Path.Combine(AppContext.BaseDirectory, "radio-noise", "dim-up.wav");
             if (System.IO.File.Exists(path))
                 new System.Media.SoundPlayer(path).Play();
         }
