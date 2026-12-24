@@ -343,7 +343,7 @@ public sealed class SkinService : ISkinService, IDisposable
         res["SkinRadioVu"] = Load(d, "radio-vu");
         res["SkinRadioPreset"] = Load(d, "radio-preset");
         res["SkinRadioPresetDown"] = Load(d, "radio-preset-down");
-        res["SkinRadioRoller"] = Load(d, "radio-roller-tile");
+        res["SkinRadioRoller"] = Load(d, "radio-roller");
         res["SkinRadioDimOn"] = Load(d, "radio-dim-on");
         res["SkinRadioDimOff"] = Load(d, "radio-dim-off");
         res["SkinRadioArrowLeft"] = Load(d, "radio-arrow-left");
