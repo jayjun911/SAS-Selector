@@ -58,7 +58,11 @@ public static class RadioStationDefaults
         new() { Frequency = 97.3, Name = "KBS 1Radio", Resolver = "kbs:21" },
         new() { Frequency = 104.9, Name = "KBS 3Radio", Resolver = "kbs:23" },
         new() { Frequency = 106.1, Name = "KBS 2Radio", Resolver = "kbs:22" },
+        new() { Frequency = 94.5, Name = "YTN Radio", Url = "https://radiolive.ytn.co.kr/radio/_definst_/20211118_fmlive/playlist.m3u8" },
+        new() { Frequency = 100.5, Name = "TBN Gyeongin", Url = "http://radio2.tbn.or.kr:1935/gyeongin/myStream/playlist.m3u8" },
+        new() { Frequency = 106.9, Name = "FEBC Seoul", Url = "http://mlive2.febc.net:1935/live/seoulfm/playlist.m3u8" },
         new() { Frequency = 107.7, Name = "SBS Power FM", Resolver = "sbs:powerpc/powerfm" },
     ];
 }
+
 
