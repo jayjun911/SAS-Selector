@@ -458,8 +458,8 @@ public partial class MainWindow : Window
         ApplyNeedleX();
     }
 
-    private double _tuningAngle = 60;
-    private double _tuningTarget = 60;
+    private double _tuningAngle = 0;
+    private double _tuningTarget = 0;
 
     private void ApplyNeedleX()
     {
