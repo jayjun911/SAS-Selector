@@ -369,7 +369,7 @@ public partial class MainWindow : Window
         }
         catch { }
         double start = ((_rollerOffset % 260) + 260) % 260;
-        if (start > 0) start -= 260;
+        if (start >= 0) start -= 260;
         double target = start + direction * 26;
         var anim = new System.Windows.Media.Animation.DoubleAnimation(start, target, TimeSpan.FromMilliseconds(180))
         {
@@ -566,7 +566,7 @@ public partial class MainWindow : Window
         double dx = x - _rollerLastX;
         _rollerLastX = x;
         _rollerOffset = (_rollerOffset + dx) % 260;
-        if (_rollerOffset > 0) _rollerOffset -= 260;
+        if (_rollerOffset >= 0) _rollerOffset -= 260;
         RadioRollerShift.X = _rollerOffset;
         vm.TuneRadioTo(vm.RadioFrequency + dx * 0.005);
     }
