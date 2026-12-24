@@ -494,7 +494,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         // Media is playing somewhere else (Roon exclusive mode, Spotify Connect on another device):
         // the meter is unlit and the rack shows the app name under the logo. Peaks keep being sampled
         // above so a return to local playback is picked up on the next tick.
-        if (!IsVuActive)
+        if (!IsVuActive && !RadioPlaying)
         {
             VuLeftAngle = VuMeterScale.MinAngle;
             VuRightAngle = VuMeterScale.MinAngle;
