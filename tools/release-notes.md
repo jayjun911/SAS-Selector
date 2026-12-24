@@ -1,4 +1,4 @@
-# S.A.S Selector v1.5.0 (Windows)
+# S.A.S Selector v1.5.1 (Windows)
 
 **S.A.S Selector (by HiFiDigi Club)** Windows 데스크톱 릴리스입니다.
 이번 릴리스에는 **Windows 설치본**만 포함됩니다.
@@ -6,6 +6,10 @@
 > 📖 Windows 상세 설명서: **[한글 사용설명서](docs/USER_GUIDE.ko.md)**
 
 ---
+
+## ✨ v1.5.1 변경 사항
+
+- v1.5.0 초기 배포본 사용자 필수 업데이트: 창 드래그, 우클릭 최소화/종료, RADIO OFF 시 재생 종료, Spotify 등 외부 미디어 재생 시 앨범 뷰 복귀 문제 수정
 
 ## ✨ v1.5.0 변경 사항
 
