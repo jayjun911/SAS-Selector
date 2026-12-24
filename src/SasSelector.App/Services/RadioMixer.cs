@@ -40,9 +40,13 @@ public sealed class RadioMixer : ISampleProvider
         foreach (string file in Directory.GetFiles(dir, "noise*.wav").OrderBy(f => f))
         {
             byte[] bytes = File.ReadAllBytes(file);
-            var samples = new float[(bytes.Length - 44) / 2];
+            int data = 12;
+            while (data + 8 <= bytes.Length && !(bytes[data] == 'd' && bytes[data + 1] == 'a'))
+                data += 8 + BitConverter.ToInt32(bytes, data + 4);
+            data += 8;
+            var samples = new float[(bytes.Length - data) / 2];
             for (int i = 0; i < samples.Length; i++)
-                samples[i] = BitConverter.ToInt16(bytes, 44 + i * 2) / 32768f;
+                samples[i] = BitConverter.ToInt16(bytes, data + i * 2) / 32768f;
             clips.Add(samples);
         }
         return clips.ToArray();
@@ -52,7 +56,7 @@ public sealed class RadioMixer : ISampleProvider
     {
         if (Clips.Length == 0) return 0;
         float[] clip = Clips[_clip];
-        double v = clip[_clipPos++] * 0.55;
+        double v = clip[_clipPos++] * 2.4;
         if (_clipPos >= clip.Length) { _clipPos = 0; _clip = _random.Next(Clips.Length); }
         return v;
     }
