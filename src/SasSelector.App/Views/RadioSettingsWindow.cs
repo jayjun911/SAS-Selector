@@ -26,7 +26,7 @@ public sealed class RadioSettingsWindow : Window
             new Setter(Control.BackgroundProperty, new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(18,24,32))),
             new Setter(Control.ForegroundProperty, System.Windows.Media.Brushes.White),
             new Setter(Control.BorderBrushProperty, new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(45,60,75))),
-            new Setter(Control.PaddingProperty, new Thickness(6,4,6,4)),
+            new Setter(Control.PaddingProperty, new Thickness(6,4,6,4)), new Setter(TextBox.VerticalContentAlignmentProperty, VerticalAlignment.Center),
         }};
         Resources[typeof(ComboBox)] = new Style(typeof(ComboBox)) { Setters = {
             new Setter(Control.BackgroundProperty, new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(18,24,32))),
@@ -34,7 +34,9 @@ public sealed class RadioSettingsWindow : Window
             new Setter(Control.PaddingProperty, new Thickness(4)),
         }};
         var panel = new StackPanel { Margin = new Thickness(16) };
-        panel.Children.Add(new TextBlock { Text = "대한민국 스테이션", FontSize = 18, FontWeight = FontWeights.Bold, Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(51,200,70)), Margin = new Thickness(0,0,0,12) });
+        var country = new ComboBox { Width=220, HorizontalAlignment=HorizontalAlignment.Left, Margin=new Thickness(0,0,0,12), FontSize=16 };
+        country.Items.Add("대한민국"); country.Items.Add("United States"); country.SelectedIndex=0;
+        panel.Children.Add(country);
         var list = new StackPanel();
         foreach (var s in vm.RadioStationsForSettings())
         {
