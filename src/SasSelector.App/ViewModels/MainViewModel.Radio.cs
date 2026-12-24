@@ -236,7 +236,7 @@ public sealed partial class MainViewModel
     {
         var nearest = _radioTuning?.Nearest;
         RadioLocked = _radioTuning?.Locked ?? false;
-        RadioStationText = nearest?.Name ?? string.Empty;
+        RadioStationText = nearest is not null && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.4 ? nearest.Name : string.Empty;
         RadioDisplayText = _radioEngine.State switch
         {
             RadioEngineState.Error => $"오류: {_radioEngine.ErrorMessage}",
