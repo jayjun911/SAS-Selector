@@ -772,7 +772,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 var bytes = System.IO.File.ReadAllBytes(logoPath);
                 AlbumArtSource = CreateAlbumArtSource(bytes, 320);
                 AlbumArtBackdropSource = CreateAlbumArtSource(bytes, 48);
-                HasAlbumArt = RadioLocked || RadioNearestFrequency is { } nf && Math.Abs(RadioFrequency - nf) <= 1.0;
+                HasAlbumArt = RadioLocked || RadioNearestFrequency is { } nf && Math.Abs(RadioFrequency - nf) <= 0.1;
             }
             else
             {
