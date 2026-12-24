@@ -7,7 +7,7 @@ namespace SasSelector.Core.Models;
 /// </summary>
 public sealed class RadioTuning
 {
-    public const double MinMHz = 87.5;
+    public const double MinMHz = 88.0;
     public const double MaxMHz = 108.0;
     public const int CandidateDwellMs = 250;
 

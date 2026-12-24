@@ -252,10 +252,11 @@ public sealed class AppConfig
             }
         }
 
-        RadioFrequency = Math.Clamp(double.IsNaN(RadioFrequency) ? 93.1 : RadioFrequency, 87.5, 108.0);
+        RadioFrequency = Math.Clamp(double.IsNaN(RadioFrequency) ? 93.1 : RadioFrequency, 88.0, 108.0);
         RadioVolume = Math.Clamp(double.IsNaN(RadioVolume) ? 0.8 : RadioVolume, 0.0, 1.0);
         RadioDimLevel = Math.Clamp(RadioDimLevel, 0, 2);
         RadioPresets ??= [];
+        if (RadioPresets.Count == 0) RadioPresets = ["89.1", "91.9", "93.1", "93.9", "94.5", "95.9", "97.3", "98.1", "103.5", "107.7"];
         RadioPresets = RadioPresets.Take(10).Select(s => s?.Trim() ?? string.Empty).ToList();
         while (RadioPresets.Count < 10) RadioPresets.Add(string.Empty);
 

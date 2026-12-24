@@ -240,10 +240,10 @@ public sealed partial class MainViewModel
         RadioDisplayText = _radioEngine.State switch
         {
             RadioEngineState.Error => $"오류: {_radioEngine.ErrorMessage}",
-            RadioEngineState.Buffering when nearest is not null && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.2 => $"{nearest.Name} · 버퍼링...",
-            RadioEngineState.Playing when nearest is not null && !RadioLocked && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.2 => $"{nearest.Name} · 버퍼링",
-            RadioEngineState.Reconnecting => $"{nearest?.Name} · 재연결 중...",
-            RadioEngineState.DeviceWait => "출력 장치 대기 중...",
+            RadioEngineState.Buffering when nearest is not null && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.2 => $"{nearest.Name} · {RadioFrequency:0.0} MHz · 버퍼링...",
+            RadioEngineState.Playing when nearest is not null && !RadioLocked && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.2 => $"{nearest.Name} · {RadioFrequency:0.0} MHz · 버퍼링",
+            RadioEngineState.Reconnecting => $"{nearest?.Name} · {RadioFrequency:0.0} MHz · 재연결 중...",
+            RadioEngineState.DeviceWait => $"{RadioFrequency:0.0} MHz · 출력 장치 대기 중...",
             RadioEngineState.Playing when RadioLocked => $"{nearest?.Name} · {nearest?.Frequency:0.0} MHz",
             RadioEngineState.Playing => $"{RadioFrequency:0.0} MHz",
             _ => nearest is not null && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.2 ? $"{nearest.Name} · {nearest.Frequency:0.0} MHz" : $"{RadioFrequency:0.0} MHz",

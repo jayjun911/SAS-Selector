@@ -521,7 +521,7 @@ public partial class MainWindow : Window
     {
         double frac = x / Math.Max(1, RadioDialCanvas.ActualWidth);
         double freq = 88.0 + (frac - RadioDialX88) / (RadioDialX108 - RadioDialX88) * 20.0;
-        return Math.Round(Math.Clamp(freq, 87.5, 108.0) * 10) / 10.0;
+        return Math.Round(Math.Clamp(freq, 88.0, 108.0) * 10) / 10.0;
     }
 
     private void RadioDial_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)

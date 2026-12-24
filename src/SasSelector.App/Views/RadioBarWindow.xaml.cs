@@ -75,7 +75,7 @@ public partial class RadioBarWindow : Window
     {
         double frac = x / Math.Max(1, BarDialCanvas.ActualWidth);
         double freq = 88.0 + (frac - X88) / (X108 - X88) * 20.0;
-        return Math.Round(Math.Clamp(freq, 87.5, 108.0) * 10) / 10.0;
+        return Math.Round(Math.Clamp(freq, 88.0, 108.0) * 10) / 10.0;
     }
 
     private void Dial_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
