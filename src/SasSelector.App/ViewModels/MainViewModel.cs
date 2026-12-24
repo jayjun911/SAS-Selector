@@ -581,8 +581,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         if (AlbumView)
         {
-            // The VU meters are hidden - keep the progress bar moving instead of sampling peaks.
             UpdateMediaProgressUi();
+            if (IsRadioOpen)
+                UpdateVuMeters();
             return;
         }
 
