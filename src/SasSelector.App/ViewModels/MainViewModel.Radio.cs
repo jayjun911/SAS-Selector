@@ -246,7 +246,7 @@ public sealed partial class MainViewModel
             RadioEngineState.DeviceWait => "출력 장치 대기 중...",
             RadioEngineState.Playing when RadioLocked => $"{nearest?.Name} · {nearest?.Frequency:0.0} MHz",
             RadioEngineState.Playing => $"{RadioFrequency:0.0} MHz",
-            _ => nearest is null ? "FM RADIO" : $"{nearest.Name} · {nearest.Frequency:0.0} MHz",
+            _ => nearest is not null && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.4 ? $"{nearest.Name} · {nearest.Frequency:0.0} MHz" : "FM RADIO",
         };
         RefreshRadioPresets();
     }
