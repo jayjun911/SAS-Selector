@@ -20,7 +20,7 @@ public sealed class RadioSettingsWindow : Window
         _vm = vm;
         Title = "라디오 설정";
         Width = 760; Height = 620;
-        Background = System.Windows.Media.Brushes.Black;
+        Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(10,14,18));
         Foreground = System.Windows.Media.Brushes.White;
         var panel = new StackPanel { Margin = new Thickness(12) };
         panel.Children.Add(new TextBlock { Text = "대한민국 스테이션", FontSize = 16, Margin = new Thickness(0,0,0,8) });
@@ -34,11 +34,13 @@ public sealed class RadioSettingsWindow : Window
             grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(1,GridUnitType.Star)});
             grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(70)});
             var logoPath = Path.Combine(AppContext.BaseDirectory, "radio-logos", $"{s.Frequency:0.0}.png");
-            if (File.Exists(logoPath))
-            {
-                var img = new Image { Width=40, Height=40, Source=new BitmapImage(new Uri(logoPath)) };
-                Grid.SetColumn(img,0); grid.Children.Add(img);
-            }
+            var img = new Image { Width=40, Height=40, Cursor=System.Windows.Input.Cursors.Hand, ToolTip="로고 교체" };
+            if (File.Exists(logoPath)) img.Source=new BitmapImage(new Uri(logoPath));
+            img.MouseLeftButtonUp += (_,_) => {
+                var dlg=new Microsoft.Win32.OpenFileDialog{Filter="이미지|*.png;*.jpg;*.jpeg"};
+                if(dlg.ShowDialog()==true){ Directory.CreateDirectory(Path.GetDirectoryName(logoPath)!); File.Copy(dlg.FileName,logoPath,true); img.Source=new BitmapImage(new Uri(logoPath)); }
+            };
+            Grid.SetColumn(img,0); grid.Children.Add(img);
             var freq = new TextBlock{Text=$"{s.Frequency:0.0}", VerticalAlignment=VerticalAlignment.Center};
             Grid.SetColumn(freq,1); grid.Children.Add(freq);
             var name = new TextBox{Text=s.Name, Margin=new Thickness(2)};
