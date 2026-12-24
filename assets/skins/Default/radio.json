@@ -12,5 +12,9 @@
   "vuNeedleWidth": 1.6,
   "tuningPivotX": 0.1097,
   "tuningPivotY": 0.066,
-  "tuningNeedleLength": 0.549
+  "tuningNeedleLength": 0.549,
+  "tuningZoneMHz": 0.3,
+  "tuningMaxAngle": 60,
+  "tuningParkAngle": 60,
+  "tuningSmoothing": 0.05
 }

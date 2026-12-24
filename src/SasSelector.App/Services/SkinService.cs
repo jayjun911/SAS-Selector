@@ -62,6 +62,10 @@ public sealed class RadioNeedleSpec
     public double TuningPivotX { get; init; } = 0.1097;
     public double TuningPivotY { get; init; } = 0.066;
     public double TuningNeedleLength { get; init; } = 0.549;
+    public double TuningZoneMHz { get; init; } = 0.3;
+    public double TuningMaxAngle { get; init; } = 60;
+    public double TuningParkAngle { get; init; } = 60;
+    public double TuningSmoothing { get; init; } = 0.05;
 }
 
 /// <summary>스캔된 스킨(폴더). 폴더 이름 = Id = 표시명(오버라이드 가능).</summary>
@@ -245,7 +249,11 @@ public sealed class SkinService : ISkinService, IDisposable
                     VuNeedleWidth = Num(r, "vuNeedleWidth") ?? 1.6,
                     TuningPivotX = Num(r, "tuningPivotX") ?? 0.1097,
                     TuningPivotY = Num(r, "tuningPivotY") ?? 0.066,
-                    TuningNeedleLength = Num(r, "tuningNeedleLength") ?? 0.549
+                    TuningNeedleLength = Num(r, "tuningNeedleLength") ?? 0.549,
+                    TuningZoneMHz = Num(r, "tuningZoneMHz") ?? 0.3,
+                    TuningMaxAngle = Num(r, "tuningMaxAngle") ?? 60,
+                    TuningParkAngle = Num(r, "tuningParkAngle") ?? 60,
+                    TuningSmoothing = Num(r, "tuningSmoothing") ?? 0.05
                 };
             }
             catch { }
@@ -354,6 +362,10 @@ public sealed class SkinService : ISkinService, IDisposable
         res["SkinRadioTuningPivotX"] = skin.Radio.TuningPivotX;
         res["SkinRadioTuningPivotY"] = skin.Radio.TuningPivotY;
         res["SkinRadioTuningNeedleLength"] = skin.Radio.TuningNeedleLength;
+        res["SkinRadioTuningZoneMHz"] = skin.Radio.TuningZoneMHz;
+        res["SkinRadioTuningMaxAngle"] = skin.Radio.TuningMaxAngle;
+        res["SkinRadioTuningParkAngle"] = skin.Radio.TuningParkAngle;
+        res["SkinRadioTuningSmoothing"] = skin.Radio.TuningSmoothing;
         res["SkinMorePanel"] = Load(d, "more-panel");
 
         res["SkinLabelFont"] = LoadFont(d, skin.Style);
