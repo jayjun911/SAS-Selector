@@ -32,7 +32,7 @@ public partial class MainWindow : Window
         DeviceSyncService syncService,
         IConfigService configService)
     {
-        InitializeComponent(); MouseLeftButtonDown += (_,e)=>{ if(e.ButtonState==System.Windows.Input.MouseButtonState.Pressed) DragMove(); };
+        InitializeComponent(); MouseLeftButtonDown += (_,e)=>{ if(e.ButtonState==System.Windows.Input.MouseButtonState.Pressed && e.OriginalSource is System.Windows.Controls.Grid) DragMove(); };
         DataContext = viewModel;
         _syncService = syncService;
         _configService = configService;
