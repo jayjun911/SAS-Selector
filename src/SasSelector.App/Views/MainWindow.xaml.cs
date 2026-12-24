@@ -460,6 +460,7 @@ public partial class MainWindow : Window
 
     private double _tuningAngle = 0;
     private double _tuningTarget = 0;
+    private bool _tuningInitialized;
 
     private void ApplyNeedleX()
     {
@@ -481,7 +482,8 @@ public partial class MainWindow : Window
             for (int i = 0; i < full && i < steps.Length; i++) angleSum += steps[i];
             if (full < steps.Length) angleSum += steps[full] * (stepPos - full);
             _tuningTarget = vm2.RadioLocked ? 0 : Math.Abs(detune) > zone ? parkA : -Math.Sign(detune) * angleSum;
-            _tuningAngle += (_tuningTarget - _tuningAngle) * smooth;
+            if (!_tuningInitialized) { _tuningAngle = _tuningTarget; _tuningInitialized = true; }
+            else _tuningAngle += (_tuningTarget - _tuningAngle) * smooth;
             double angle = _tuningAngle;
             RadioTuningNeedle.X1 = cx;
             RadioTuningNeedle.Y1 = cy;
