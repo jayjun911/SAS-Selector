@@ -659,7 +659,7 @@
                         </Grid>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
                             <Button Width="34" Height="58" Style="{StaticResource RadioFlatButtonStyle}" Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}"
-                                    ToolTip="DIM: 다이얼/VU 밝기" Command="{Binding CycleRadioDimCommand}">
+                                    ToolTip="DIM: 다이얼/VU 밝기" Command="{Binding CycleRadioDimCommand}" Click="RadioDim_Click">
                                 <Image Stretch="Uniform">
                                     <Image.Style>
                                         <Style TargetType="Image">

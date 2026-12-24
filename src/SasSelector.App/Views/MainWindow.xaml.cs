@@ -375,12 +375,24 @@ public partial class MainWindow : Window
         };
         anim.Completed += (_, _) =>
         {
+            RadioRollerShift.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
             _rollerOffset = ((_rollerOffset % 260) + 260) % 260;
             if (_rollerOffset > 0) _rollerOffset -= 260;
             RadioRollerShift.X = _rollerOffset;
         };
         _rollerOffset = target;
         RadioRollerShift.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, anim);
+    }
+
+    private void RadioDim_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var path = System.IO.Path.Combine(AppContext.BaseDirectory, "radio-noise", "relay.wav");
+            if (System.IO.File.Exists(path))
+                new System.Media.SoundPlayer(path).Play();
+        }
+        catch { }
     }
 
     private void RadioSettings_Click(object sender, RoutedEventArgs e)
@@ -543,6 +555,7 @@ public partial class MainWindow : Window
 
     private void RadioRoller_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        RadioRollerShift.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
         _rollerDragging = true;
         _rollerLastX = e.GetPosition(this).X;
         ((UIElement)sender).CaptureMouse();
