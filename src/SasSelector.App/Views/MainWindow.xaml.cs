@@ -472,10 +472,15 @@ public partial class MainWindow : Window
             double len = RadioDialCanvas.ActualHeight * RadioTuningNeedleLength;
             double detune = vm2.RadioNearestFrequency is double nf ? vm2.RadioFrequency - nf : 0;
             double zone = Application.Current.Resources["SkinRadioTuningZoneMHz"] is double z ? z : 0.3;
-            double maxA = Application.Current.Resources["SkinRadioTuningMaxAngle"] is double ma ? ma : 60;
+            double[] steps = Application.Current.Resources["SkinRadioTuningStepAngles"] is double[] sa ? sa : [20, 20, 20];
             double parkA = Application.Current.Resources["SkinRadioTuningParkAngle"] is double pa ? pa : 60;
             double smooth = Application.Current.Resources["SkinRadioTuningSmoothing"] is double sm ? sm : 0.05;
-            _tuningTarget = vm2.RadioLocked ? 0 : Math.Abs(detune) > zone ? parkA : -detune / zone * maxA;
+            double stepPos = Math.Abs(detune) / 0.1;
+            int full = (int)Math.Floor(stepPos);
+            double angleSum = 0;
+            for (int i = 0; i < full && i < steps.Length; i++) angleSum += steps[i];
+            if (full < steps.Length) angleSum += steps[full] * (stepPos - full);
+            _tuningTarget = vm2.RadioLocked ? 0 : Math.Abs(detune) > zone ? parkA : -Math.Sign(detune) * angleSum;
             _tuningAngle = vm2.RadioLocked ? 0 : _tuningAngle + (_tuningTarget - _tuningAngle) * smooth;
             double angle = _tuningAngle;
             RadioTuningNeedle.X1 = cx;
