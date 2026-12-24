@@ -1,3 +1,4 @@
+using System.IO;
 using NAudio.Wave;
 using SasSelector.Core.Models;
 
@@ -28,6 +29,45 @@ public sealed class RadioMixer : ISampleProvider
     private readonly Random _random = new();
     private int _crackleFrames;
     private float[] _scratch = new float[8192];
+    private static readonly float[][] Loops = LoadClips("loop");
+    private static readonly float[][] Bursts = LoadClips("burst");
+    private int _loopClip, _loopPos, _burstClip = -1, _burstPos, _burstCooldown;
+
+    private static float[][] LoadClips(string prefix)
+    {
+        var clips = new List<float[]>();
+        string dir = Path.Combine(AppContext.BaseDirectory, "radio-noise");
+        if (!Directory.Exists(dir)) return clips.ToArray();
+        foreach (string file in Directory.GetFiles(dir, prefix + "*.wav").OrderBy(f => f))
+        {
+            byte[] bytes = File.ReadAllBytes(file);
+            int data = 44;
+            var samples = new float[(bytes.Length - data) / 2];
+            for (int i = 0; i < samples.Length; i++)
+                samples[i] = BitConverter.ToInt16(bytes, data + i * 2) / 32768f;
+            clips.Add(samples);
+        }
+        return clips.ToArray();
+    }
+
+    private double NextClipNoise()
+    {
+        if (Loops.Length == 0) return 0;
+        float[] loop = Loops[_loopClip];
+        double v = loop[_loopPos++] * 0.55;
+        if (_loopPos >= loop.Length) { _loopPos = 0; _loopClip = _random.Next(Loops.Length); }
+        if (_burstClip >= 0)
+        {
+            float[] burst = Bursts[_burstClip];
+            v += burst[_burstPos++] * 0.8;
+            if (_burstPos >= burst.Length) { _burstClip = -1; _burstCooldown = _random.Next(24000, 120000); }
+        }
+        else if (Bursts.Length > 0 && --_burstCooldown <= 0 && _random.NextDouble() < 0.0002)
+        {
+            _burstClip = _random.Next(Bursts.Length); _burstPos = 0;
+        }
+        return v;
+    }
 
     public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(SampleRate, Channels);
 
@@ -107,7 +147,7 @@ public sealed class RadioMixer : ISampleProvider
             double bcL = (mid + side) * _broadcastGain;
             double bcR = (mid - side) * _broadcastGain;
 
-            double noise = NextNoise() * _noiseGain * noiseCeiling;
+            double noise = (NextNoise() * 0.6 + NextClipNoise()) * _noiseGain * noiseCeiling * 2.2;
 
             int idx = offset + i * Channels;
             buffer[idx] = (float)((bcL + noise) * Volume);
