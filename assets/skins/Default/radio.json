@@ -3,27 +3,27 @@
   "needleWidth": 2.0,
   "dial88X": 0.3077,
   "dial108X": 0.8612,
-  "dialFaceLeftX": 0.00525,
-  "vuFaceLeftX": 0.01,
-  "vuPivotX": 0.4438,
+  "dialFaceLeftX": 0.01527,
+  "vuFaceLeftX": 0.0143,
+  "vuPivotX": 0.503,
   "vuPivotY": 0.8717,
   "vuNeedleLength": 0.7337,
   "vuNeedleColor": "#14161A",
   "vuNeedleWidth": 1.6,
-  "tuningPivotX": 0.1097,
-  "tuningPivotY": 0.066,
-  "tuningNeedleLength": 0.549,
+  "tuningPivotX": 0.117,
+  "tuningPivotY": 0.135,
+  "tuningNeedleLength": 0.649,
   "tuningZoneMHz": 0.3,
-  "tuningParkAngle": 60,
+  "tuningParkAngle": 63,
   "tuningSmoothing": 0.05,
   "tuningStepAnglesNegative": [
-    20,
-    20,
-    20
+    17,
+    14,
+    14
   ],
   "tuningStepAnglesPositive": [
-    20,
-    20,
-    20
+    15,
+    14,
+    10
   ]
 }

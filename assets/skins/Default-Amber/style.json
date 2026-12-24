@@ -1,0 +1,17 @@
+{
+  "font": {
+    "file": "fonts/Orbitron.ttf",
+    "family": "Orbitron",
+    "size": 10,
+    "weight": "SemiBold"
+  },
+  "color": "#FF9E2C",
+  "glow": {
+    "enabled": true,
+    "color": "#CC7A1A",
+    "blurRadius": 3,
+    "opacity": 0.22
+  },
+  "secondaryColor": "#8A5A2B",
+  "scope": "labels"
+}
