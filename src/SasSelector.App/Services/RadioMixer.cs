@@ -1,3 +1,4 @@
+using System.IO;
 using NAudio.Wave;
 using SasSelector.Core.Models;
 
@@ -28,6 +29,33 @@ public sealed class RadioMixer : ISampleProvider
     private readonly Random _random = new();
     private int _crackleFrames;
     private float[] _scratch = new float[8192];
+    private static readonly float[][] Clips = LoadClips();
+    private int _clip, _clipPos;
+
+    private static float[][] LoadClips()
+    {
+        var clips = new List<float[]>();
+        string dir = Path.Combine(AppContext.BaseDirectory, "radio-noise");
+        if (!Directory.Exists(dir)) return clips.ToArray();
+        foreach (string file in Directory.GetFiles(dir, "noise*.wav").OrderBy(f => f))
+        {
+            byte[] bytes = File.ReadAllBytes(file);
+            var samples = new float[(bytes.Length - 44) / 2];
+            for (int i = 0; i < samples.Length; i++)
+                samples[i] = BitConverter.ToInt16(bytes, 44 + i * 2) / 32768f;
+            clips.Add(samples);
+        }
+        return clips.ToArray();
+    }
+
+    private double NextClipNoise()
+    {
+        if (Clips.Length == 0) return 0;
+        float[] clip = Clips[_clip];
+        double v = clip[_clipPos++] * 0.55;
+        if (_clipPos >= clip.Length) { _clipPos = 0; _clip = _random.Next(Clips.Length); }
+        return v;
+    }
 
     public WaveFormat WaveFormat { get; } = WaveFormat.CreateIeeeFloatWaveFormat(SampleRate, Channels);
 
@@ -107,7 +135,7 @@ public sealed class RadioMixer : ISampleProvider
             double bcL = (mid + side) * _broadcastGain;
             double bcR = (mid - side) * _broadcastGain;
 
-            double noise = NextNoise() * _noiseGain * noiseCeiling;
+            double noise = (NextNoise() * 0.45 + NextClipNoise()) * _noiseGain * noiseCeiling * 2.2;
 
             int idx = offset + i * Channels;
             buffer[idx] = (float)((bcL + noise) * Volume);
