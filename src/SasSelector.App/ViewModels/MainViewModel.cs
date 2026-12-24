@@ -773,6 +773,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 AlbumArtSource = CreateAlbumArtSource(bytes, 320);
                 AlbumArtBackdropSource = CreateAlbumArtSource(bytes, 48);
                 HasAlbumArt = RadioLocked || RadioNearestFrequency is { } nf && Math.Abs(RadioFrequency - nf) <= 0.1;
+            if (!HasAlbumArt) { AlbumArtSource = null; AlbumArtBackdropSource = null; }
             }
             else
             {
