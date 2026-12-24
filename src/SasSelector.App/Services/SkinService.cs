@@ -41,6 +41,27 @@ public sealed class RadioNeedleSpec
     public double Width { get; init; } = 2.0;
     public double Dial88X { get; init; } = 0.301;
     public double Dial108X { get; init; } = 0.897;
+
+    /// <summary>Glass-face left inset of radio-dial.png / radio-vu.png (fraction of the image width).
+    /// Both assets carry their own bezel padding, so the panel shifts the VU host by the difference
+    /// of the two insets to left-align the lit faces. Defaults = the bundled Default skin artwork
+    /// (a skin without radio.json falls back to the Default PNGs).</summary>
+    public double DialFaceLeftX { get; init; } = 0.00525;
+    public double VuFaceLeftX { get; init; } = 0.01;
+
+    /// <summary>Radio VU needle: pivot and length as fractions of the VU glass artwork (the needle
+    /// hangs from the bottom centre like the rack VU). Defaults = the bundled Default artwork.</summary>
+    public double VuPivotX { get; init; } = 0.4438;
+    public double VuPivotY { get; init; } = 0.8717;
+    public double VuNeedleLength { get; init; } = 0.7337;
+    public string VuNeedleColor { get; init; } = "#14161A";
+    public double VuNeedleWidth { get; init; } = 1.6;
+
+    /// <summary>FM tuning meter needle (left of the dial): unlike the VU it is pivoted at the TOP of
+    /// the glass and swings left/right downwards. Pivot and length are fractions of the dial image.</summary>
+    public double TuningPivotX { get; init; } = 0.1097;
+    public double TuningPivotY { get; init; } = 0.066;
+    public double TuningNeedleLength { get; init; } = 0.549;
 }
 
 /// <summary>스캔된 스킨(폴더). 폴더 이름 = Id = 표시명(오버라이드 가능).</summary>
@@ -214,7 +235,17 @@ public sealed class SkinService : ISkinService, IDisposable
                     Color = Str(r, "needleColor") ?? "#E83A1E",
                     Width = Num(r, "needleWidth") ?? 2.0,
                     Dial88X = Num(r, "dial88X") ?? 0.301,
-                    Dial108X = Num(r, "dial108X") ?? 0.897
+                    Dial108X = Num(r, "dial108X") ?? 0.897,
+                    DialFaceLeftX = Num(r, "dialFaceLeftX") ?? 0.00525,
+                    VuFaceLeftX = Num(r, "vuFaceLeftX") ?? 0.01,
+                    VuPivotX = Num(r, "vuPivotX") ?? 0.4438,
+                    VuPivotY = Num(r, "vuPivotY") ?? 0.8717,
+                    VuNeedleLength = Num(r, "vuNeedleLength") ?? 0.7337,
+                    VuNeedleColor = Str(r, "vuNeedleColor") ?? "#14161A",
+                    VuNeedleWidth = Num(r, "vuNeedleWidth") ?? 1.6,
+                    TuningPivotX = Num(r, "tuningPivotX") ?? 0.1097,
+                    TuningPivotY = Num(r, "tuningPivotY") ?? 0.066,
+                    TuningNeedleLength = Num(r, "tuningNeedleLength") ?? 0.549
                 };
             }
             catch { }
@@ -313,6 +344,16 @@ public sealed class SkinService : ISkinService, IDisposable
         res["SkinRadioNeedleWidth"] = skin.Radio.Width;
         res["SkinRadioDial88X"] = skin.Radio.Dial88X;
         res["SkinRadioDial108X"] = skin.Radio.Dial108X;
+        res["SkinRadioDialFaceLeftX"] = skin.Radio.DialFaceLeftX;
+        res["SkinRadioVuFaceLeftX"] = skin.Radio.VuFaceLeftX;
+        res["SkinRadioVuPivotX"] = skin.Radio.VuPivotX;
+        res["SkinRadioVuPivotY"] = skin.Radio.VuPivotY;
+        res["SkinRadioVuNeedleLength"] = skin.Radio.VuNeedleLength;
+        res["SkinRadioVuNeedleBrush"] = Brush(skin.Radio.VuNeedleColor);
+        res["SkinRadioVuNeedleWidth"] = skin.Radio.VuNeedleWidth;
+        res["SkinRadioTuningPivotX"] = skin.Radio.TuningPivotX;
+        res["SkinRadioTuningPivotY"] = skin.Radio.TuningPivotY;
+        res["SkinRadioTuningNeedleLength"] = skin.Radio.TuningNeedleLength;
         res["SkinMorePanel"] = Load(d, "more-panel");
 
         res["SkinLabelFont"] = LoadFont(d, skin.Style);

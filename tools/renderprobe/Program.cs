@@ -316,6 +316,223 @@ namespace RenderProbe
                 return 6;
             }
 
+            // --- FM radio drawer: the dial and VU lit faces must start at the same x (left aligned) ---
+            var skinService = provider.GetService(typeof(SasSelector.App.Services.ISkinService))
+                as SasSelector.App.Services.ISkinService;
+            skinService?.Initialize();
+            var positionRadio = win.GetType().GetMethod("PositionRadioNeedle", BindingFlags.NonPublic | BindingFlags.Instance);
+            vmType.GetProperty("IsRadioOpen")!.SetValue(vm, true);
+
+            var dialCanvas = win.FindName("RadioDialCanvas") as FrameworkElement;
+            var vuHost = win.FindName("RadioVuHost") as FrameworkElement;
+
+            void RadioLayout()
+            {
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    root.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                    root.Arrange(new Rect(0, 0, root.DesiredSize.Width, root.DesiredSize.Height));
+                    root.UpdateLayout();
+                    positionRadio?.Invoke(win, null);
+                }
+                root.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                root.Arrange(new Rect(0, 0, root.DesiredSize.Width, root.DesiredSize.Height));
+                root.UpdateLayout();
+            }
+
+            RenderTargetBitmap RadioSnap()
+            {
+                var snap = new RenderTargetBitmap(
+                    Math.Max(1, (int)Math.Ceiling(root.ActualWidth)),
+                    Math.Max(1, (int)Math.Ceiling(root.ActualHeight)),
+                    96, 96, PixelFormats.Pbgra32);
+                snap.Render(root);
+                return snap;
+            }
+
+            double FirstBlueColumn(RenderTargetBitmap snap, Rect box)
+            {
+                if (box.IsEmpty || box.Width < 4 || box.Height < 4)
+                    return -1;
+                int w = snap.PixelWidth, h = snap.PixelHeight;
+                var pixels = new byte[w * h * 4];
+                snap.CopyPixels(pixels, w * 4, 0);
+                int x0 = Math.Max(0, (int)Math.Floor(box.X));
+                int x1 = Math.Min(w, (int)Math.Ceiling(box.Right));
+                int y0 = Math.Max(0, (int)Math.Floor(box.Y + (box.Height * 0.2)));
+                int y1 = Math.Min(h, (int)Math.Ceiling(box.Y + (box.Height * 0.8)));
+                int rows = Math.Max(1, (y1 - y0 + 1) / 2);
+                int need = Math.Max(2, rows / 3);
+                for (int x = x0; x < x1; x++)
+                {
+                    int hits = 0;
+                    for (int y = y0; y < y1; y += 2)
+                    {
+                        int i = ((y * w) + x) * 4;
+                        byte b = pixels[i], g = pixels[i + 1], r = pixels[i + 2];
+                        if (b > 140 && g > 110 && b > r + 40)
+                            hits++;
+                    }
+                    if (hits >= need)
+                        return x;
+                }
+                return -1;
+            }
+
+            if (dialCanvas is null || vuHost is null)
+            {
+                Console.WriteLine("radio left align   : FAIL (RadioDialCanvas / RadioVuHost not found)");
+                return 8;
+            }
+
+            if (skinService is null || skinService.Skins.Count == 0)
+            {
+                Console.WriteLine("radio left align   : skipped (no skins found next to the probe)");
+            }
+            else
+            {
+                foreach (var skinId in new[] { "McIntosh", "Default" })
+                {
+                    var skin = skinService.Find(skinId);
+                    if (skin is null)
+                        continue;
+                    skinService.Apply(skin);
+                    RadioLayout();
+
+                    // TUNING / STEREO lamp+label pairs must share one vertical centre (no stray style margin).
+                    var tLabel = win.FindName("RadioTuningLabel") as FrameworkElement;
+                    var sLabel = win.FindName("RadioStereoLabel") as FrameworkElement;
+                    var tLamp = win.FindName("RadioTuningLamp") as FrameworkElement;
+                    var sLamp = win.FindName("RadioStereoLamp") as FrameworkElement;
+                    if (tLabel is not null && sLabel is not null && tLamp is not null && sLamp is not null)
+                    {
+                        var tb = Bounds(tLabel, root);
+                        var sb = Bounds(sLabel, root);
+                        var tl = Bounds(tLamp, root);
+                        var sl = Bounds(sLamp, root);
+                        double labelDelta = (sb.Y + (sb.Height / 2)) - (tb.Y + (tb.Height / 2));
+                        double lampDelta = (sl.Y + (sl.Height / 2)) - (tl.Y + (tl.Height / 2));
+                        Console.WriteLine(FormattableString.Invariant(
+                            $"radio status align : {skinId} label dy {labelDelta:0.##} | lamp dy {lampDelta:0.##} (TUNING y {tb.Y:0.#} h {tb.Height:0.#} | STEREO y {sb.Y:0.#} h {sb.Height:0.#})"));
+                        if (Math.Abs(labelDelta) > 0.6 || Math.Abs(lampDelta) > 0.6)
+                        {
+                            Console.WriteLine($"FAIL: TUNING/STEREO are not vertically aligned for {skinId}");
+                            return 9;
+                        }
+                    }
+
+                    // Station display box: left/right edges must sit on the first/last preset button artwork
+                    // (7 dip inside the ItemsControl bounds: 5 dip slot margin + (48 - 44) / 2).
+                    var displayBox = win.FindName("RadioDisplayBox") as FrameworkElement;
+                    var presetList = win.FindName("RadioPresetList") as FrameworkElement;
+                    if (displayBox is not null && presetList is not null)
+                    {
+                        var db = Bounds(displayBox, root);
+                        var pb = Bounds(presetList, root);
+                        double expLeft = pb.X + 7.0;
+                        double expRight = pb.Right - 7.0;
+                        Console.WriteLine(FormattableString.Invariant(
+                            $"radio display box  : {skinId} x {db.X:0.#}..{db.Right:0.#} | preset art {expLeft:0.#}..{expRight:0.#} | delta L {db.X - expLeft:0.#} R {db.Right - expRight:0.#}"));
+                        if (Math.Abs(db.X - expLeft) > 1.0 || Math.Abs(db.Right - expRight) > 1.0)
+                        {
+                            Console.WriteLine($"FAIL: radio display box is not aligned to the preset buttons for {skinId}");
+                            return 10;
+                        }
+                    }
+
+                    // Needles: the VU needle is bottom-pivoted (points up), the tuning needle hangs from the top (points down).
+                    var vuNeedle = win.FindName("RadioVuNeedle") as System.Windows.Shapes.Line;
+                    var tuningNeedle = win.FindName("RadioTuningNeedle") as System.Windows.Shapes.Line;
+                    if (vuNeedle is not null && tuningNeedle is not null)
+                    {
+                        double dialH = dialCanvas.ActualHeight;
+                        Console.WriteLine(FormattableString.Invariant(
+                            $"radio needles      : {skinId} vu pivot ({vuNeedle.X1:0.#},{vuNeedle.Y1:0.#}) tip y {vuNeedle.Y2:0.#} (up: {vuNeedle.Y2 < vuNeedle.Y1}) | tuning pivot y {tuningNeedle.Y1:0.#} tip y {tuningNeedle.Y2:0.#} (down: {tuningNeedle.Y2 > tuningNeedle.Y1}, dial h {dialH:0.#})"));
+                        if (!(vuNeedle.Y2 < vuNeedle.Y1) || !(tuningNeedle.Y2 > tuningNeedle.Y1) || tuningNeedle.Y1 > dialH * 0.35)
+                        {
+                            Console.WriteLine($"FAIL: radio needle geometry is wrong for {skinId}");
+                            return 11;
+                        }
+                    }
+
+                    // Lamps: locked -> TUNING blue + STEREO red (with glow), unlocked -> grey.
+                    var tuningLamp = win.FindName("RadioTuningLamp") as System.Windows.Shapes.Ellipse;
+                    var stereoLamp = win.FindName("RadioStereoLamp") as System.Windows.Shapes.Ellipse;
+                    if (tuningLamp is not null && stereoLamp is not null)
+                    {
+                        string ColorOf(System.Windows.Media.Brush? b) => b is SolidColorBrush sc ? sc.Color.ToString() : "null";
+                        vmType.GetProperty("RadioLocked")!.SetValue(vm, true);
+                        RadioLayout();
+                        string litT = ColorOf(tuningLamp.Fill), litS = ColorOf(stereoLamp.Fill);
+                        bool glow = tuningLamp.Effect is not null && stereoLamp.Effect is not null;
+                        vmType.GetProperty("RadioLocked")!.SetValue(vm, false);
+                        RadioLayout();
+                        string offT = ColorOf(tuningLamp.Fill);
+                        Console.WriteLine($"radio lamps        : {skinId} locked TUNING {litT} STEREO {litS} glow {glow} | unlocked {offT}");
+                        if (litT != "#FF2E9BFF" || litS != "#FFE83A1E" || offT != "#FF33373D" || !glow)
+                        {
+                            Console.WriteLine($"FAIL: radio lock-on lamps do not light for {skinId}");
+                            return 12;
+                        }
+                    }
+
+                    var snap = RadioSnap();
+                    var dialBox = Bounds(dialCanvas, root);
+                    var vuBox = Bounds(vuHost, root);
+                    double dialFace = FirstBlueColumn(snap, dialBox);
+                    double vuFace = FirstBlueColumn(snap, vuBox);
+                    double delta = (dialFace < 0 || vuFace < 0) ? double.NaN : vuFace - dialFace;
+                    Console.WriteLine(FormattableString.Invariant(
+                        $"radio left align   : {skinId} dial canvas x {dialBox.X:0.#} w {dialBox.Width:0.#} | vu host x {vuBox.X:0.#} | dial face {dialFace:0.#} | vu face {vuFace:0.#} | delta {delta:0.#}"));
+
+                    var radioPng = System.IO.Path.Combine(AppContext.BaseDirectory, $"radio-render-{skinId}.png");
+                    var radioEncoder = new PngBitmapEncoder();
+                    radioEncoder.Frames.Add(BitmapFrame.Create(snap));
+                    using (var fs = System.IO.File.Create(radioPng))
+                        radioEncoder.Save(fs);
+
+                    if (double.IsNaN(delta) || Math.Abs(delta) > 1.5)
+                    {
+                        Console.WriteLine($"FAIL: radio dial/VU faces are not left aligned for {skinId}");
+                        return 8;
+                    }
+                }
+
+                // Detached bar display (RadioBarWindow): same left-alignment rule on a 1920x440 surface.
+                var radioBar = new SasSelector.App.Views.RadioBarWindow((SasSelector.App.ViewModels.MainViewModel)vm);
+                var radioBarRoot = (FrameworkElement)radioBar.Content;
+                var barPosition = radioBar.GetType().GetMethod("PositionNeedle", BindingFlags.NonPublic | BindingFlags.Instance);
+                for (int pass = 0; pass < 2; pass++)
+                {
+                    radioBarRoot.Measure(new Size(1920, 440));
+                    radioBarRoot.Arrange(new Rect(0, 0, 1920, 440));
+                    radioBarRoot.UpdateLayout();
+                    barPosition?.Invoke(radioBar, null);
+                }
+                radioBarRoot.Measure(new Size(1920, 440));
+                radioBarRoot.Arrange(new Rect(0, 0, 1920, 440));
+                radioBarRoot.UpdateLayout();
+                var barDial = radioBar.FindName("BarDialCanvas") as FrameworkElement;
+                var barVu = radioBar.FindName("BarVuImage") as FrameworkElement;
+                if (barDial is not null && barVu is not null)
+                {
+                    var barSnap = new RenderTargetBitmap(1920, 440, 96, 96, PixelFormats.Pbgra32);
+                    barSnap.Render(radioBarRoot);
+                    var barDialBox = Bounds(barDial, radioBarRoot);
+                    var barVuBox = Bounds(barVu, radioBarRoot);
+                    double barDialFace = FirstBlueColumn(barSnap, barDialBox);
+                    double barVuFace = FirstBlueColumn(barSnap, barVuBox);
+                    double barDelta = (barDialFace < 0 || barVuFace < 0) ? double.NaN : barVuFace - barDialFace;
+                    Console.WriteLine(FormattableString.Invariant(
+                        $"radio bar align    : root {radioBarRoot.ActualWidth:0.#}x{radioBarRoot.ActualHeight:0.#} | dial x {barDialBox.X:0.#} w {barDialBox.Width:0.#} | vu x {barVuBox.X:0.#} w {barVuBox.Width:0.#} | dial face {barDialFace:0.#} | vu face {barVuFace:0.#} | delta {barDelta:0.#}"));
+                    if (double.IsNaN(barDelta) || Math.Abs(barDelta) > 1.5)
+                    {
+                        Console.WriteLine("FAIL: radio bar window dial/VU faces are not left aligned");
+                        return 8;
+                    }
+                }
+            }
+
             try
             {
                 if (System.IO.File.Exists(probeConfig))

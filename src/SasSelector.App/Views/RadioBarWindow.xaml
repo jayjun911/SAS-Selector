@@ -30,7 +30,7 @@
                     ToolTip="메인 창으로 돌아가기" Click="Attach_Click" />
         </Grid>
         <Grid Grid.Row="2" Margin="0,8,0,0">
-            <Image Source="{DynamicResource SkinRadioVu}" Width="348" Height="120"
+            <Image x:Name="BarVuImage" Source="{DynamicResource SkinRadioVu}" Width="348" Height="120"
                    HorizontalAlignment="Left" Stretch="Fill" />
             <ItemsControl ItemsSource="{Binding RadioPresets}" HorizontalAlignment="Center">
                 <ItemsControl.ItemsPanel>

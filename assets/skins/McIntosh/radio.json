@@ -2,6 +2,15 @@
   "needleColor": "#E83A1E",
   "needleWidth": 2.0,
   "dial88X": 0.3077,
-  "dial108X": 0.8612
+  "dial108X": 0.8612,
+  "dialFaceLeftX": 0.01527,
+  "vuFaceLeftX": 0.0143,
+  "vuPivotX": 0.503,
+  "vuPivotY": 0.8717,
+  "vuNeedleLength": 0.7337,
+  "vuNeedleColor": "#14161A",
+  "vuNeedleWidth": 1.6,
+  "tuningPivotX": 0.117,
+  "tuningPivotY": 0.135,
+  "tuningNeedleLength": 0.649
 }
-

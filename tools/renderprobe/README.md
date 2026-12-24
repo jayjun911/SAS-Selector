@@ -26,6 +26,17 @@ ui scale 0.80      : closed window content 144 tall (expected 144)
 ui scale 1.00      : closed window content 180 tall (expected 180)
 ui scale 1.50      : closed window content 270 tall (expected 270)
 MinHeight clamp    : none
+radio status align : McIntosh label dy 0 | lamp dy 0 (TUNING y 305.3 h 12.7 | STEREO y 305.3 h 12.7)
+radio display box  : McIntosh x 384.7..950.7 | preset art 385..951 | delta L -0.3 R -0.3
+radio needles      : McIntosh vu pivot (116.7,68) tip y 10.8 (up: True) | tuning pivot y 14 tip y 81.5 (down: True, dial h 104)
+radio lamps        : McIntosh locked TUNING #FF2E9BFF STEREO #FFE83A1E glow True | unlocked #FF33373D
+radio left align   : McIntosh dial canvas x 30 w 1290 | vu host x 46.7 | dial face 50 | vu face 50 | delta 0
+radio status align : Default label dy 0 | lamp dy 0 (TUNING y 304.7 h 13.3 | STEREO y 304.7 h 13.3)
+radio display box  : Default x 384.7..950.7 | preset art 385..951 | delta L -0.3 R -0.3
+radio needles      : Default vu pivot (103,68) tip y 10.8 (up: True) | tuning pivot y 6.9 tip y 64 (down: True, dial h 104)
+radio lamps        : Default locked TUNING #FF2E9BFF STEREO #FFE83A1E glow True | unlocked #FF33373D
+radio left align   : Default dial canvas x 10 w 1330 | vu host x 14.7 | dial face 17 | vu face 17 | delta 0
+radio bar align    : root 1872x408 | dial x 0 w 1872 | vu x 6.3 w 348 | dial face 33 | vu face 34 | delta 1
 ```
 
 - `window min height : 0` / `MinHeight clamp : none` → 닫힌 MORE 드로어 아래에 배경 밴드가 남지 않음
@@ -36,7 +47,11 @@ MinHeight clamp    : none
 - `edges ... gap 0/0` → 블러 배경이 좌·우 vertical divider **선에 정확히** 맞닿음
 - `album art tile 156 x 156 @ y 11.3` → 섹션 높이 180에서 상하 패딩 균등
 - `album-render.png` → 테스트 아트(오렌지→블루 램프)로 렌더한 실제 레이아웃 이미지
-
+- `radio left align` / `radio bar align` → FM 다이얼과 라디오 VU **유리 면의 왼쪽 x**가 같은지(스킨별 `radio.json`의
+  `dialFaceLeftX`/`vuFaceLeftX` 인셋으로 VU를 보정). `delta`가 ±1.5px를 넘으면 FAIL. `radio-render-<Skin>.png`도 저장
+- `radio status align` → TUNING / STEREO 램프·라벨 쌍의 세로 중심이 같은지(램프 라벨 스타일의 `Margin=0,5,0,0`이 새어 들어오지 않도록 두 라벨 모두 `Margin=0` + `VerticalAlignment=Center`). `dy`가 ±0.6px를 넘으면 FAIL- `radio display box` → 디스플레이 박스 좌우 끝이 첫/마지막 프리셋 버튼 아트 좌우 끝(ItemsControl 안쪽 7dip)과 같은지
+- `radio needles` → VU 바늘은 아래 피벗에서 위로, TUNING 미터 바늘은 위 피벗에서 아래로 매달리는지
+- `radio lamps` → 락온 시 TUNING 파랑/STEREO 빨강 + glow, 해제 시 회색인지
 ## 동작 방식
 
 1. `SasSelector.App.App`을 생성해 `App.xaml` 리소스 로드 (`Application.ResourceAssembly` 경고는 무해)

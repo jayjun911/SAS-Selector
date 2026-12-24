@@ -68,7 +68,7 @@ public partial class MainWindow : Window
         else if (e.PropertyName == nameof(MainViewModel.AlbumView) && DataContext is MainViewModel vm)
             // Fixed: always crossfade, 1000 ms (selector removed from MORE per request).
             AnimateAlbumView(vm.AlbumView, AlbumTransitionKind.Crossfade, 1000);
-        else if (e.PropertyName is nameof(MainViewModel.RadioFrequency) or nameof(MainViewModel.IsRadioOpen))
+        else if (e.PropertyName is nameof(MainViewModel.RadioFrequency) or nameof(MainViewModel.IsRadioOpen) or nameof(MainViewModel.SelectedRackSkin))
             Dispatcher.BeginInvoke(PositionRadioNeedle);
     }
 
@@ -335,6 +335,23 @@ public partial class MainWindow : Window
     private double RadioDialX88 => Application.Current.Resources["SkinRadioDial88X"] is double v ? v : 0.301;
     private double RadioDialX108 => Application.Current.Resources["SkinRadioDial108X"] is double v ? v : 0.897;
 
+    // Glass-face left insets of the radio artwork (fraction of the image width, see radio.json). The
+    // dial image is stretched across the dial cell while the VU sits in a fixed 232-wide box, so the
+    // VU host is shifted by the difference of the two insets: both lit faces then start at the same
+    // x (the mockup has the dial face and the VU face left-aligned).
+    private const double RadioVuHostWidth = 232;
+    private double RadioDialFaceLeftX => Application.Current.Resources["SkinRadioDialFaceLeftX"] is double v ? v : 0.00525;
+    private double RadioVuFaceLeftX => Application.Current.Resources["SkinRadioVuFaceLeftX"] is double v ? v : 0.01;
+
+    // Radio VU / tuning-meter needle geometry (radio.json; fractions of the artwork). The VU needle is
+    // pivoted at the bottom (like the rack VU), the FM tuning needle hangs from the top of the glass.
+    private double RadioVuPivotX => Application.Current.Resources["SkinRadioVuPivotX"] is double v ? v : 0.4438;
+    private double RadioVuPivotY => Application.Current.Resources["SkinRadioVuPivotY"] is double v ? v : 0.8717;
+    private double RadioVuNeedleLength => Application.Current.Resources["SkinRadioVuNeedleLength"] is double v ? v : 0.7337;
+    private double RadioTuningPivotX => Application.Current.Resources["SkinRadioTuningPivotX"] is double v ? v : 0.1097;
+    private double RadioTuningPivotY => Application.Current.Resources["SkinRadioTuningPivotY"] is double v ? v : 0.066;
+    private double RadioTuningNeedleLength => Application.Current.Resources["SkinRadioTuningNeedleLength"] is double v ? v : 0.549;
+
     private double _needleX = -1;
     private double _needleTargetX = -1;
     private bool _needleAnimating;
@@ -345,8 +362,73 @@ public partial class MainWindow : Window
         PositionRadioNeedle();
     }
 
+    private void AlignRadioLeft()
+    {
+        if (RadioDialCanvas is null || RadioVuHost is null)
+            return;
+
+        double dialWidth = RadioDialCanvas.ActualWidth;
+        if (dialWidth <= 0)
+            return;
+
+        double left = Math.Max(0, (dialWidth * RadioDialFaceLeftX) - (RadioVuHostWidth * RadioVuFaceLeftX));
+        var margin = RadioVuHost.Margin;
+        if (Math.Abs(margin.Left - left) > 0.01)
+            RadioVuHost.Margin = new Thickness(left, margin.Top, margin.Right, margin.Bottom);
+
+        ApplyRadioVuNeedleGeometry();
+        AlignRadioDisplayBox();
+    }
+
+    /// <summary>Places the radio VU needle from the skin spec (pivot at the bottom centre of the glass).</summary>
+    private void ApplyRadioVuNeedleGeometry()
+    {
+        if (RadioVuNeedle is null || RadioVuNeedleRotate is null || RadioVuHost is null)
+            return;
+
+        double w = RadioVuHost.ActualWidth > 0 ? RadioVuHost.ActualWidth : RadioVuHostWidth;
+        double h = RadioVuHost.ActualHeight > 0 ? RadioVuHost.ActualHeight : 78;
+        double x = w * RadioVuPivotX;
+        double y = h * RadioVuPivotY;
+        double len = h * RadioVuNeedleLength;
+        RadioVuNeedle.X1 = x;
+        RadioVuNeedle.X2 = x;
+        RadioVuNeedle.Y1 = y;
+        RadioVuNeedle.Y2 = y - len;
+        RadioVuNeedleRotate.CenterX = x;
+        RadioVuNeedleRotate.CenterY = y;
+    }
+
+    /// <summary>
+    /// Left/right of the station display box = the visible edges of the first and 10th preset buttons
+    /// (the two white guide lines in the mockup). Preset buttons are 44-dip artwork centred in a 48-dip
+    /// button with a 5-dip slot margin, so the row starts/ends 7 dip inside the ItemsControl bounds.
+    /// </summary>
+    private void AlignRadioDisplayBox()
+    {
+        if (RadioDisplayBox is null || RadioPresetList is null || Content is not FrameworkElement root)
+            return;
+        if (RadioPresetList.ActualWidth <= 0)
+            return;
+        if (VisualTreeHelper.GetParent(RadioDisplayBox) is not FrameworkElement statusGrid || statusGrid.ActualWidth <= 0)
+            return;
+
+        var presetRect = RadioPresetList.TransformToAncestor(root)
+            .TransformBounds(new Rect(0, 0, RadioPresetList.ActualWidth, RadioPresetList.ActualHeight));
+        var statusRect = statusGrid.TransformToAncestor(root)
+            .TransformBounds(new Rect(0, 0, statusGrid.ActualWidth, statusGrid.ActualHeight));
+
+        const double presetArtInset = 7.0;
+        double left = Math.Max(0, presetRect.Left - statusRect.Left + presetArtInset);
+        double right = Math.Max(0, statusRect.Right - presetRect.Right + presetArtInset);
+        var margin = RadioDisplayBox.Margin;
+        if (Math.Abs(margin.Left - left) > 0.01 || Math.Abs(margin.Right - right) > 0.01)
+            RadioDisplayBox.Margin = new Thickness(left, margin.Top, right, margin.Bottom);
+    }
+
     private void PositionRadioNeedle()
     {
+        AlignRadioLeft();
         if (DataContext is not MainViewModel vm || RadioDialCanvas.ActualWidth <= 0)
             return;
         double frac = RadioDialX88 + (vm.RadioFrequency - 88.0) / 20.0 * (RadioDialX108 - RadioDialX88);
@@ -380,13 +462,18 @@ public partial class MainWindow : Window
     {
         if (DataContext is MainViewModel vm2 && RadioDialCanvas.ActualWidth > 0)
         {
-            double cx = RadioDialCanvas.ActualWidth * 0.135;
-            double cy = RadioDialCanvas.ActualHeight * 0.92;
+            // The FM tuning needle hangs from the top of the meter and swings left/right downwards
+            // (opposite of the VU needle, which is pivoted at the bottom).
+            double cx = RadioDialCanvas.ActualWidth * RadioTuningPivotX;
+            double cy = RadioDialCanvas.ActualHeight * RadioTuningPivotY;
+            double len = RadioDialCanvas.ActualHeight * RadioTuningNeedleLength;
             double detune = vm2.RadioFrequency - Math.Round(vm2.RadioFrequency * 10) / 10.0;
-            double angle = vm2.RadioLocked ? 0 : Math.Clamp(detune * 160, -28, 28);
-            RadioTuningNeedle.RenderTransform = new RotateTransform(angle, 0, 0);
-            Canvas.SetLeft(RadioTuningNeedle, cx);
-            Canvas.SetTop(RadioTuningNeedle, cy);
+            double angle = vm2.RadioLocked ? 0 : Math.Clamp(-detune * 400, -26, 26);
+            RadioTuningNeedle.X1 = cx;
+            RadioTuningNeedle.Y1 = cy;
+            RadioTuningNeedle.X2 = cx;
+            RadioTuningNeedle.Y2 = cy + len;
+            RadioTuningNeedle.RenderTransform = new RotateTransform(angle, cx, cy);
         }
         Canvas.SetLeft(RadioNeedle, _needleX);
         Canvas.SetLeft(RadioNeedleShadow1, _needleX + 5);

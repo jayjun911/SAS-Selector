@@ -29,19 +29,41 @@ public partial class RadioBarWindow : Window
             PositionNeedle();
         };
         SizeChanged += (_, _) => PositionNeedle();
+        BarDialCanvas.SizeChanged += (_, _) => PositionNeedle();   // dial width changes when the bar window resizes
     }
 
     private void OnVmPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.RadioFrequency))
+        if (e.PropertyName is nameof(MainViewModel.RadioFrequency) or nameof(MainViewModel.SelectedRackSkin))
             Dispatcher.BeginInvoke(PositionNeedle);
     }
 
     private double X88 => Application.Current.Resources["SkinRadioDial88X"] is double v ? v : 0.301;
     private double X108 => Application.Current.Resources["SkinRadioDial108X"] is double v ? v : 0.897;
 
+    private const double BarVuWidth = 348;
+    private double DialFaceLeftX => Application.Current.Resources["SkinRadioDialFaceLeftX"] is double v ? v : 0.00525;
+    private double VuFaceLeftX => Application.Current.Resources["SkinRadioVuFaceLeftX"] is double v ? v : 0.01;
+
+    /// <summary>Left-aligns the dial and VU glass faces (same rule as MainWindow.AlignRadioLeft).</summary>
+    private void AlignRadioLeft()
+    {
+        if (BarDialCanvas is null || BarVuImage is null)
+            return;
+
+        double dialWidth = BarDialCanvas.ActualWidth;
+        if (dialWidth <= 0)
+            return;
+
+        double left = Math.Max(0, (dialWidth * DialFaceLeftX) - (BarVuWidth * VuFaceLeftX));
+        var margin = BarVuImage.Margin;
+        if (Math.Abs(margin.Left - left) > 0.01)
+            BarVuImage.Margin = new Thickness(left, margin.Top, margin.Right, margin.Bottom);
+    }
+
     private void PositionNeedle()
     {
+        AlignRadioLeft();
         if (DataContext is not MainViewModel vm || BarDialCanvas.ActualWidth <= 0)
             return;
         BarNeedle.Height = BarDialCanvas.ActualHeight;

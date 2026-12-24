@@ -650,7 +650,7 @@
                         <Grid Grid.Column="0" Opacity="{Binding RadioDimOpacity}">
                             <Image Source="{DynamicResource SkinRadioDial}" Stretch="Fill" />
                             <Canvas x:Name="RadioDialCanvas" Background="Transparent" SizeChanged="RadioDialCanvas_SizeChanged">
-                                <Line x:Name="RadioTuningNeedle" X1="0" Y1="0" X2="0" Y2="-62" Stroke="#14161A" StrokeThickness="1.6" />
+                                <Line x:Name="RadioTuningNeedle" X1="0" Y1="0" X2="0" Y2="0" Stroke="#14161A" StrokeThickness="1.6" />
                                 <Rectangle x:Name="RadioNeedleShadow1" Width="7" Height="104" Fill="#66000000" />
                                 <Rectangle x:Name="RadioNeedleShadow2" Width="3" Height="104" Fill="#88000000" />
                                 <Rectangle x:Name="RadioNeedle" Width="2" Height="104"
@@ -681,34 +681,46 @@
                     <!-- Status row -->
                     <Grid Grid.Row="1" Margin="0,4,0,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="22,0,0,0">
-                            <Ellipse Width="9" Height="9" Margin="2,0,5,0" Fill="#33373D">
+                            <Ellipse x:Name="RadioTuningLamp" Width="9" Height="9" Margin="2,0,5,0" VerticalAlignment="Center">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#33373D" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding RadioLocked}" Value="True">
                                                 <Setter Property="Fill" Value="#2E9BFF" />
+                                                <Setter Property="Effect">
+                                                    <Setter.Value>
+                                                        <DropShadowEffect Color="#2E9BFF" BlurRadius="8" ShadowDepth="0" Opacity="0.9" />
+                                                    </Setter.Value>
+                                                </Setter>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="TUNING" Style="{StaticResource RadioGreenTextStyle}" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{StaticResource RackMutedBrush}" Margin="0,0,14,0" />
-                            <Ellipse Width="9" Height="9" Margin="0,0,5,0" Fill="#33373D">
+                            <TextBlock x:Name="RadioTuningLabel" Text="TUNING" Style="{StaticResource RadioGreenTextStyle}" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource RackMutedBrush}" Margin="0,0,14,0" VerticalAlignment="Center" />
+                            <Ellipse x:Name="RadioStereoLamp" Width="9" Height="9" Margin="0,0,5,0" VerticalAlignment="Center">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="#33373D" />
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding RadioLocked}" Value="True">
                                                 <Setter Property="Fill" Value="#E83A1E" />
+                                                <Setter Property="Effect">
+                                                    <Setter.Value>
+                                                        <DropShadowEffect Color="#E83A1E" BlurRadius="8" ShadowDepth="0" Opacity="0.9" />
+                                                    </Setter.Value>
+                                                </Setter>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="STEREO" Style="{StaticResource RadioGreenTextStyle}" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{StaticResource RackMutedBrush}" />
+                            <TextBlock x:Name="RadioStereoLabel" Text="STEREO" Style="{StaticResource RadioGreenTextStyle}" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource RackMutedBrush}" Margin="0,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
-                        <Border Background="#101216" BorderBrush="#2A2D33" BorderThickness="1"
+                        <Border x:Name="RadioDisplayBox" Background="#101216" BorderBrush="#2A2D33" BorderThickness="1"
                                 Margin="190,0,266,0" Padding="10,0">
                             <TextBlock Text="{Binding RadioDisplayText}" VerticalAlignment="Center" Style="{StaticResource RadioGreenTextStyle}" FontSize="13" />
                         </Border>
@@ -730,19 +742,20 @@
 
                     <!-- Bottom row: VU, presets, roller -->
                     <Grid Grid.Row="2" Margin="0,4,0,0">
-                        <Grid Width="232" Height="78" Margin="22,0,0,8" HorizontalAlignment="Left" VerticalAlignment="Center"
+                        <Grid x:Name="RadioVuHost" Width="232" Height="78" Margin="16,0,0,8" HorizontalAlignment="Left" VerticalAlignment="Center"
                               Opacity="{Binding RadioDimOpacity}">
                             <Image Source="{DynamicResource SkinRadioVu}" Stretch="Fill" />
                             <Canvas Background="Transparent">
-                                <Line X1="116" Y1="84" X2="116" Y2="14" Stroke="#14161A" StrokeThickness="1.6"
-                                      RenderTransformOrigin="0.5,1">
+                                <Line x:Name="RadioVuNeedle" X1="116" Y1="68" X2="116" Y2="11"
+                                      Stroke="{DynamicResource SkinRadioVuNeedleBrush}"
+                                      StrokeThickness="{DynamicResource SkinRadioVuNeedleWidth}">
                                     <Line.RenderTransform>
-                                        <RotateTransform Angle="{Binding VuLeftAngle}" CenterX="116" CenterY="84" />
+                                        <RotateTransform x:Name="RadioVuNeedleRotate" Angle="{Binding VuLeftAngle}" CenterX="116" CenterY="68" />
                                     </Line.RenderTransform>
                                 </Line>
                             </Canvas>
                         </Grid>
-                        <ItemsControl ItemsSource="{Binding RadioPresets}" HorizontalAlignment="Center"
+                        <ItemsControl x:Name="RadioPresetList" ItemsSource="{Binding RadioPresets}" HorizontalAlignment="Center"
                                       VerticalAlignment="Center" Margin="260,0,320,0">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
