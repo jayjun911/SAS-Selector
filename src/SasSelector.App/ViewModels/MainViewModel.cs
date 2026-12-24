@@ -278,6 +278,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _hasAlbumArt;
     [ObservableProperty] private bool _isMediaPlaying;
     [ObservableProperty] private bool _canTogglePlayPause;
+    [ObservableProperty] private double _albumDimOpacity = 1.0;
     [ObservableProperty] private bool _canSkipNext;
     [ObservableProperty] private bool _canSkipPrevious;
     [ObservableProperty] private bool _canSeek;
@@ -778,6 +779,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 AlbumArtSource = CreateAlbumArtSource(bytes, 320);
                 AlbumArtBackdropSource = CreateAlbumArtSource(bytes, 48);
                 HasAlbumArt = RadioLocked || RadioNearestFrequency is { } nf && Math.Abs(RadioFrequency - nf) <= 0.1;
+            AlbumDimOpacity = RadioLocked ? 1.0 : 0.35;
             if (!HasAlbumArt) { AlbumArtSource = null; AlbumArtBackdropSource = null; }
             }
             else

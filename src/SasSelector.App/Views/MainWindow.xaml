@@ -203,7 +203,7 @@
                      the whole window. -->
                 <Grid Grid.Column="5" Grid.ColumnSpan="3" Margin="10,6,10,6" ClipToBounds="True"
                       Visibility="{Binding AlbumView, Converter={StaticResource BoolToVis}}">
-                    <Image Source="{Binding AlbumArtBackdropSource}" Stretch="UniformToFill" Opacity="0.8"
+                    <Image Source="{Binding AlbumArtBackdropSource}" Opacity="{Binding AlbumDimOpacity}" Stretch="UniformToFill"
                            RenderOptions.BitmapScalingMode="LowQuality" />
                     <Border>
                         <Border.Background>
@@ -289,7 +289,7 @@
                             <!-- album art, placeholder and source-app badge (fills the section height) -->
                             <Grid Grid.Column="0" Width="156" Height="156">
                                 <Border CornerRadius="6" Background="#12151B" BorderBrush="#2A2D33" BorderThickness="1" />
-                                <Image Source="{Binding AlbumArtSource}" Stretch="Uniform">
+                                <Image Source="{Binding AlbumArtSource}" Opacity="{Binding AlbumDimOpacity}" Stretch="Uniform">
                                     <Image.Clip>
                                         <RectangleGeometry Rect="0,0,156,156" RadiusX="6" RadiusY="6" />
                                     </Image.Clip>
