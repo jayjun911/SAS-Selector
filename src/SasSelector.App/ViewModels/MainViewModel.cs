@@ -96,7 +96,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IWindowsAudioController audioController,
         IMediaSessionService mediaService,
         ISkinService skinService,
-        RadioEngine radioEngine)
+        RadioEngine radioEngine,
+        DlnaCastService dlnaCast)
     {
         _syncService = syncService;
         _configService = configService;
@@ -107,6 +108,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _mediaService = mediaService;
         _skinService = skinService;
         _radioEngine = radioEngine;
+        _dlnaCast = dlnaCast;
         InitRadio();
         _skinService.SkinsChanged += OnSkinsChanged;
 
@@ -555,6 +557,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _lastMediaExclusive = _mediaIndicator.IsExclusive;
         }
 
+        // DLNA casting plays on another device: reuse the "exclusive" presentation (VU unlit + device
+        // name under the logo). Auto Power also treats casting as playing (see AutomationHostService).
+        if (IsDlnaCasting && IsPoweredOn)
+        {
+            IsVuActive = false;
+            ShowMediaExclusiveLabel = !AlbumView;
+            MediaExclusiveLabelText = string.IsNullOrWhiteSpace(DlnaDeviceName)
+                ? "DLNA"
+                : DlnaDeviceName.ToUpperInvariant();
+            return;
+        }
+
         IsVuActive = state.IsVuActive;
         ShowMediaExclusiveLabel = state.ShowSourceLabel;
         MediaExclusiveLabelText = state.Label;
@@ -752,13 +766,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             CanSkipPrevious = false;
             CanSeek = false;
             MediaDurationText = "--:--";
-            var logoPath = System.IO.Path.Combine(AppContext.BaseDirectory, "radio-logos", $"{RadioNearestFrequency:0.0}.png");
-            if (System.IO.File.Exists(logoPath))
+            var logoPath = RadioLogoStore.Resolve(CurrentRadioStation);
+            if (!string.IsNullOrEmpty(logoPath) && System.IO.File.Exists(logoPath))
             {
                 var bytes = System.IO.File.ReadAllBytes(logoPath);
                 AlbumArtSource = CreateAlbumArtSource(bytes, 320);
                 AlbumArtBackdropSource = CreateAlbumArtSource(bytes, 48);
-                HasAlbumArt = true;
+                HasAlbumArt = RadioLocked || RadioNearestFrequency is { } nf && Math.Abs(RadioFrequency - nf) <= 1.0;
             }
             else
             {
