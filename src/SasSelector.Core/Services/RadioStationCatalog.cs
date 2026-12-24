@@ -108,6 +108,13 @@ public sealed class RadioStationCatalog
                && !string.IsNullOrWhiteSpace(parts[1]);
     }
 
+    public void Save(IReadOnlyList<RadioStation> stations)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(StationsFilePath)!);
+        var json = JsonSerializer.Serialize(new RadioStationsFile { Version = 1, Stations = stations.ToList() }, JsonOptions);
+        File.WriteAllText(StationsFilePath, json);
+    }
+
     private void TrySeedFile(IReadOnlyList<RadioStation> defaults)
     {
         try

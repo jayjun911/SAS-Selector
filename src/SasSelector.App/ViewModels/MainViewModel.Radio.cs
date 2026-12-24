@@ -36,6 +36,29 @@ public sealed partial class MainViewModel
 
     public ObservableCollection<RadioPresetItemViewModel> RadioPresets { get; } = [];
 
+    public IReadOnlyList<RadioStation> RadioStationsForSettings() => _radioStations;
+    public int RadioPresetSlotFor(RadioStation s)
+    {
+        var presets=_configService.Current.RadioPresets;
+        for(int i=0;i<presets.Count && i<10;i++) if(presets[i]==s.EffectiveId) return i+1;
+        return 0;
+    }
+    public void SaveRadioSettings(List<(RadioStation Station,string Name,string Url,int Preset)> rows)
+    {
+        var stations=rows.Select(r=>{
+            var s=r.Station; s.Name=r.Name;
+            if(r.Url.StartsWith("http")) { s.Url=r.Url; s.Resolver=""; } else { s.Resolver=r.Url; s.Url=""; }
+            return s;
+        }).ToList();
+        new RadioStationCatalog().Save(stations);
+        _radioStations=stations;
+        _configService.Update(c=>{
+            c.RadioPresets=Enumerable.Repeat("",10).ToList();
+            foreach(var r in rows) if(r.Preset>=1 && r.Preset<=10) c.RadioPresets[r.Preset-1]=r.Station.EffectiveId;
+        });
+        RefreshRadioPresets(); UpdateRadioTexts();
+    }
+
     [ObservableProperty] private bool _isRadioOpen;
     [ObservableProperty] private double _radioFrequency = 93.1;
     [ObservableProperty] private string _radioStationText = string.Empty;

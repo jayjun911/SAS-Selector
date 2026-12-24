@@ -57,6 +57,11 @@ public sealed class RadioNeedleSpec
     public string VuNeedleColor { get; init; } = "#14161A";
     public double VuNeedleWidth { get; init; } = 1.6;
 
+    /// <summary>Half-disc hub (semicircle) at the VU bottom edge and the small cap pin on it. Fractions
+    /// of the VU host height; the hub base sits on the needle pivot so the pin never floats in the glass.</summary>
+    public double VuHubRadius { get; init; } = 0.085;
+    public double VuPinRadius { get; init; } = 0.045;
+
     /// <summary>FM tuning meter needle (left of the dial): unlike the VU it is pivoted at the TOP of
     /// the glass and swings left/right downwards. Pivot and length are fractions of the dial image.</summary>
     public double TuningPivotX { get; init; } = 0.1097;
@@ -248,6 +253,8 @@ public sealed class SkinService : ISkinService, IDisposable
                     VuNeedleLength = Num(r, "vuNeedleLength") ?? 0.7337,
                     VuNeedleColor = Str(r, "vuNeedleColor") ?? "#14161A",
                     VuNeedleWidth = Num(r, "vuNeedleWidth") ?? 1.6,
+                    VuHubRadius = Num(r, "vuHubRadius") ?? 0.085,
+                    VuPinRadius = Num(r, "vuPinRadius") ?? 0.045,
                     TuningPivotX = Num(r, "tuningPivotX") ?? 0.1097,
                     TuningPivotY = Num(r, "tuningPivotY") ?? 0.066,
                     TuningNeedleLength = Num(r, "tuningNeedleLength") ?? 0.549,
@@ -363,6 +370,8 @@ public sealed class SkinService : ISkinService, IDisposable
         res["SkinRadioVuNeedleLength"] = skin.Radio.VuNeedleLength;
         res["SkinRadioVuNeedleBrush"] = Brush(skin.Radio.VuNeedleColor);
         res["SkinRadioVuNeedleWidth"] = skin.Radio.VuNeedleWidth;
+        res["SkinRadioVuHubRadius"] = skin.Radio.VuHubRadius;
+        res["SkinRadioVuPinRadius"] = skin.Radio.VuPinRadius;
         res["SkinRadioTuningPivotX"] = skin.Radio.TuningPivotX;
         res["SkinRadioTuningPivotY"] = skin.Radio.TuningPivotY;
         res["SkinRadioTuningNeedleLength"] = skin.Radio.TuningNeedleLength;

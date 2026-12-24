@@ -347,7 +347,9 @@ public partial class MainWindow : Window
     // pivoted at the bottom (like the rack VU), the FM tuning needle hangs from the top of the glass.
     private double RadioVuPivotX => Application.Current.Resources["SkinRadioVuPivotX"] is double v ? v : 0.4438;
     private double RadioVuPivotY => Application.Current.Resources["SkinRadioVuPivotY"] is double v ? v : 0.8717;
-    private double RadioVuNeedleLength => Application.Current.Resources["SkinRadioVuNeedleLength"] is double v ? v : 0.7337;
+    private double RadioVuNeedleLength => Application.Current.Resources["SkinRadioVuNeedleLength"] is double v ? v : 0.827;
+    private double RadioVuHubRadius => Application.Current.Resources["SkinRadioVuHubRadius"] is double v ? v : 0.085;
+    private double RadioVuPinRadius => Application.Current.Resources["SkinRadioVuPinRadius"] is double v ? v : 0.045;
     private double RadioTuningPivotX => Application.Current.Resources["SkinRadioTuningPivotX"] is double v ? v : 0.1097;
     private double RadioTuningPivotY => Application.Current.Resources["SkinRadioTuningPivotY"] is double v ? v : 0.066;
     private double RadioTuningNeedleLength => Application.Current.Resources["SkinRadioTuningNeedleLength"] is double v ? v : 0.549;
@@ -392,10 +394,7 @@ public partial class MainWindow : Window
         catch { }
     }
 
-    private void RadioSettings_Click(object sender, RoutedEventArgs e)
-    {
-        // Radio settings window: to be implemented.
-    }
+    private void RadioSettings_Click(object sender, RoutedEventArgs e) { if (DataContext is MainViewModel vm) new RadioSettingsWindow(vm){Owner=this}.ShowDialog(); }
 
     private void RadioDialCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
     {
@@ -421,7 +420,12 @@ public partial class MainWindow : Window
         AlignRadioDisplayBox();
     }
 
-    /// <summary>Places the radio VU needle from the skin spec (pivot at the bottom centre of the glass).</summary>
+    /// <summary>
+    /// Places the radio VU hub, needle and pin from the skin spec. The hub is a half-disc whose flat base
+    /// sits on the bottom edge of the glass (the rack VU gets that look from the dark lower band in
+    /// vu-on.png, the radio VU artwork is blue to the bottom edge). The needle root, the rotation centre
+    /// and the pin centre are the same point, so the root can never drift out of the pin while it swings.
+    /// </summary>
     private void ApplyRadioVuNeedleGeometry()
     {
         if (RadioVuNeedle is null || RadioVuNeedleRotate is null || RadioVuHost is null)
@@ -432,16 +436,35 @@ public partial class MainWindow : Window
         double x = w * RadioVuPivotX;
         double y = h * RadioVuPivotY;
         double len = h * RadioVuNeedleLength;
+
         RadioVuNeedle.X1 = x;
         RadioVuNeedle.X2 = x;
-        RadioVuNeedle.Y1 = y + len * 0.22;
+        RadioVuNeedle.Y1 = y;
         RadioVuNeedle.Y2 = y - len;
         RadioVuNeedleRotate.CenterX = x;
         RadioVuNeedleRotate.CenterY = y;
+
+        double hubR = h * RadioVuHubRadius;
+        if (RadioVuHub is not null)
+        {
+            var hub = new StreamGeometry();
+            using (var dc = hub.Open())
+            {
+                dc.BeginFigure(new Point(x - hubR, y), isFilled: true, isClosed: true);
+                dc.ArcTo(new Point(x + hubR, y), new Size(hubR, hubR), 0, isLargeArc: false,
+                    SweepDirection.Clockwise, isStroked: true, isSmoothJoin: false);
+            }
+            hub.Freeze();
+            RadioVuHub.Data = hub;
+        }
+
+        double pinR = h * RadioVuPinRadius;
         if (RadioVuPin is not null)
         {
-            Canvas.SetLeft(RadioVuPin, x - RadioVuPin.Width / 2);
-            Canvas.SetTop(RadioVuPin, y + len * 0.22 - RadioVuPin.Height / 2);
+            RadioVuPin.Width = pinR * 2;
+            RadioVuPin.Height = pinR * 2;
+            Canvas.SetLeft(RadioVuPin, x - pinR);
+            Canvas.SetTop(RadioVuPin, y - pinR);
         }
     }
 

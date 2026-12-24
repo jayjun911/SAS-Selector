@@ -746,14 +746,15 @@
                               Opacity="{Binding RadioDimOpacity}">
                             <Image Source="{DynamicResource SkinRadioVu}" Stretch="Fill" />
                             <Canvas Background="Transparent">
-                                <Line x:Name="RadioVuNeedle" X1="116" Y1="68" X2="116" Y2="11"
+                                <Path x:Name="RadioVuHub" Fill="#14161A" Stroke="#3A3F47" StrokeThickness="1" />
+                                <Line x:Name="RadioVuNeedle" X1="116" Y1="75" X2="116" Y2="10"
                                       Stroke="{DynamicResource SkinRadioVuNeedleBrush}"
                                       StrokeThickness="{DynamicResource SkinRadioVuNeedleWidth}">
                                     <Line.RenderTransform>
-                                        <RotateTransform x:Name="RadioVuNeedleRotate" Angle="{Binding VuLeftAngle}" CenterX="116" CenterY="68" />
+                                        <RotateTransform x:Name="RadioVuNeedleRotate" Angle="{Binding VuLeftAngle}" CenterX="116" CenterY="75" />
                                     </Line.RenderTransform>
                                 </Line>
-                                <Ellipse x:Name="RadioVuPin" Width="9" Height="9" Fill="#14161A" Stroke="#3A3F47" StrokeThickness="1" />
+                                <Ellipse x:Name="RadioVuPin" Width="7" Height="7" Fill="#1B1F25" Stroke="#3A3F47" StrokeThickness="1" />
                             </Canvas>
                         </Grid>
                         <ItemsControl x:Name="RadioPresetList" ItemsSource="{Binding RadioPresets}" HorizontalAlignment="Center"
