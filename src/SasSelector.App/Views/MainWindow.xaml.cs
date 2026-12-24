@@ -409,7 +409,10 @@ public partial class MainWindow : Window
         if (RadioDisplayBox is null || RadioPresetList is null || Content is not FrameworkElement root)
             return;
         if (RadioPresetList.ActualWidth <= 0)
+        {
+            Dispatcher.BeginInvoke(new Action(AlignRadioDisplayBox), System.Windows.Threading.DispatcherPriority.Loaded);
             return;
+        }
         if (VisualTreeHelper.GetParent(RadioDisplayBox) is not FrameworkElement statusGrid || statusGrid.ActualWidth <= 0)
             return;
 
