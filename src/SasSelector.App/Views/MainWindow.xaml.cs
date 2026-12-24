@@ -528,8 +528,8 @@ public partial class MainWindow : Window
         double x = e.GetPosition(this).X;
         double dx = x - _rollerLastX;
         _rollerLastX = x;
-        _rollerOffset = (_rollerOffset + dx) % 300;
-        if (_rollerOffset > 0) _rollerOffset -= 300;
+        _rollerOffset = (_rollerOffset + dx) % 260;
+        if (_rollerOffset > 0) _rollerOffset -= 260;
         RadioRollerShift.X = _rollerOffset;
         vm.TuneRadioTo(vm.RadioFrequency + dx * 0.005);
     }
