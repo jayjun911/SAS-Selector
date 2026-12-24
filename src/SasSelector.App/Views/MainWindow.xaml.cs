@@ -368,19 +368,16 @@ public partial class MainWindow : Window
                 new System.Media.SoundPlayer(path).Play();
         }
         catch { }
-        double target = _rollerOffset + direction * 26;
-        var anim = new System.Windows.Media.Animation.DoubleAnimation(_rollerOffset, target, TimeSpan.FromMilliseconds(180))
+        double start = ((_rollerOffset % 260) + 260) % 260;
+        if (start > 0) start -= 260;
+        double target = start + direction * 26;
+        var anim = new System.Windows.Media.Animation.DoubleAnimation(start, target, TimeSpan.FromMilliseconds(180))
         {
-            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }
-        };
-        anim.Completed += (_, _) =>
-        {
-            RadioRollerShift.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
-            _rollerOffset = ((_rollerOffset % 260) + 260) % 260;
-            if (_rollerOffset > 0) _rollerOffset -= 260;
-            RadioRollerShift.X = _rollerOffset;
+            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut },
+            FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop
         };
         _rollerOffset = target;
+        RadioRollerShift.X = target;
         RadioRollerShift.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, anim);
     }
 
