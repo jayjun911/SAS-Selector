@@ -232,10 +232,13 @@ public sealed partial class MainViewModel
         RefreshRadioPresets();
     }
 
+    public double? RadioNearestFrequency { get; private set; }
+
     private void UpdateRadioTexts()
     {
         var nearest = _radioTuning?.Nearest;
         RadioLocked = _radioTuning?.Locked ?? false;
+        RadioNearestFrequency = nearest?.Frequency;
         RadioStationText = nearest is not null && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.2 ? nearest.Name : string.Empty;
         RadioDisplayText = _radioEngine.State switch
         {
