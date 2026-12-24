@@ -58,7 +58,7 @@ public sealed class RadioStreamResolver
     private static async Task<string> ResolveSbsAsync(string channel, CancellationToken ct)
     {
         var text = await Http.GetStringAsync(
-            $"https://apis.sbs.co.kr/play-api/1.0/livestream/{channel}/pc?protocol=hls&ssl=Y", ct);
+            $"https://apis.sbs.co.kr/play-api/1.0/livestream/{channel}?protocol=hls&ssl=Y", ct);
         return text.Trim();
     }
 
