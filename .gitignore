@@ -35,3 +35,4 @@ source settings.txt
 tools/fix_mobile_media.ps1
 tools/make_skin_mockup.ps1
 tools/ffmpeg/ 
+docs/radio-mock-mcintosh2.png
