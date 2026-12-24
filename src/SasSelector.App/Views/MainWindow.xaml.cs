@@ -32,7 +32,7 @@ public partial class MainWindow : Window
         DeviceSyncService syncService,
         IConfigService configService)
     {
-        InitializeComponent();
+        InitializeComponent(); MouseLeftButtonDown += (_,e)=>{ if(e.ButtonState==System.Windows.Input.MouseButtonState.Pressed) DragMove(); };
         DataContext = viewModel;
         _syncService = syncService;
         _configService = configService;
@@ -496,6 +496,27 @@ public partial class MainWindow : Window
         var margin = RadioDisplayBox.Margin;
         if (Math.Abs(margin.Left - left) > 0.01 || Math.Abs(margin.Right - right) > 0.01)
             RadioDisplayBox.Margin = new Thickness(left, margin.Top, right, margin.Bottom);
+
+        if (RadioDlnaButton is not null)
+        {
+            double boxWidth = Math.Max(0, statusGrid.ActualWidth - left - right);
+            double buttonLeft = left + boxWidth + 8;
+            var buttonMargin = RadioDlnaButton.Margin;
+            if (Math.Abs(buttonMargin.Left - buttonLeft) > 0.01)
+                RadioDlnaButton.Margin = new Thickness(buttonLeft, buttonMargin.Top, buttonMargin.Right, buttonMargin.Bottom);
+        }
+    }
+
+    private void RadioDlna_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.OpenDlnaListCommand.Execute(null);
+    }
+
+    private void RadioCountry_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.OpenRadioCountryListCommand.Execute(null);
     }
 
     private void PositionRadioNeedle()

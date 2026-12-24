@@ -1,4 +1,4 @@
-<Window x:Class="SasSelector.App.Views.MainWindow"
+<Window WindowStyle="None" AllowsTransparency="True" x:Class="SasSelector.App.Views.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -651,10 +651,11 @@
                             <Image Source="{DynamicResource SkinRadioDial}" Stretch="Fill" />
                             <Canvas x:Name="RadioDialCanvas" Background="Transparent" SizeChanged="RadioDialCanvas_SizeChanged">
                                 <Line x:Name="RadioTuningNeedle" X1="0" Y1="0" X2="0" Y2="0" Stroke="#14161A" StrokeThickness="1.6" />
-                                <Rectangle x:Name="RadioNeedleShadow1" Width="7" Height="104" Fill="#66000000" />
-                                <Rectangle x:Name="RadioNeedleShadow2" Width="3" Height="104" Fill="#88000000" />
+                                <Rectangle x:Name="RadioNeedleShadow1" Width="7" Height="104" Fill="#66000000" Visibility="{Binding RadioDialNeedleVisible, Converter={StaticResource BoolToVis}}" />
+                                <Rectangle x:Name="RadioNeedleShadow2" Width="3" Height="104" Fill="#88000000" Visibility="{Binding RadioDialNeedleVisible, Converter={StaticResource BoolToVis}}" />
                                 <Rectangle x:Name="RadioNeedle" Width="2" Height="104"
-                                           Fill="{DynamicResource SkinRadioNeedleBrush}" />
+                                           Fill="{DynamicResource SkinRadioNeedleBrush}"
+                                           Visibility="{Binding RadioDialNeedleVisible, Converter={StaticResource BoolToVis}}" />
                             </Canvas>
                         </Grid>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
@@ -724,12 +725,96 @@
                                 Margin="190,0,266,0" Padding="10,0">
                             <TextBlock Text="{Binding RadioDisplayText}" VerticalAlignment="Center" Style="{StaticResource RadioGreenTextStyle}" FontSize="13" />
                         </Border>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,95,0">
-                            <Border Background="#15171B" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="3"
-                                    Width="104" Height="24">
-                                <TextBlock Text="대한민국" Style="{StaticResource RadioGreenTextStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           FontSize="12" Foreground="{StaticResource RackTextBrush}" />
+                        <Button x:Name="RadioDlnaButton" Width="54" Height="24" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                Style="{StaticResource RadioFlatButtonStyle}" ToolTip="DLNA 출력 (외부 기기로 라디오 보내기)"
+                                Click="RadioDlna_Click">
+                            <Border Background="#15171B" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="3" Width="54" Height="24">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#4FC3FF" BlurRadius="18" ShadowDepth="0" Opacity="0" />
+                                </Border.Effect>
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsDlnaCasting}" Value="True">
+                                                <Setter Property="BorderBrush" Value="#2E9BFF" />
+                                                <DataTrigger.EnterActions>
+                                                    <BeginStoryboard x:Name="RadioDlnaGlowStoryboard">
+                                                        <Storyboard>
+                                                            <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)"
+                                                                             From="0.4" To="1.0" Duration="0:0:1.4"
+                                                                             AutoReverse="True" RepeatBehavior="Forever" />
+                                                        </Storyboard>
+                                                    </BeginStoryboard>
+                                                </DataTrigger.EnterActions>
+                                                <DataTrigger.ExitActions>
+                                                    <RemoveStoryboard BeginStoryboardName="RadioDlnaGlowStoryboard" />
+                                                </DataTrigger.ExitActions>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="DLNA" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource RackTextBrush}" />
                             </Border>
+                        </Button>
+                        <Popup x:Name="RadioDlnaPopup" PlacementTarget="{Binding ElementName=RadioDlnaButton}" Placement="Bottom"
+                               StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade"
+                               IsOpen="{Binding IsDlnaPopupOpen, Mode=TwoWay}">
+                            <Border Background="#101216" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="4" Padding="8" MinWidth="230">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,6">
+                                        <TextBlock Text="DLNA 출력 기기" Foreground="{StaticResource RackTextBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <Button HorizontalAlignment="Right" Content="새로고침" Style="{StaticResource RackSmallButtonStyle}"
+                                                Command="{Binding RefreshDlnaDevicesCommand}" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding DlnaStatusText}" Foreground="{StaticResource RackMutedBrush}" FontSize="10" Margin="0,0,0,4" />
+                                    <ItemsControl ItemsSource="{Binding DlnaDevices}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Margin="0,2" Style="{StaticResource RackSmallButtonStyle}" HorizontalContentAlignment="Left"
+                                                        Command="{Binding DataContext.CastToDlnaCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Name}" FontSize="11" Foreground="{StaticResource RackTextBrush}" />
+                                                        <TextBlock Text="{Binding Address}" FontSize="9.5" Foreground="{StaticResource RackMutedBrush}" />
+                                                    </StackPanel>
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Margin="0,6,0,0" Content="DLNA 중지" Style="{StaticResource RackSmallButtonStyle}"
+                                            Command="{Binding StopDlnaCastCommand}"
+                                            Visibility="{Binding IsDlnaCasting, Converter={StaticResource BoolToVis}}" />
+                                    <TextBlock Text="{Binding DlnaDeviceName, StringFormat=DLNA 재생 중: {0}}" Foreground="{StaticResource RackTextBrush}"
+                                               FontSize="10.5" Margin="0,6,0,0"
+                                               Visibility="{Binding IsDlnaCasting, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,95,0">
+                            <Button x:Name="RadioCountryButton" Width="104" Height="24" Style="{StaticResource RadioFlatButtonStyle}"
+                                    ToolTip="국가/지역 선택" Click="RadioCountry_Click">
+                                <Border Background="#15171B" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="3" Width="104" Height="24">
+                                    <TextBlock Text="{Binding RadioCountryName}" Style="{StaticResource RadioGreenTextStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               FontSize="12" Foreground="{StaticResource RackTextBrush}" />
+                                </Border>
+                            </Button>
+                            <Popup x:Name="RadioCountryPopup" PlacementTarget="{Binding ElementName=RadioCountryButton}" Placement="Bottom"
+                                   StaysOpen="False" AllowsTransparency="True" PopupAnimation="Fade"
+                                   IsOpen="{Binding IsRadioCountryPopupOpen, Mode=TwoWay}">
+                                <Border Background="#101216" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="4" Padding="6" MinWidth="150">
+                                    <ItemsControl ItemsSource="{Binding RadioCountries}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Margin="0,1" Style="{StaticResource RackSmallButtonStyle}" HorizontalContentAlignment="Left"
+                                                        Content="{Binding}"
+                                                        Command="{Binding DataContext.SelectRadioCountryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                            </Popup>
                             <Button Width="44" Height="24" Margin="6,0,0,0" Style="{StaticResource RadioFlatButtonStyle}"
                                     ToolTip="라디오 설정" Click="RadioSettings_Click">
                                 <Border Background="#15171B" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="3" Width="44" Height="24" Margin="6,0,0,0">
@@ -768,7 +853,7 @@
                                 <DataTemplate>
                                     <StackPanel Margin="5,0">
                                         <Button Width="48" Height="48" Style="{StaticResource RadioFlatButtonStyle}" Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}"
-                                                ToolTip="클릭: 이동+재생 · 우클릭: 현재 방송국 저장"
+                                                ToolTip="{Binding TooltipText}"
                                                 Command="{Binding DataContext.RadioPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                 CommandParameter="{Binding Slot}">
                                             <Button.InputBindings>
