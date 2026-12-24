@@ -22,12 +22,23 @@ public sealed class RadioSettingsWindow : Window
         Width = 760; Height = 620;
         Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(10,14,18));
         Foreground = System.Windows.Media.Brushes.White;
-        var panel = new StackPanel { Margin = new Thickness(12) };
-        panel.Children.Add(new TextBlock { Text = "대한민국 스테이션", FontSize = 16, Margin = new Thickness(0,0,0,8) });
+        Resources[typeof(TextBox)] = new Style(typeof(TextBox)) { Setters = {
+            new Setter(Control.BackgroundProperty, new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(18,24,32))),
+            new Setter(Control.ForegroundProperty, System.Windows.Media.Brushes.White),
+            new Setter(Control.BorderBrushProperty, new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(45,60,75))),
+            new Setter(Control.PaddingProperty, new Thickness(6,4,6,4)),
+        }};
+        Resources[typeof(ComboBox)] = new Style(typeof(ComboBox)) { Setters = {
+            new Setter(Control.BackgroundProperty, new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(18,24,32))),
+            new Setter(Control.ForegroundProperty, System.Windows.Media.Brushes.Black),
+            new Setter(Control.PaddingProperty, new Thickness(4)),
+        }};
+        var panel = new StackPanel { Margin = new Thickness(16) };
+        panel.Children.Add(new TextBlock { Text = "대한민국 스테이션", FontSize = 18, FontWeight = FontWeights.Bold, Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(51,200,70)), Margin = new Thickness(0,0,0,12) });
         var list = new StackPanel();
         foreach (var s in vm.RadioStationsForSettings())
         {
-            var grid = new Grid { Margin = new Thickness(0,2,0,2) };
+            var grid = new Grid { Margin = new Thickness(0,3,0,3) };
             grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(44)});
             grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(64)});
             grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(160)});
@@ -56,7 +67,7 @@ public sealed class RadioSettingsWindow : Window
             _rows.Add((s,name,url,preset));
         }
         panel.Children.Add(new ScrollViewer{Content=list, Height=500, VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
-        var save = new Button{Content="저장", Width=100, Margin=new Thickness(0,10,0,0), HorizontalAlignment=HorizontalAlignment.Right};
+        var save = new Button{Content="저장", Width=110, Height=34, Background=new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(30,140,55)), Foreground=System.Windows.Media.Brushes.White, FontWeight=FontWeights.Bold, Margin=new Thickness(0,10,0,0), HorizontalAlignment=HorizontalAlignment.Right};
         save.Click += (_,_) => { _vm.SaveRadioSettings(_rows.Select(r=>(r.Station, r.Name.Text, r.Url.Text, r.Preset.SelectedIndex)).ToList()); Close(); };
         panel.Children.Add(save);
         Content = panel;
