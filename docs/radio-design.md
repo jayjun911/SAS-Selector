@@ -373,3 +373,8 @@ RadioTuneUp, RadioTuneDown  // 0.1 MHz
 - [x] 전원: 라디오 재생 시작 시 SAS 전원 켜기, AutoPower 판단에 라디오 포함, VU 게이트 현행 유지
 - [x] Album View: 라디오 재생 중 로고/채널 표시 + 전송 버튼은 라디오 제어, 정지 시 GSMTC 복귀
 - [x] DeepSeek 검증 수용: 락온 0.05/0.08, 프리셋 분리 저장, radio.json 분리, VU 엔드포인트 미터 단일화, 숏컷 게이트 분기, 리졸버 만료 대응, ffmpeg CI 공급
+
+
+## 스트림 주소 출처
+
+- https://radio.bsod.kr/ — 국내 라디오 방송국 스트림 주소를 얻기 좋은 곳 (Jay, 2026-12-24)
