@@ -170,6 +170,7 @@ public sealed partial class MainViewModel
         // Follow the dwell-filtered candidate; prebuffer when stopped so the
         // station is already decoded when the needle lands / play is pressed.
         if (_radioTuning.StreamCandidate is { } candidate
+            && Math.Abs(RadioFrequency - candidate.Frequency) <= 0.4
             && !ReferenceEquals(candidate, _radioEngine.Station))
         {
             if (_radioStarted)
@@ -240,7 +241,7 @@ public sealed partial class MainViewModel
         RadioDisplayText = _radioEngine.State switch
         {
             RadioEngineState.Error => $"오류: {_radioEngine.ErrorMessage}",
-            RadioEngineState.Buffering => $"{nearest?.Name} · 버퍼링...",
+            RadioEngineState.Buffering when nearest is not null && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.4 => $"{nearest.Name} · 버퍼링...",
             RadioEngineState.Reconnecting => $"{nearest?.Name} · 재연결 중...",
             RadioEngineState.DeviceWait => "출력 장치 대기 중...",
             RadioEngineState.Playing when RadioLocked => $"{nearest?.Name} · {nearest?.Frequency:0.0} MHz",
