@@ -236,17 +236,17 @@ public sealed partial class MainViewModel
     {
         var nearest = _radioTuning?.Nearest;
         RadioLocked = _radioTuning?.Locked ?? false;
-        RadioStationText = nearest is not null && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.4 ? nearest.Name : string.Empty;
+        RadioStationText = nearest is not null && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.2 ? nearest.Name : string.Empty;
         RadioDisplayText = _radioEngine.State switch
         {
             RadioEngineState.Error => $"오류: {_radioEngine.ErrorMessage}",
-            RadioEngineState.Buffering when nearest is not null && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.4 => $"{nearest.Name} · 버퍼링...",
-            RadioEngineState.Playing when nearest is not null && !RadioLocked && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.4 => $"{nearest.Name} · 버퍼드",
+            RadioEngineState.Buffering when nearest is not null && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.2 => $"{nearest.Name} · 버퍼링...",
+            RadioEngineState.Playing when nearest is not null && !RadioLocked && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.2 => $"{nearest.Name} · 버퍼링",
             RadioEngineState.Reconnecting => $"{nearest?.Name} · 재연결 중...",
             RadioEngineState.DeviceWait => "출력 장치 대기 중...",
             RadioEngineState.Playing when RadioLocked => $"{nearest?.Name} · {nearest?.Frequency:0.0} MHz",
             RadioEngineState.Playing => $"{RadioFrequency:0.0} MHz",
-            _ => nearest is not null && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.4 ? $"{nearest.Name} · {nearest.Frequency:0.0} MHz" : "FM RADIO",
+            _ => nearest is not null && Math.Abs(RadioFrequency - nearest.Frequency) <= 0.2 ? $"{nearest.Name} · {nearest.Frequency:0.0} MHz" : $"{RadioFrequency:0.0} MHz",
         };
         RefreshRadioPresets();
     }
