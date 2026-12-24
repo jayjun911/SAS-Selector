@@ -170,7 +170,6 @@ public sealed partial class MainViewModel
         // Follow the dwell-filtered candidate; prebuffer when stopped so the
         // station is already decoded when the needle lands / play is pressed.
         if (_radioTuning.StreamCandidate is { } candidate
-            && Math.Abs(RadioFrequency - candidate.Frequency) <= 0.4
             && !ReferenceEquals(candidate, _radioEngine.Station))
         {
             if (_radioStarted)
