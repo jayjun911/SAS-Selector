@@ -63,7 +63,8 @@ public sealed class RadioNeedleSpec
     public double TuningPivotY { get; init; } = 0.066;
     public double TuningNeedleLength { get; init; } = 0.549;
     public double TuningZoneMHz { get; init; } = 0.3;
-    public double[] TuningStepAngles { get; init; } = [20, 20, 20];
+    public double[] TuningStepAnglesNegative { get; init; } = [20, 20, 20];
+    public double[] TuningStepAnglesPositive { get; init; } = [20, 20, 20];
     public double TuningParkAngle { get; init; } = 60;
     public double TuningSmoothing { get; init; } = 0.05;
 }
@@ -251,7 +252,8 @@ public sealed class SkinService : ISkinService, IDisposable
                     TuningPivotY = Num(r, "tuningPivotY") ?? 0.066,
                     TuningNeedleLength = Num(r, "tuningNeedleLength") ?? 0.549,
                     TuningZoneMHz = Num(r, "tuningZoneMHz") ?? 0.3,
-                    TuningStepAngles = r.TryGetProperty("tuningStepAngles", out var tsa) && tsa.ValueKind == System.Text.Json.JsonValueKind.Array ? tsa.EnumerateArray().Select(e => e.GetDouble()).ToArray() : [20, 20, 20],
+                    TuningStepAnglesNegative = r.TryGetProperty("tuningStepAnglesNegative", out var tsn) && tsn.ValueKind == System.Text.Json.JsonValueKind.Array ? tsn.EnumerateArray().Select(e => e.GetDouble()).ToArray() : [20, 20, 20],
+                    TuningStepAnglesPositive = r.TryGetProperty("tuningStepAnglesPositive", out var tsp) && tsp.ValueKind == System.Text.Json.JsonValueKind.Array ? tsp.EnumerateArray().Select(e => e.GetDouble()).ToArray() : [20, 20, 20],
                     TuningParkAngle = Num(r, "tuningParkAngle") ?? 60,
                     TuningSmoothing = Num(r, "tuningSmoothing") ?? 0.05
                 };
@@ -363,7 +365,8 @@ public sealed class SkinService : ISkinService, IDisposable
         res["SkinRadioTuningPivotY"] = skin.Radio.TuningPivotY;
         res["SkinRadioTuningNeedleLength"] = skin.Radio.TuningNeedleLength;
         res["SkinRadioTuningZoneMHz"] = skin.Radio.TuningZoneMHz;
-        res["SkinRadioTuningStepAngles"] = skin.Radio.TuningStepAngles;
+        res["SkinRadioTuningStepAnglesNegative"] = skin.Radio.TuningStepAnglesNegative;
+        res["SkinRadioTuningStepAnglesPositive"] = skin.Radio.TuningStepAnglesPositive;
         res["SkinRadioTuningParkAngle"] = skin.Radio.TuningParkAngle;
         res["SkinRadioTuningSmoothing"] = skin.Radio.TuningSmoothing;
         res["SkinMorePanel"] = Load(d, "more-panel");

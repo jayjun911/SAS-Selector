@@ -16,7 +16,12 @@
   "tuningZoneMHz": 0.3,
   "tuningParkAngle": 60,
   "tuningSmoothing": 0.05,
-  "tuningStepAngles": [
+  "tuningStepAnglesNegative": [
+    20,
+    20,
+    20
+  ],
+  "tuningStepAnglesPositive": [
     20,
     20,
     20
