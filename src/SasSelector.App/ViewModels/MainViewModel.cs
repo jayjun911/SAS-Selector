@@ -662,6 +662,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             StopRadio();
             return;
         }
+        if (IsRadioOpen)
+        {
+            await StartRadioAsync();
+            return;
+        }
         var snapshot = _mediaSnapshot;
         bool ok = snapshot.IsPlaying
             ? await _mediaService.TryPauseAsync()
