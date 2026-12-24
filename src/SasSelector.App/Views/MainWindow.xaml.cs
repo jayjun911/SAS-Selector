@@ -32,7 +32,8 @@ public partial class MainWindow : Window
         DeviceSyncService syncService,
         IConfigService configService)
     {
-        InitializeComponent(); MouseLeftButtonDown += (_,e)=>{ if(e.ButtonState==System.Windows.Input.MouseButtonState.Pressed && e.OriginalSource is System.Windows.Controls.Grid) DragMove(); };
+        InitializeComponent();
+        PreviewMouseLeftButtonDown += OnWindowPreviewMouseLeftButtonDown;
         DataContext = viewModel;
         _syncService = syncService;
         _configService = configService;
@@ -41,6 +42,65 @@ public partial class MainWindow : Window
         IsVisibleChanged += OnIsVisibleChanged;
         SourceInitialized += (_, _) => Services.ThemeService.ApplyWindowChrome(this);
         Loaded += OnWindowLoaded;
+    }
+
+    /// <summary>
+    /// Borderless window: drag anywhere on the non-interactive rack surface (skin art, labels, panels).
+    /// Buttons, combo boxes, sliders, the radio dial/roller and text boxes keep their own input.
+    /// </summary>
+    private void OnWindowPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState != MouseButtonState.Pressed)
+            return;
+        if (IsInteractiveElement(e.OriginalSource as DependencyObject))
+            return;
+        try
+        {
+            DragMove();
+        }
+        catch (InvalidOperationException)
+        {
+            // DragMove throws when the mouse button was already released.
+        }
+    }
+
+    private static bool IsInteractiveElement(DependencyObject? source)
+    {
+        for (var current = source; current is not null && current is not Window; current = VisualTreeHelper.GetParent(current))
+        {
+            if (current is System.Windows.Controls.Primitives.ButtonBase
+                or System.Windows.Controls.Primitives.Thumb
+                or System.Windows.Controls.Primitives.ScrollBar
+                or System.Windows.Controls.Primitives.TextBoxBase
+                or System.Windows.Controls.ComboBox
+                or System.Windows.Controls.ComboBoxItem
+                or System.Windows.Controls.Slider
+                or System.Windows.Controls.ListBoxItem
+                or System.Windows.Controls.MenuItem
+                or System.Windows.Controls.TabItem
+                or System.Windows.Controls.Canvas)
+                return true;
+        }
+        return false;
+    }
+
+    private void OnWindowContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        // Controls with their own right-click behaviour (e.g. radio FAV presets: right-click saves
+        // the current station) keep it; the window menu only opens on the plain rack surface.
+        if (IsInteractiveElement(Mouse.DirectlyOver as DependencyObject))
+            e.Handled = true;
+    }
+
+    private void Minimize_Click(object sender, RoutedEventArgs e)
+    {
+        WindowState = WindowState.Minimized;
+    }
+
+    private void Exit_Click(object sender, RoutedEventArgs e)
+    {
+        if (Application.Current is App app)
+            app.ExitApplication();
     }
 
     private void OnWindowLoaded(object? sender, RoutedEventArgs e)

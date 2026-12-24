@@ -376,7 +376,7 @@ public partial class App : Application
         base.OnSessionEnding(e);
     }
 
-    private void ExitApplication()
+    internal void ExitApplication()
     {
         if (_mainWindow is not null)
         {
