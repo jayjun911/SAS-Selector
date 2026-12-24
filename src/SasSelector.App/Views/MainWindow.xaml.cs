@@ -551,7 +551,7 @@ public partial class MainWindow : Window
     // TUNE roller: drag horizontally, pattern shifts like a rolling drum.
     private bool _rollerDragging;
     private double _rollerLastX;
-    private double _rollerOffset;
+    private double _rollerOffset = -260;
 
     private void RadioRoller_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
