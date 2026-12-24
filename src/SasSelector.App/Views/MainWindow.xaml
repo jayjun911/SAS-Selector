@@ -824,16 +824,16 @@
                             <Grid Margin="0,4,0,0">
                                 <Button HorizontalAlignment="Left" Width="51" Height="21" Style="{StaticResource RadioFlatButtonStyle}"
                                         Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}" ToolTip="아래로 튜닝"
-                                        Command="{Binding RadioTuneStepCommand}" CommandParameter="-0.1">
-                                    <Image Source="{DynamicResource SkinRadioArrowLeft}" Stretch="Uniform" />
+                                        Command="{Binding RadioTuneStepCommand}" CommandParameter="-0.1" Click="RadioArrowLeft_Click">
+                                    <Image Stretch="Uniform"><Image.Style><Style TargetType="Image"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowLeft}" /><Style.Triggers><DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowLeftPressed}" /></DataTrigger></Style.Triggers></Style></Image.Style></Image>
                                 </Button>
                                 <TextBlock Text="TUNE" Style="{StaticResource RadioGreenTextStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                            FontSize="9" FontWeight="SemiBold"
                                            Foreground="{StaticResource RackMutedBrush}" />
                                 <Button HorizontalAlignment="Right" Width="51" Height="21" Style="{StaticResource RadioFlatButtonStyle}"
                                         Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}" ToolTip="위로 튜닝"
-                                        Command="{Binding RadioTuneStepCommand}" CommandParameter="0.1">
-                                    <Image Source="{DynamicResource SkinRadioArrowRight}" Stretch="Uniform" />
+                                        Command="{Binding RadioTuneStepCommand}" CommandParameter="0.1" Click="RadioArrowRight_Click">
+                                    <Image Stretch="Uniform"><Image.Style><Style TargetType="Image"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowRight}" /><Style.Triggers><DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowRightPressed}" /></DataTrigger></Style.Triggers></Style></Image.Style></Image>
                                 </Button>
                             </Grid>
                         </StackPanel>

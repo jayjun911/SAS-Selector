@@ -356,6 +356,33 @@ public partial class MainWindow : Window
     private double _needleTargetX = -1;
     private bool _needleAnimating;
 
+    private void RadioArrowLeft_Click(object sender, RoutedEventArgs e) => RadioArrowEffect(-1);
+    private void RadioArrowRight_Click(object sender, RoutedEventArgs e) => RadioArrowEffect(1);
+
+    private void RadioArrowEffect(int direction)
+    {
+        try
+        {
+            var path = System.IO.Path.Combine(AppContext.BaseDirectory, "radio-noise", "click.wav");
+            if (System.IO.File.Exists(path))
+                new System.Media.SoundPlayer(path).Play();
+        }
+        catch { }
+        double target = _rollerOffset + direction * 26;
+        var anim = new System.Windows.Media.Animation.DoubleAnimation(_rollerOffset, target, TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }
+        };
+        anim.Completed += (_, _) =>
+        {
+            _rollerOffset = ((_rollerOffset % 260) + 260) % 260;
+            if (_rollerOffset > 0) _rollerOffset -= 260;
+            RadioRollerShift.X = _rollerOffset;
+        };
+        _rollerOffset = target;
+        RadioRollerShift.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, anim);
+    }
+
     private void RadioSettings_Click(object sender, RoutedEventArgs e)
     {
         // Radio settings window: to be implemented.
