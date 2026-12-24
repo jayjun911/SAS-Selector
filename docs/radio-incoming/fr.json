@@ -1,0 +1,114 @@
+{
+  "version": 2,
+  "country": "France",
+  "favorites": [
+    "i101",
+    "i102",
+    "i103",
+    "i104",
+    "i105",
+    "i106",
+    "i107",
+    "i108",
+    "i109",
+    "i110"
+  ],
+  "stations": [
+    {
+      "id": "i101",
+      "frequency": 0,
+      "name": "Europe 1",
+      "url": "https://europe1.lmn.fm/europe1.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i102",
+      "frequency": 0,
+      "name": "Nostalgie HQ",
+      "url": "https://streaming.nrjaudio.fm/oua8a3w2dqao?origine=playernostalgie&aw_0_req.userConsentV2=&aw_0_1st.station=",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i103",
+      "frequency": 0,
+      "name": "Nrj Hits",
+      "url": "https://streaming.nrjaudio.fm/ou7xugf3s5gi?origine=playernrj&aw_0_req.userConsentV2=&aw_0_1st.station=NRJ-Hits",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i104",
+      "frequency": 0,
+      "name": "EuroDance 90 radio",
+      "url": "https://stream-eurodance90.fr/radio/8000/128.mp3?1627933323",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i105",
+      "frequency": 0,
+      "name": "RFM",
+      "url": "http://stream.rfm.fr/rfm.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i106",
+      "frequency": 0,
+      "name": "Skyrock",
+      "url": "http://icecast.skyrock.net/s/natio_mp3_128k",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i107",
+      "frequency": 0,
+      "name": "Chérie FM",
+      "url": "https://cdnradio.streamakaci.com/cheriefm1.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i108",
+      "frequency": 0,
+      "name": "RTL 2",
+      "url": "http://icecast.rtl2.fr/rtl2-1-44-128?listen=web",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i109",
+      "frequency": 0,
+      "name": "100% Radio 80",
+      "url": "http://100radio-80.ice.infomaniak.ch/100radio-80-128.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i110",
+      "frequency": 0,
+      "name": "Europe 2",
+      "url": "http://europe2.lmn.fm/europe2.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i111",
+      "frequency": 0,
+      "name": "📺 RFI Monde",
+      "url": "https://rfiafrique64k.ice.infomaniak.ch/rfimonde-64.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i112",
+      "frequency": 0,
+      "name": "RFI-Chinese",
+      "url": "https://rfienchinois64k.ice.infomaniak.ch/rfienchinois-64.mp3",
+      "resolver": "",
+      "logo": ""
+    }
+  ]
+}

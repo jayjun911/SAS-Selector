@@ -1,0 +1,114 @@
+{
+  "version": 2,
+  "country": "Japan",
+  "favorites": [
+    "i101",
+    "i102",
+    "i103",
+    "i104",
+    "i105",
+    "i106",
+    "i107",
+    "i108",
+    "i109",
+    "i110"
+  ],
+  "stations": [
+    {
+      "id": "i101",
+      "frequency": 0,
+      "name": "Retro-Ko Radio",
+      "url": "https://radio.retroko.com/listen/retroko/radio.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i102",
+      "frequency": 0,
+      "name": "SOUND UP STATION NFRS",
+      "url": "https://stream2.rcast.net/70945",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i103",
+      "frequency": 0,
+      "name": "NHK WORLD RADIO",
+      "url": "https://nhkworld-radio.nhkworld.jp/hls/live/nhkworld-radio-media2/index.m3u8",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i104",
+      "frequency": 0,
+      "name": "Jazz Sakura (asia dream radio)",
+      "url": "http://kathy.torontocast.com:3330/stream/1/?esPlayer&cb=82181.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i105",
+      "frequency": 0,
+      "name": "NHKワールド・ラジオ日本",
+      "url": "https://masterpl.hls.nhkworld.jp/hls/r1/live/master.m3u8",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i106",
+      "frequency": 0,
+      "name": "BOX : Japan City Pop - 日本のシティポップ",
+      "url": "https://play.streamafrica.net/japancitypop",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i107",
+      "frequency": 0,
+      "name": "NHK-FM",
+      "url": "http://mnet.x10.mx/nhkfm.m3u8",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i108",
+      "frequency": 0,
+      "name": "Gensokyo Radio",
+      "url": "https://stream.gensokyoradio.net/3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i109",
+      "frequency": 0,
+      "name": "Shonan Beach FM 78.9",
+      "url": "http://shonanbeachfm.out.airtime.pro:8000/shonanbeachfm_a",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i110",
+      "frequency": 0,
+      "name": "j pop tunner",
+      "url": "https://stream3.svrdedicado.org/8064/stream",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i111",
+      "frequency": 0,
+      "name": "AshiyaRadio〜アシヤ・ラヂヲ〜",
+      "url": "https://s3.radio.co/sc8d895604/listen",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i112",
+      "frequency": 0,
+      "name": "REPLAY NEWS - 日本語 5分ごとのニュースラジオ",
+      "url": "https://replaynewsja.ice.infomaniak.ch/replaynewsja-128.mp3",
+      "resolver": "",
+      "logo": ""
+    }
+  ]
+}

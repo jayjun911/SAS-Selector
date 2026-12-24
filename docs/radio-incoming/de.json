@@ -1,0 +1,114 @@
+{
+  "version": 2,
+  "country": "Germany",
+  "favorites": [
+    "i101",
+    "i102",
+    "i103",
+    "i104",
+    "i105",
+    "i106",
+    "i107",
+    "i108",
+    "i109",
+    "i110"
+  ],
+  "stations": [
+    {
+      "id": "i101",
+      "frequency": 0,
+      "name": "SWR3",
+      "url": "https://liveradio.swr.de/sw282p3/swr3/play.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i102",
+      "frequency": 0,
+      "name": "Deutschlandfunk | DLF | MP3 128k",
+      "url": "https://st01.sslstream.dlf.de/dlf/01/128/mp3/stream.mp3?aggregator=web",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i103",
+      "frequency": 0,
+      "name": "MANGORADIO",
+      "url": "https://mangoradio.stream.laut.fm/mangoradio",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i104",
+      "frequency": 0,
+      "name": "Bayern 3",
+      "url": "https://dispatcher.rndfnk.com/br/br3/live/mp3/mid",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i105",
+      "frequency": 0,
+      "name": "1LIVE",
+      "url": "https://wdr-1live-live.icecastssl.wdr.de/wdr/1live/live/mp3/128/stream.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i106",
+      "frequency": 0,
+      "name": "# TOP 100 DJ CHARTS - DJ REMIX & CHARTS RADIO @ TikTok Charts, Electronic Music, EDM, House, Deep House, Dance Music, Techno & Hypertechno, Top40, Latin Charts, Reggaeton, Urban, HipHop, Club & Party Radio - & LIVE DJ SETS",
+      "url": "https://breakz-high.rautemusik.fm/?ref=radiobrowser-top100-djcharts",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i107",
+      "frequency": 0,
+      "name": "Deutschlandfunk | DLF | AAC 192k",
+      "url": "https://st01.sslstream.dlf.de/dlf/01/high/aac/stream.aac?aggregator=web",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i108",
+      "frequency": 0,
+      "name": "Antenne Bayern - Weihnachtshits",
+      "url": "http://mp3channels.webradio.antenne.de/weihnachts-hits",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i109",
+      "frequency": 0,
+      "name": "Radio Eins",
+      "url": "http://radioeins.de/stream",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i110",
+      "frequency": 0,
+      "name": "Chillhouse Live",
+      "url": "https://stream.chillhouse-live.com/live",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i111",
+      "frequency": 0,
+      "name": "WDR4",
+      "url": "https://wdr-wdr4-live.icecastssl.wdr.de/wdr/wdr4/live/mp3/128/stream.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i112",
+      "frequency": 0,
+      "name": "IBIZA CHILLOUT LOUNGE - Ambient, Deep House, Balearic, Smooth Jazz, Acoustic, Chill House, Lo-Fi, Chillwave, Dream Pop, Electro, Tropical House, Sunset Chill, Café del Mar, Soft Electronica, Slow House, Ambient, Relax, Easy Listening, Beach Vibes, Summer",
+      "url": "https://0nlineradio.radioho.st/lounge-ibiza-chillout-lounge?ref=rb26",
+      "resolver": "",
+      "logo": ""
+    }
+  ]
+}

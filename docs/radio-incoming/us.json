@@ -1,0 +1,114 @@
+{
+  "version": 2,
+  "country": "United States",
+  "favorites": [
+    "i101",
+    "i102",
+    "i103",
+    "i104",
+    "i105",
+    "i106",
+    "i107",
+    "i108",
+    "i109",
+    "i110"
+  ],
+  "stations": [
+    {
+      "id": "i101",
+      "frequency": 0,
+      "name": "101 SMOOTH JAZZ",
+      "url": "http://jking.cdnstream1.com/b22139_128mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i102",
+      "frequency": 0,
+      "name": "Radio Paradise Main Mix (EU) 320k AAC",
+      "url": "http://stream-uk1.radioparadise.com/aac-320",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i103",
+      "frequency": 0,
+      "name": "Fox News Radio",
+      "url": "https://live.amperwave.net/direct/foxnewsradio-foxnewsradioaac-imc?source=fnr.web",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i104",
+      "frequency": 0,
+      "name": "NPR 24 Hour Program Stream",
+      "url": "http://npr-ice.streamguys1.com/live.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i105",
+      "frequency": 0,
+      "name": "Your Classical - Relax",
+      "url": "http://relax.stream.publicradio.org/relax.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i106",
+      "frequency": 0,
+      "name": "KEXP",
+      "url": "https://kexp.streamguys1.com/kexp160.aac?listenerid=f4bcb5c771d830fbdd4195088a946ea6&awparams=companionAds%3Atrue",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i107",
+      "frequency": 0,
+      "name": "MSNBC",
+      "url": "https://tunein.cdnstream1.com/3511_96.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i108",
+      "frequency": 0,
+      "name": ".977 Country",
+      "url": "http://15113.live.streamtheworld.com/977_COUNTRY_SC",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i109",
+      "frequency": 0,
+      "name": "181.FM - Christmas Classics",
+      "url": "https://listen.181fm.com/181-xtraditional_128k.mp3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i110",
+      "frequency": 0,
+      "name": "Ambient Sleeping Pill",
+      "url": "http://radio.stereoscenic.com/asp-h",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i111",
+      "frequency": 0,
+      "name": "Hard Rock Radio FM",
+      "url": "http://67.249.184.45:8015/",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i112",
+      "frequency": 0,
+      "name": "NBC News Radio",
+      "url": "http://stream.revma.ihrhls.com/zc6043",
+      "resolver": "",
+      "logo": ""
+    }
+  ]
+}

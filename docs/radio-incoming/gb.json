@@ -1,0 +1,114 @@
+{
+  "version": 2,
+  "country": "United Kingdom",
+  "favorites": [
+    "i101",
+    "i102",
+    "i103",
+    "i104",
+    "i105",
+    "i106",
+    "i107",
+    "i108",
+    "i109",
+    "i110"
+  ],
+  "stations": [
+    {
+      "id": "i101",
+      "frequency": 0,
+      "name": "BBC World Service",
+      "url": "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i102",
+      "frequency": 0,
+      "name": "Heart 80s",
+      "url": "https://media-ssl.musicradio.com/Heart80sMP3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i103",
+      "frequency": 0,
+      "name": "BBC Radio 6 Music",
+      "url": "http://as-hls-ww-live.akamaized.net/pool_81827798/live/ww/bbc_6music/bbc_6music.isml/bbc_6music-audio%3d320000.norewind.m3u8",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i104",
+      "frequency": 0,
+      "name": "CAPITAL - The UK's No.1 Hit Music Station",
+      "url": "https://media-ssl.musicradio.com/CapitalUK",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i105",
+      "frequency": 0,
+      "name": "BBC Radio 4",
+      "url": "http://as-hls-ww-live.akamaized.net/pool_55057080/live/ww/bbc_radio_fourfm/bbc_radio_fourfm.isml/bbc_radio_fourfm-audio=320000.norewind.m3u8",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i106",
+      "frequency": 0,
+      "name": "LBC Radio",
+      "url": "http://media-sov.musicradio.com/LBC973MP3Low",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i107",
+      "frequency": 0,
+      "name": "Gold",
+      "url": "https://media-ssl.musicradio.com/GoldMP3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i108",
+      "frequency": 0,
+      "name": "Heart Xmas",
+      "url": "http://icecast.thisisdax.com/HeartXmasMP3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i109",
+      "frequency": 0,
+      "name": "Capital FM London",
+      "url": "http://media-ice.musicradio.com/CapitalMP3",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i110",
+      "frequency": 0,
+      "name": "Radio Caroline",
+      "url": "http://78.129.202.200:8040/;",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i111",
+      "frequency": 0,
+      "name": "Classic FM HD",
+      "url": "https://ice-sov.musicradio.com/ClassicFMHD?hdauth=:2000000000:a290d4b39a16153061d4c743008b9fe8d424a7e5ec6469d40acf51fdcd336e80",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "i112",
+      "frequency": 0,
+      "name": "BBC Radio 2 (128k)",
+      "url": "http://as-hls-ww-live.akamaized.net/pool_74208725/live/ww/bbc_radio_two/bbc_radio_two.isml/bbc_radio_two-audio%3d128000.norewind.m3u8",
+      "resolver": "",
+      "logo": ""
+    }
+  ]
+}
