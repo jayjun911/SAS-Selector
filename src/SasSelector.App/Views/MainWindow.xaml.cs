@@ -402,6 +402,11 @@ public partial class MainWindow : Window
         RadioVuNeedle.Y2 = y - len;
         RadioVuNeedleRotate.CenterX = x;
         RadioVuNeedleRotate.CenterY = y;
+        if (RadioVuPin is not null)
+        {
+            Canvas.SetLeft(RadioVuPin, x - RadioVuPin.Width / 2);
+            Canvas.SetTop(RadioVuPin, y - RadioVuPin.Height / 2);
+        }
     }
 
     /// <summary>

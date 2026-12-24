@@ -753,6 +753,7 @@
                                         <RotateTransform x:Name="RadioVuNeedleRotate" Angle="{Binding VuLeftAngle}" CenterX="116" CenterY="68" />
                                     </Line.RenderTransform>
                                 </Line>
+                                <Ellipse x:Name="RadioVuPin" Width="9" Height="9" Fill="#14161A" Stroke="#3A3F47" StrokeThickness="1" />
                             </Canvas>
                         </Grid>
                         <ItemsControl x:Name="RadioPresetList" ItemsSource="{Binding RadioPresets}" HorizontalAlignment="Center"
