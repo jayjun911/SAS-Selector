@@ -388,8 +388,7 @@ public partial class MainWindow : Window
     {
         try
         {
-            bool dimmed = DataContext is MainViewModel vm && vm.RadioDimmed;
-            var path = System.IO.Path.Combine(AppContext.BaseDirectory, "radio-noise", dimmed ? "dim-down.wav" : "dim-up.wav");
+            var path = System.IO.Path.Combine(AppContext.BaseDirectory, "radio-noise", "dim-down.wav");
             if (System.IO.File.Exists(path))
                 new System.Media.SoundPlayer(path).Play();
         }
