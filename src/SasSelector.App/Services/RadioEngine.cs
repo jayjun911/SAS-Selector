@@ -199,7 +199,6 @@ public sealed class RadioEngine : IDisposable
         foreach (var arg in new[]
                  {
                      "-v", "error", "-nostdin",
-                     "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "5",
                      "-i", resolved.Url,
                      "-vn", "-sn", "-dn",
                      "-f", "f32le", "-ar", RadioMixer.SampleRate.ToString(), "-ac", "2", "pipe:1",
