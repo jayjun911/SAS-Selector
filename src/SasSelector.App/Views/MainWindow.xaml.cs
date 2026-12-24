@@ -449,7 +449,7 @@ public partial class MainWindow : Window
     private void NeedleAnimationStep(object? sender, EventArgs e)
     {
         _needleX += (_needleTargetX - _needleX) * 0.18;
-        if (Math.Abs(_needleTargetX - _needleX) < 0.2)
+        if (Math.Abs(_needleTargetX - _needleX) < 0.2 && Math.Abs(_tuningTarget - _tuningAngle) < 0.1)
         {
             _needleX = _needleTargetX;
             CompositionTarget.Rendering -= NeedleAnimationStep;
@@ -459,6 +459,7 @@ public partial class MainWindow : Window
     }
 
     private double _tuningAngle = 65;
+    private double _tuningTarget = 65;
 
     private void ApplyNeedleX()
     {
@@ -470,8 +471,8 @@ public partial class MainWindow : Window
             double cy = RadioDialCanvas.ActualHeight * RadioTuningPivotY;
             double len = RadioDialCanvas.ActualHeight * RadioTuningNeedleLength;
             double detune = vm2.RadioNearestFrequency is double nf ? vm2.RadioFrequency - nf : 0;
-            double target = vm2.RadioLocked ? 0 : Math.Abs(detune) > 3 ? 65 : -Math.Sign(detune) * Math.Pow(Math.Abs(detune) / 3.0, 0.5) * 65;
-            _tuningAngle = vm2.RadioLocked ? 0 : _tuningAngle + (target - _tuningAngle) * 0.12;
+            _tuningTarget = vm2.RadioLocked ? 0 : Math.Abs(detune) > 3 ? 65 : -Math.Sign(detune) * Math.Pow(Math.Abs(detune) / 3.0, 0.5) * 65;
+            _tuningAngle = vm2.RadioLocked ? 0 : _tuningAngle + (_tuningTarget - _tuningAngle) * 0.12;
             double angle = _tuningAngle;
             RadioTuningNeedle.X1 = cx;
             RadioTuningNeedle.Y1 = cy;
