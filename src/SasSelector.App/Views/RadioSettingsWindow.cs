@@ -68,7 +68,10 @@ public sealed class RadioSettingsWindow : Window
             list.Children.Add(grid);
             _rows.Add((s,name,url,preset));
         }
-        panel.Children.Add(new ScrollViewer{Content=list, Height=500, VerticalScrollBarVisibility=ScrollBarVisibility.Auto});
+        var scroll=new ScrollViewer{Content=list, Height=500, VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        panel.Children.Add(scroll);
+        country.SelectionChanged += (_,_) => scroll.Visibility = country.SelectedIndex==0 ? Visibility.Visible : Visibility.Collapsed;
+        foreach(var row in _rows) row.Preset.SelectionChanged += (_,_) => { if(row.Preset.SelectedIndex>0) foreach(var other in _rows) if(other.Preset!=row.Preset && other.Preset.SelectedIndex==row.Preset.SelectedIndex) other.Preset.SelectedIndex=0; };
         var save = new Button{Content="저장", Width=110, Height=34, Background=new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(30,140,55)), Foreground=System.Windows.Media.Brushes.White, FontWeight=FontWeights.Bold, Margin=new Thickness(0,10,0,0), HorizontalAlignment=HorizontalAlignment.Right};
         save.Click += (_,_) => { _vm.SaveRadioSettings(_rows.Select(r=>(r.Station, r.Name.Text, r.Url.Text, r.Preset.SelectedIndex)).ToList()); Close(); };
         panel.Children.Add(save);
