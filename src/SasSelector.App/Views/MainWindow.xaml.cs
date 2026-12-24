@@ -398,14 +398,14 @@ public partial class MainWindow : Window
         double len = h * RadioVuNeedleLength;
         RadioVuNeedle.X1 = x;
         RadioVuNeedle.X2 = x;
-        RadioVuNeedle.Y1 = y;
+        RadioVuNeedle.Y1 = y + len * 0.22;
         RadioVuNeedle.Y2 = y - len;
         RadioVuNeedleRotate.CenterX = x;
         RadioVuNeedleRotate.CenterY = y;
         if (RadioVuPin is not null)
         {
             Canvas.SetLeft(RadioVuPin, x - RadioVuPin.Width / 2);
-            Canvas.SetTop(RadioVuPin, y - RadioVuPin.Height / 2);
+            Canvas.SetTop(RadioVuPin, y + len * 0.22 - RadioVuPin.Height / 2);
         }
     }
 
