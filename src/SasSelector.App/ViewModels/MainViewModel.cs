@@ -752,7 +752,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             CanSkipPrevious = false;
             CanSeek = false;
             MediaDurationText = "--:--";
-            HasAlbumArt = false;
+            var logoPath = System.IO.Path.Combine(AppContext.BaseDirectory, "radio-logos", $"{RadioNearestFrequency:0.0}.png");
+            if (System.IO.File.Exists(logoPath))
+            {
+                var bytes = System.IO.File.ReadAllBytes(logoPath);
+                AlbumArtSource = CreateAlbumArtSource(bytes, 320);
+                AlbumArtBackdropSource = CreateAlbumArtSource(bytes, 48);
+                HasAlbumArt = true;
+            }
+            else
+            {
+                HasAlbumArt = false;
+            }
             return;
         }
         HasMediaSession = snapshot.HasSession;
