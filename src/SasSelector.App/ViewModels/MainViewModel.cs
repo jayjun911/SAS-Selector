@@ -659,7 +659,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task ToggleMediaPlayPauseAsync()
     {
-        if (RadioPlaying)
+        if (RadioPlaying && _radioStarted)
         {
             var web = _webStation;
             StopRadio();
@@ -672,7 +672,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
             return;
         }
-        if (_radioPausedInAlbum || IsRadioOpen)
+        if (_radioPausedInAlbum)
         {
             var web = _pausedWebStation;
             _radioPausedInAlbum = false;
@@ -681,6 +681,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 await PlayWebStationAsync(web);
             else
                 await StartRadioAsync();
+            return;
+        }
+        if (IsRadioOpen && !_mediaSnapshot.HasSession)
+        {
+            await StartRadioAsync();
             return;
         }
         var snapshot = _mediaSnapshot;
@@ -773,7 +778,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void ApplyMediaSnapshot(MediaPlaybackSnapshot snapshot)
     {
-        if (RadioPlaying || _radioPausedInAlbum)
+        // Another app (Spotify etc.) started playing: leave the paused radio album face and show it.
+        if (_radioPausedInAlbum && snapshot.HasSession && snapshot.IsPlaying)
+        {
+            _radioPausedInAlbum = false;
+            _pausedWebStation = null;
+        }
+        if ((RadioPlaying && _radioStarted) || _radioPausedInAlbum)
         {
             // Album View shows the radio while it plays (or while paused from Album View: design doc 13).
             var station = AlbumRadioStation;

@@ -168,8 +168,26 @@ public sealed partial class MainViewModel
     {
         IsRadioOpen = !IsRadioOpen;
         _configService.Update(c => c.RadioPanelOpen = IsRadioOpen);
-        if (IsRadioOpen && !_radioStarted && _radioTuning?.StreamCandidate is { } candidate)
-            _radioEngine.Prebuffer(candidate);
+        if (IsRadioOpen)
+        {
+            if (!_radioStarted && _radioTuning?.StreamCandidate is { } candidate)
+                _radioEngine.Prebuffer(candidate);
+            return;
+        }
+
+        // RADIO 버튼 OFF: stop radio playback (and any prebuffer / DLNA cast) completely.
+        if (IsDlnaCasting)
+            _ = _dlnaCast.StopAsync();
+        if (RadioPlaying || _radioStarted)
+            StopRadio();
+        else
+        {
+            _radioPausedInAlbum = false;
+            _pausedWebStation = null;
+            RadioDialNeedleVisible = true;
+        }
+        _radioEngine.Stop();
+        UpdateRadioTexts();
     }
 
     [RelayCommand]
