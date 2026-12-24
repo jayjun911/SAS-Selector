@@ -299,6 +299,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private bool _mediaPollInFlight;
     private bool _suppressAlbumViewSave;
     private string _albumArtSignature = string.Empty;
+    private string _radioAlbumLogoPath = string.Empty;
     private bool _isSeeking;
 
     // Rack skins (folder-per-skin, runtime loaded by ISkinService). The combo lists every skin
@@ -660,12 +661,26 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         if (RadioPlaying)
         {
+            var web = _webStation;
             StopRadio();
+            if (AlbumView)
+            {
+                // Paused from Album View: keep the radio station on the album face and allow resume.
+                _radioPausedInAlbum = true;
+                _pausedWebStation = web;
+                ApplyMediaSnapshot(_mediaSnapshot);
+            }
             return;
         }
-        if (IsRadioOpen)
+        if (_radioPausedInAlbum || IsRadioOpen)
         {
-            await StartRadioAsync();
+            var web = _pausedWebStation;
+            _radioPausedInAlbum = false;
+            _pausedWebStation = null;
+            if (web is not null)
+                await PlayWebStationAsync(web);
+            else
+                await StartRadioAsync();
             return;
         }
         var snapshot = _mediaSnapshot;
@@ -758,36 +773,52 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void ApplyMediaSnapshot(MediaPlaybackSnapshot snapshot)
     {
-        if (RadioPlaying)
+        if (RadioPlaying || _radioPausedInAlbum)
         {
-            // Album View shows the radio while it plays (design doc section 13).
+            // Album View shows the radio while it plays (or while paused from Album View: design doc 13).
+            var station = AlbumRadioStation;
+            bool onDial = station?.HasFrequency == true;
+            bool near = !onDial || RadioNearestFrequency is { } nf && Math.Abs(RadioFrequency - nf) <= 0.1;
+            bool locked = !onDial || RadioLocked;
             HasMediaSession = true;
-            AlbumTitleText = RadioStationText;
+            AlbumTitleText = station?.Name ?? RadioStationText;
             AlbumArtistText = RadioFrequencyText;
             AlbumNameText = "FM RADIO";
             MediaSourceLabel = "RADIO";
-            IsMediaPlaying = true;
+            IsMediaPlaying = RadioPlaying;
             CanTogglePlayPause = true;
             CanSkipNext = false;
             CanSkipPrevious = false;
             CanSeek = false;
             MediaDurationText = "--:--";
-            var logoPath = RadioLogoStore.Resolve(CurrentRadioStation);
+            var logoPath = near ? RadioLogoStore.Resolve(station) : null;
             if (!string.IsNullOrEmpty(logoPath) && System.IO.File.Exists(logoPath))
             {
-                var bytes = System.IO.File.ReadAllBytes(logoPath);
-                AlbumArtSource = CreateAlbumArtSource(bytes, 320);
-                AlbumArtBackdropSource = CreateAlbumArtSource(bytes, 48);
-                HasAlbumArt = RadioLocked || RadioNearestFrequency is { } nf && Math.Abs(RadioFrequency - nf) <= 0.1;
-            AlbumDimOpacity = RadioLocked ? 1.0 : 0.35;
-            if (!HasAlbumArt) { AlbumArtSource = null; AlbumArtBackdropSource = null; }
+                if (!string.Equals(logoPath, _radioAlbumLogoPath, StringComparison.OrdinalIgnoreCase))
+                {
+                    var bytes = System.IO.File.ReadAllBytes(logoPath);
+                    AlbumArtSource = CreateAlbumArtSource(bytes, 320);
+                    AlbumArtBackdropSource = CreateAlbumArtSource(bytes, 48);
+                    _radioAlbumLogoPath = logoPath;
+                }
+                HasAlbumArt = true;
+                // Dim the logo/backdrop/controls unless the dial is fully locked on the station.
+                AlbumDimOpacity = locked ? 1.0 : 0.35;
+                _albumArtSignature = "radio:" + (station?.EffectiveId ?? string.Empty);
             }
             else
             {
                 HasAlbumArt = false;
+                AlbumArtSource = null;
+                AlbumArtBackdropSource = null;
+                AlbumDimOpacity = 1.0;
+                _radioAlbumLogoPath = string.Empty;
+                _albumArtSignature = "radio:";
             }
             return;
         }
+        _radioAlbumLogoPath = string.Empty;
+        AlbumDimOpacity = 1.0;
         HasMediaSession = snapshot.HasSession;
         AlbumTitleText = snapshot.HasSession
             ? (string.IsNullOrWhiteSpace(snapshot.Title) ? "알 수 없는 트랙" : snapshot.Title)
@@ -810,7 +841,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             : string.Empty;
 
         if (string.Equals(signature, _albumArtSignature, StringComparison.Ordinal))
+        {
+            if (!snapshot.HasAlbumArt)
+            {
+                AlbumArtSource = null;
+                AlbumArtBackdropSource = null;
+            }
             return;
+        }
 
         _albumArtSignature = signature;
         AlbumArtSource = CreateAlbumArtSource(snapshot.AlbumArt, 320);      // 156 DIP artwork at 2x

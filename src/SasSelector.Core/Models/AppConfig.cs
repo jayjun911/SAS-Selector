@@ -1,3 +1,5 @@
+using SasSelector.Core.Services;
+
 namespace SasSelector.Core.Models;
 
 public enum AppTheme
@@ -146,8 +148,14 @@ public sealed class AppConfig
     public double RadioVolume { get; set; } = 0.8;
     public int RadioDimLevel { get; set; }
     public bool RadioBarDetached { get; set; }
-    /// <summary>Preset slots 1-6 as station ids (empty = unassigned).</summary>
+    /// <summary>Favorites of the active country (10 fixed slots, duplicates allowed). Mirrors RadioPresetsByCountry[RadioCountry].</summary>
     public List<string> RadioPresets { get; set; } = [];
+
+    /// <summary>Active radio country id (one of the countries.json ids, e.g. "kr").</summary>
+    public string RadioCountry { get; set; } = RadioStationCatalog.DefaultCountryId;
+
+    /// <summary>Favorites per country id: 10 fixed slots (empty = unassigned), duplicates allowed.</summary>
+    public Dictionary<string, List<string>> RadioPresetsByCountry { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
     public bool LaunchOnWindowsStartup { get; set; }
     public bool StartMinimizedToTray { get; set; }
@@ -187,6 +195,24 @@ public sealed class AppConfig
         return DevicePort == 80 ? $"http://{host}" : $"http://{host}:{DevicePort}";
     }
 
+    private static List<string> NormalizeRadioPresetList(IEnumerable<string>? source)
+    {
+        var list = (source ?? []).Select(s => s?.Trim() ?? string.Empty).Take(10).ToList();
+        while (list.Count < 10)
+            list.Add(string.Empty);
+        return list;
+    }
+
+    /// <summary>Favorites of a country (10 fixed slots, duplicates allowed).</summary>
+    public List<string> GetRadioPresets(string country) =>
+        RadioPresetsByCountry.TryGetValue(country, out var list) ? list : NormalizeRadioPresetList(null);
+
+    public void SetRadioPresets(string country, IEnumerable<string> ids)
+    {
+        RadioPresetsByCountry[country] = NormalizeRadioPresetList(ids);
+        if (string.Equals(country, RadioCountry, StringComparison.OrdinalIgnoreCase))
+            RadioPresets = RadioPresetsByCountry[country].ToList();
+    }
     public void Normalize()
     {
         DeviceHost = DeviceHost?.Trim() ?? string.Empty;
@@ -255,10 +281,37 @@ public sealed class AppConfig
         RadioFrequency = Math.Clamp(double.IsNaN(RadioFrequency) ? 93.1 : RadioFrequency, 88.0, 108.0);
         RadioVolume = Math.Clamp(double.IsNaN(RadioVolume) ? 0.8 : RadioVolume, 0.0, 1.0);
         RadioDimLevel = Math.Clamp(RadioDimLevel, 0, 2);
-        RadioPresets ??= [];
-        if (RadioPresets.Count == 0) RadioPresets = ["89.1", "91.9", "93.1", "93.9", "94.5", "95.9", "97.3", "98.1", "103.5", "107.7"];
-        RadioPresets = RadioPresets.Take(10).Select(s => s?.Trim() ?? string.Empty).ToList();
-        while (RadioPresets.Count < 10) RadioPresets.Add(string.Empty);
+        RadioCountry = RadioTextRepair.Fix(RadioCountry).Trim();
+        if (RadioCountry.Length == 0)
+            RadioCountry = RadioStationCatalog.DefaultCountryId;
+        RadioPresetsByCountry ??= new(StringComparer.OrdinalIgnoreCase);
+        if (RadioPresetsByCountry.Count > 0)
+        {
+            // Heal mojibake country keys and merge them into the repaired key.
+            var normalized = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            foreach (var pair in RadioPresetsByCountry)
+            {
+                var key = RadioTextRepair.Fix(pair.Key).Trim();
+                if (key.Length == 0)
+                    continue;
+                var list = NormalizeRadioPresetList(pair.Value);
+                if (!normalized.TryGetValue(key, out var existing) || existing.All(string.IsNullOrEmpty))
+                    normalized[key] = list;
+            }
+            RadioPresetsByCountry = normalized;
+        }
+        else
+        {
+            // Legacy configs only had the active country's RadioPresets list.
+            RadioPresets ??= [];
+            if (RadioPresets.Count > 0)
+                RadioPresetsByCountry[RadioCountry] = NormalizeRadioPresetList(RadioPresets);
+        }
+        foreach (var key in RadioPresetsByCountry.Keys.ToList())
+            RadioPresetsByCountry[key] = NormalizeRadioPresetList(RadioPresetsByCountry[key]);
+        RadioPresets = RadioPresetsByCountry.TryGetValue(RadioCountry, out var activePresets)
+            ? activePresets.ToList()
+            : NormalizeRadioPresetList(null);
 
         AutoPower ??= new AutoPowerConfig();
         AutoPower.Normalize();
@@ -298,6 +351,11 @@ public sealed class AppConfig
             RadioDimLevel = RadioDimLevel,
             RadioBarDetached = RadioBarDetached,
             RadioPresets = RadioPresets.ToList(),
+            RadioCountry = RadioCountry,
+            RadioPresetsByCountry = RadioPresetsByCountry.ToDictionary(
+                kv => kv.Key,
+                kv => kv.Value.ToList(),
+                StringComparer.OrdinalIgnoreCase),
             StartMinimizedToTray = StartMinimizedToTray,
             MinimizeToTrayOnClose = MinimizeToTrayOnClose,
             CheckUpdatesOnStartup = CheckUpdatesOnStartup,

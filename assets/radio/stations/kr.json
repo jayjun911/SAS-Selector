@@ -1,0 +1,146 @@
+{
+  "version": 2,
+  "country": "대한민국",
+  "favorites": [
+    "89.1",
+    "91.9",
+    "93.1",
+    "93.9",
+    "94.5",
+    "95.9",
+    "97.3",
+    "98.1",
+    "103.5",
+    "107.7"
+  ],
+  "stations": [
+    {
+      "id": "89.1",
+      "frequency": 89.1,
+      "name": "KBS Cool FM",
+      "url": "",
+      "resolver": "kbs:25",
+      "logo": ""
+    },
+    {
+      "id": "91.9",
+      "frequency": 91.9,
+      "name": "MBC FM4U",
+      "url": "",
+      "resolver": "mbc:mfm",
+      "logo": ""
+    },
+    {
+      "id": "93.1",
+      "frequency": 93.1,
+      "name": "KBS Classic FM",
+      "url": "",
+      "resolver": "kbs:24",
+      "logo": ""
+    },
+    {
+      "id": "93.9",
+      "frequency": 93.9,
+      "name": "CBS 음악FM",
+      "url": "https://m-aac.cbs.co.kr/cbs939/_definst_/cbs939.stream/playlist.m3u8",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "95.1",
+      "frequency": 95.1,
+      "name": "TBS FM",
+      "url": "https://cdnfm.tbs.seoul.kr/tbs/_definst_/tbs_fm_web_360.smil/chunklist.m3u8",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "95.9",
+      "frequency": 95.9,
+      "name": "MBC 표준FM",
+      "url": "",
+      "resolver": "mbc:sfm",
+      "logo": ""
+    },
+    {
+      "id": "98.1",
+      "frequency": 98.1,
+      "name": "CBS 표준FM",
+      "url": "https://m-aac.cbs.co.kr/mweb_cbs981/_definst_/cbs981.stream/playlist.m3u8",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "103.5",
+      "frequency": 103.5,
+      "name": "SBS Love FM",
+      "url": "",
+      "resolver": "sbs:lovepc/lovefm",
+      "logo": ""
+    },
+    {
+      "id": "104.5",
+      "frequency": 104.5,
+      "name": "EBS FM",
+      "url": "https://ebsonair.ebs.co.kr/fmradiobandiaod/bandiappaac/playlist.m3u8",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "97.3",
+      "frequency": 97.3,
+      "name": "KBS 1Radio",
+      "url": "",
+      "resolver": "kbs:21",
+      "logo": ""
+    },
+    {
+      "id": "104.9",
+      "frequency": 104.9,
+      "name": "KBS 3Radio",
+      "url": "",
+      "resolver": "kbs:23",
+      "logo": ""
+    },
+    {
+      "id": "106.1",
+      "frequency": 106.1,
+      "name": "KBS 2Radio",
+      "url": "",
+      "resolver": "kbs:22",
+      "logo": ""
+    },
+    {
+      "id": "94.5",
+      "frequency": 94.5,
+      "name": "YTN 라디오",
+      "url": "https://radiolive.ytn.co.kr/radio/_definst_/20211118_fmlive/playlist.m3u8",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "100.5",
+      "frequency": 100.5,
+      "name": "TBN 경인교통방송",
+      "url": "http://radio2.tbn.or.kr:1935/gyeongin/myStream/playlist.m3u8",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "106.9",
+      "frequency": 106.9,
+      "name": "극동방송",
+      "url": "http://mlive2.febc.net:1935/live/seoulfm/playlist.m3u8",
+      "resolver": "",
+      "logo": ""
+    },
+    {
+      "id": "107.7",
+      "frequency": 107.7,
+      "name": "SBS Power FM",
+      "url": "",
+      "resolver": "sbs:powerpc/powerfm",
+      "logo": ""
+    }
+  ]
+}

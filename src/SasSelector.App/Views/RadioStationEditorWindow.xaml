@@ -1,0 +1,52 @@
+<Window x:Class="SasSelector.App.Views.RadioStationEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="방송국 편집" Width="460" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="#0B0C0E" Foreground="#E8E6E3" FontFamily="Segoe UI">
+    <Window.Resources>
+        <Style TargetType="TextBlock"><Setter Property="Foreground" Value="#C6CAD2" /><Setter Property="Margin" Value="0,4,0,0" /></Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#121820" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="BorderBrush" Value="#2D3C4B" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="Margin" Value="0,3,0,6" />
+        </Style>
+        <Style x:Key="DlgButton" TargetType="Button">
+            <Setter Property="Background" Value="#1B242E" />
+            <Setter Property="Foreground" Value="#E8E6E3" />
+            <Setter Property="BorderBrush" Value="#2A2D33" />
+            <Setter Property="Padding" Value="14,6" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+    </Window.Resources>
+    <StackPanel Margin="16">
+        <Grid Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="72" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Border Width="64" Height="64" Background="#101216" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="4">
+                <Image x:Name="LogoPreview" Stretch="Uniform" Margin="4" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+                <Button Content="로고 변경..." Style="{StaticResource DlgButton}" HorizontalAlignment="Left" Click="PickLogo_Click" />
+                <Button Content="로고 제거" Style="{StaticResource DlgButton}" HorizontalAlignment="Left" Margin="6,6,0,0" Click="ClearLogo_Click" />
+            </StackPanel>
+        </Grid>
+        <TextBlock Text="이름" />
+        <TextBox x:Name="NameBox" />
+        <TextBlock Text="주파수 (MHz) — 비우면 인터넷 전용 방송국" />
+        <TextBox x:Name="FreqBox" />
+        <TextBlock Text="스트림 URL" />
+        <TextBox x:Name="UrlBox" />
+        <TextBlock Text="Resolver (URL 대신 · kbs:24 / mbc:mfm / sbs:powerpc/powerfm)" />
+        <TextBox x:Name="ResolverBox" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Content="취소" Style="{StaticResource DlgButton}" Click="Cancel_Click" />
+            <Button Content="확인" Style="{StaticResource DlgButton}" Background="#1E8C37" FontWeight="Bold" Click="Ok_Click" />
+        </StackPanel>
+    </StackPanel>
+</Window>

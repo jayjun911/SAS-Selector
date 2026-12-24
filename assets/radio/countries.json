@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "countries": [
+    { "id": "kr", "name": "대한민국", "file": "stations/kr.json" },
+    { "id": "us", "name": "미국", "file": "stations/us.json" },
+    { "id": "jp", "name": "일본", "file": "stations/jp.json" },
+    { "id": "gb", "name": "영국", "file": "stations/gb.json" },
+    { "id": "de", "name": "독일", "file": "stations/de.json" },
+    { "id": "fr", "name": "프랑스", "file": "stations/fr.json" }
+  ]
+}

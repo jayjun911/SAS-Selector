@@ -370,7 +370,7 @@ namespace RenderProbe
                     {
                         int i = ((y * w) + x) * 4;
                         byte b = pixels[i], g = pixels[i + 1], r = pixels[i + 2];
-                        if (b > 140 && g > 110 && b > r + 40)
+                        if ((r + g + b) > 210)
                             hits++;
                     }
                     if (hits >= need)
@@ -391,7 +391,7 @@ namespace RenderProbe
             }
             else
             {
-                foreach (var skinId in new[] { "McIntosh", "Default" })
+                foreach (var skinId in new[] { "McIntosh", "Default", "Default-Amber" })
                 {
                     var skin = skinService.Find(skinId);
                     if (skin is null)
@@ -452,6 +452,35 @@ namespace RenderProbe
                         {
                             Console.WriteLine($"FAIL: radio needle geometry is wrong for {skinId}");
                             return 11;
+                        }
+                    }
+
+                    // VU hub / pin: needle root, rotation centre and pin centre must be the same point and the
+                    // half-disc hub base must sit on that pivot (no floating pin).
+                    var vuPin = win.FindName("RadioVuPin") as System.Windows.Shapes.Ellipse;
+                    var vuHub = win.FindName("RadioVuHub") as System.Windows.Shapes.Path;
+                    if (vuNeedle is not null && vuPin is not null)
+                    {
+                        double pinCx = Canvas.GetLeft(vuPin) + (vuPin.Width / 2);
+                        double pinCy = Canvas.GetTop(vuPin) + (vuPin.Height / 2);
+                        var rot = vuNeedle.RenderTransform as RotateTransform;
+                        double rotX = rot?.CenterX ?? double.NaN;
+                        double rotY = rot?.CenterY ?? double.NaN;
+                        double dx = pinCx - vuNeedle.X1;
+                        double dy = pinCy - vuNeedle.Y1;
+                        double hubBottom = vuHub?.Data?.Bounds.Bottom ?? double.NaN;
+                        double hubCenterX = vuHub?.Data?.Bounds.X + ((vuHub?.Data?.Bounds.Width ?? 0) / 2) ?? double.NaN;
+                        Console.WriteLine(FormattableString.Invariant(
+                            $"radio vu pin       : {skinId} root ({vuNeedle.X1:0.##},{vuNeedle.Y1:0.##}) | pin ({pinCx:0.##},{pinCy:0.##}) | rot ({rotX:0.##},{rotY:0.##}) | offset {Math.Sqrt((dx * dx) + (dy * dy)):0.##} | hub base y {hubBottom:0.##} cx {hubCenterX:0.##}"));
+                        if (Math.Abs(dx) > 0.2 || Math.Abs(dy) > 0.2 || Math.Abs(rotX - pinCx) > 0.2 || Math.Abs(rotY - pinCy) > 0.2)
+                        {
+                            Console.WriteLine($"FAIL: radio VU needle root / pin / rotation centre are not the same point for {skinId}");
+                            return 13;
+                        }
+                        if (!double.IsNaN(hubBottom) && (Math.Abs(hubBottom - vuNeedle.Y1) > 0.3 || Math.Abs(hubCenterX - vuNeedle.X1) > 0.3))
+                        {
+                            Console.WriteLine($"FAIL: radio VU hub is not centred on the needle pivot for {skinId}");
+                            return 14;
                         }
                     }
 

@@ -28,12 +28,14 @@ ui scale 1.50      : closed window content 270 tall (expected 270)
 MinHeight clamp    : none
 radio status align : McIntosh label dy 0 | lamp dy 0 (TUNING y 305.3 h 12.7 | STEREO y 305.3 h 12.7)
 radio display box  : McIntosh x 384.7..950.7 | preset art 385..951 | delta L -0.3 R -0.3
-radio needles      : McIntosh vu pivot (116.7,68) tip y 10.8 (up: True) | tuning pivot y 14 tip y 81.5 (down: True, dial h 104)
+radio needles      : McIntosh vu pivot (116.7,75.3) tip y 10.8 (up: True) | tuning pivot y 14 tip y 81.5 (down: True, dial h 104)
+radio vu pin       : McIntosh root (116.7,75.27) | pin (116.7,75.27) | rot (116.7,75.27) | offset 0 | hub base y 75.27 cx 116.7
 radio lamps        : McIntosh locked TUNING #FF2E9BFF STEREO #FFE83A1E glow True | unlocked #FF33373D
 radio left align   : McIntosh dial canvas x 30 w 1290 | vu host x 46.7 | dial face 50 | vu face 50 | delta 0
 radio status align : Default label dy 0 | lamp dy 0 (TUNING y 304.7 h 13.3 | STEREO y 304.7 h 13.3)
 radio display box  : Default x 384.7..950.7 | preset art 385..951 | delta L -0.3 R -0.3
-radio needles      : Default vu pivot (103,68) tip y 10.8 (up: True) | tuning pivot y 6.9 tip y 64 (down: True, dial h 104)
+radio needles      : Default vu pivot (116.7,75.3) tip y 10.8 (up: True) | tuning pivot y 14 tip y 81.5 (down: True, dial h 104)
+radio vu pin       : Default root (116.7,75.27) | pin (116.7,75.27) | rot (116.7,75.27) | offset 0 | hub base y 75.27 cx 116.7
 radio lamps        : Default locked TUNING #FF2E9BFF STEREO #FFE83A1E glow True | unlocked #FF33373D
 radio left align   : Default dial canvas x 10 w 1330 | vu host x 14.7 | dial face 17 | vu face 17 | delta 0
 radio bar align    : root 1872x408 | dial x 0 w 1872 | vu x 6.3 w 348 | dial face 33 | vu face 34 | delta 1

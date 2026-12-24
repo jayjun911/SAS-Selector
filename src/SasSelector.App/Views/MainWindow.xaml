@@ -316,7 +316,7 @@
                             </Grid>
 
                             <!-- title / artist / album / transport (above) / seek bar / times (below) -->
-                            <Grid Grid.Column="2" VerticalAlignment="Center">
+                            <Grid Grid.Column="2" VerticalAlignment="Center" Opacity="{Binding AlbumDimOpacity}">
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto" />
                                     <RowDefinition Height="Auto" />

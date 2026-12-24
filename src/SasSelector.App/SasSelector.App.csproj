@@ -53,6 +53,13 @@
   </ItemGroup>
 
   <ItemGroup><Content Include="..\..\assets\radio-noise\*.wav"><Link>radio-noise\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content></ItemGroup>
-  <ItemGroup><Content Include="..\..\assets\radio-logos\*.png"><Link>radio-logos\%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content></ItemGroup>
+  <ItemGroup>
+    <!-- Bundled radio library: countries.json + per-country station files (user edits overlay in %APPDATA%). -->
+    <Content Include="..\..\assets\radio\**\*.json">
+      <Link>radio\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+  <ItemGroup><Content Include="..\..\assets\radio-logos\**\*.png"><Link>radio-logos\%(RecursiveDir)%(Filename)%(Extension)</Link><CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory></Content></ItemGroup>
 </Project>
 

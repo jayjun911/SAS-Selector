@@ -54,7 +54,16 @@ public sealed class RadioMixCurveTests
 
 public sealed class RadioTuningTests
 {
-    private static IReadOnlyList<RadioStation> Stations() => RadioStationDefaults.Create();
+    private static IReadOnlyList<RadioStation> Stations() =>
+    [
+        new() { Frequency = 89.1, Name = "KBS Cool FM", Resolver = "kbs:25" },
+        new() { Frequency = 91.9, Name = "MBC FM4U", Resolver = "mbc:mfm" },
+        new() { Frequency = 93.1, Name = "KBS Classic FM", Resolver = "kbs:24" },
+        new() { Frequency = 93.9, Name = "CBS 음악FM", Url = "https://example.com/cbs.m3u8" },
+        new() { Frequency = 97.3, Name = "KBS 1Radio", Resolver = "kbs:21" },
+        new() { Frequency = 103.5, Name = "SBS Love FM", Resolver = "sbs:lovepc/lovefm" },
+        new() { Frequency = 107.7, Name = "SBS Power FM", Resolver = "sbs:powerpc/powerfm" },
+    ];
 
     [Fact]
     public void LockHysteresis()
@@ -137,27 +146,56 @@ public sealed class RadioStationCatalogTests
     }
 
     [Fact]
-    public void DefaultsAreValidAndWithinLimit()
-    {
-        var defaults = RadioStationDefaults.Create();
-        Assert.InRange(defaults.Count, 1, 10);
-        Assert.Equal(defaults.Count, RadioStationCatalog.Validate(defaults).Count);
-    }
-
-    [Fact]
-    public void MissingFileSeedsDefaults()
+    public void BundledKoreanLibrary_MatchLegacyDefaults()
     {
         var dir = Directory.CreateTempSubdirectory("sas-radio-test");
         try
         {
-            var path = Path.Combine(dir.FullName, "stations.json");
-            var catalog = new RadioStationCatalog(path);
-            var loaded = catalog.Load();
-            Assert.Equal(RadioStationDefaults.Create().Count, loaded.Count);
-            Assert.True(File.Exists(path));
+            var catalog = new RadioStationCatalog(Path.Combine(dir.FullName, "radio"));
+            var file = catalog.LoadFile();
 
-            // Second load reads the seeded file back.
-            var reloaded = new RadioStationCatalog(path).Load();
+            var korean = file.Countries.Single(c => c.Id == "kr");
+            Assert.Equal("대한민국", korean.Name);
+
+            var stations = file.Stations.Where(s => s.Region == "kr").ToList();
+            Assert.Equal(16, stations.Count);
+            Assert.Equal(16, RadioStationCatalog.Validate(stations).Count);
+
+            var cool = stations.Single(s => s.Frequency == 89.1);
+            Assert.Equal("KBS Cool FM", cool.Name);
+            Assert.Equal("kbs:25", cool.Resolver);
+            Assert.Equal("CBS 음악FM", stations.Single(s => s.Frequency == 93.9).Name);
+            Assert.Equal("YTN 라디오", stations.Single(s => s.Frequency == 94.5).Name);
+            Assert.Equal("107.7", stations.Single(s => s.Frequency == 107.7).Id);
+
+            string[] expectedFavorites = ["89.1", "91.9", "93.1", "93.9", "94.5", "95.9", "97.3", "98.1", "103.5", "107.7"];
+            Assert.Equal(expectedFavorites, file.DefaultFavorites["kr"].Take(10).ToArray());
+
+            // Foreign countries are bundled as internet-only station lists with 10 default favorites.
+            foreach (var id in new[] { "us", "jp", "gb", "de", "fr" })
+            {
+                Assert.Equal(12, file.Stations.Count(s => s.Region == id));
+                Assert.Equal(10, file.DefaultFavorites[id].Count(f => f.Length > 0));
+            }
+        }
+        finally
+        {
+            dir.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
+    public void MissingUserOverlay_FallsBackToBundledWithoutWriting()
+    {
+        var dir = Directory.CreateTempSubdirectory("sas-radio-test");
+        try
+        {
+            var catalog = new RadioStationCatalog(Path.Combine(dir.FullName, "radio"));
+            var loaded = catalog.Load();
+            Assert.Equal(16, loaded.Count(s => s.Region == "kr"));
+            Assert.False(File.Exists(catalog.UserCountriesPath));
+
+            var reloaded = new RadioStationCatalog(catalog.UserRoot).Load();
             Assert.Equal(loaded.Count, reloaded.Count);
             Assert.Equal(93.1, reloaded.First(s => s.Name.Contains("Classic")).Frequency);
         }
@@ -168,15 +206,16 @@ public sealed class RadioStationCatalogTests
     }
 
     [Fact]
-    public void CorruptFileFallsBackToDefaults()
+    public void CorruptUserOverlay_FallsBackToBundled()
     {
         var dir = Directory.CreateTempSubdirectory("sas-radio-test");
         try
         {
-            var path = Path.Combine(dir.FullName, "stations.json");
-            File.WriteAllText(path, "{ not json");
-            var loaded = new RadioStationCatalog(path).Load();
-            Assert.Equal(RadioStationDefaults.Create().Count, loaded.Count);
+            var catalog = new RadioStationCatalog(Path.Combine(dir.FullName, "radio"));
+            Directory.CreateDirectory(Path.GetDirectoryName(catalog.UserStationsPath("kr"))!);
+            File.WriteAllText(catalog.UserStationsPath("kr"), "{ not json");
+            var loaded = catalog.Load();
+            Assert.Equal(16, loaded.Count(s => s.Region == "kr"));
         }
         finally
         {

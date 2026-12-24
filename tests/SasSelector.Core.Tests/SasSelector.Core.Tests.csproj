@@ -18,4 +18,12 @@
     <ProjectReference Include="..\..\src\SasSelector.Core\SasSelector.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Bundled radio assets so catalog tests read the real countries.json / stations/*.json. -->
+    <Content Include="..\..\assets\radio\**\*.json">
+      <Link>radio\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
 </Project>

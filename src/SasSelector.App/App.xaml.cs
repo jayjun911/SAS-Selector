@@ -186,6 +186,7 @@ public partial class App : Application
         sc.AddSingleton<IEqualizerApoController, EqualizerApoService>();
         sc.AddSingleton<AutoPowerController>();
         sc.AddSingleton<RadioEngine>();
+        sc.AddSingleton<DlnaCastService>();
         sc.AddSingleton<SoundChainEngine>();
         sc.AddSingleton<AutomationHostService>();
 

@@ -1,0 +1,143 @@
+<Window x:Class="SasSelector.App.Views.RadioSettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="라디오 설정" Width="980" Height="660" MinWidth="860" MinHeight="560"
+        WindowStartupLocation="CenterOwner"
+        Background="#0B0C0E" Foreground="#E8E6E3" FontFamily="Segoe UI">
+    <Window.Resources>
+        <Style x:Key="DarkButton" TargetType="Button">
+            <Setter Property="Background" Value="#1B242E" />
+            <Setter Property="Foreground" Value="#E8E6E3" />
+            <Setter Property="BorderBrush" Value="#2A2D33" />
+            <Setter Property="Padding" Value="12,5" />
+            <Setter Property="Margin" Value="6,0,0,0" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style x:Key="AccentButton" TargetType="Button" BasedOn="{StaticResource DarkButton}">
+            <Setter Property="Background" Value="#1E8C37" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style x:Key="PanelBorder" TargetType="Border">
+            <Setter Property="Background" Value="#101216" />
+            <Setter Property="BorderBrush" Value="#2A2D33" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="8" />
+        </Style>
+        <Style x:Key="RadioListBoxItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Foreground" Value="#E8E6E3" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Bd" Background="Transparent" CornerRadius="3" Padding="4,3" Margin="0,1">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#173247" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#16212C" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="DarkList" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Foreground" Value="#E8E6E3" />
+            <Setter Property="ItemContainerStyle" Value="{StaticResource RadioListBoxItemStyle}" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        </Style>
+    </Window.Resources>
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="국가 / 지역" Foreground="#C6CAD2" VerticalAlignment="Center" />
+            <ComboBox x:Name="CountryCombo" Width="240" Height="26" Margin="10,0,0,0" DisplayMemberPath="Name" />
+            <Button Content="+ 국가 추가" Style="{StaticResource DarkButton}" Click="AddCountry_Click" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="400" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource PanelBorder}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <TextBlock Text="전체 방송국 (주파수순)" Foreground="#C6CAD2" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="추가" Style="{StaticResource DarkButton}" Click="AddStation_Click" />
+                            <Button Content="수정" Style="{StaticResource DarkButton}" Click="EditStation_Click" />
+                            <Button Content="삭제" Style="{StaticResource DarkButton}" Click="DeleteStation_Click" />
+                        </StackPanel>
+                    </Grid>
+                    <ListBox x:Name="StationList" Grid.Row="1" Margin="0,8,0,0" Style="{StaticResource DarkList}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <Image Source="{Binding LogoSource}" Width="26" Height="26" Margin="0,0,8,0" />
+                                    <TextBlock Text="{Binding Caption}" VerticalAlignment="Center" FontSize="12.5" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource PanelBorder}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <TextBlock Text="FAVORITES (1–10)" Foreground="#C6CAD2" VerticalAlignment="Center" FontWeight="SemiBold" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="▲" Width="32" Style="{StaticResource DarkButton}" Click="MoveUp_Click" ToolTip="위로" />
+                            <Button Content="▼" Width="32" Style="{StaticResource DarkButton}" Click="MoveDown_Click" ToolTip="아래로" />
+                            <Button Content="제거" Style="{StaticResource DarkButton}" Click="ClearSlot_Click" />
+                        </StackPanel>
+                    </Grid>
+                    <ListBox x:Name="FavList" Grid.Row="1" Margin="0,8,0,0" Style="{StaticResource DarkList}" AllowDrop="True">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="24" />
+                                        <ColumnDefinition Width="30" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding Slot, StringFormat={}{0}.}" Foreground="#8D949E" VerticalAlignment="Center" />
+                                    <Image Grid.Column="1" Source="{Binding LogoSource}" Width="26" Height="26" Margin="0,0,4,0" />
+                                    <TextBlock Grid.Column="2" Text="{Binding Caption}" VerticalAlignment="Center" FontSize="12.5" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="초기화" Style="{StaticResource DarkButton}" Click="ResetCountry_Click"
+                    ToolTip="선택한 국가를 번들 기본값으로 되돌립니다 (편집한 방송국·프리셋 초기화)" />
+            <Button Content="취소" Style="{StaticResource DarkButton}" Click="Cancel_Click" />
+            <Button Content="저장" Style="{StaticResource AccentButton}" Click="Save_Click" />
+        </StackPanel>
+    </Grid>
+</Window>

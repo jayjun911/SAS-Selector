@@ -26,6 +26,7 @@ public sealed class AutomationHostService : IDisposable
     private readonly SoundChainEngine _chainEngine;
     private readonly AutoPowerController _autoPowerController;
     private readonly INotificationService _notifications;
+    private readonly DlnaCastService _dlnaCast;
 
     private readonly HashSet<string> _knownRunningProcesses = new(StringComparer.OrdinalIgnoreCase);
     private string? _lastForegroundExe;
@@ -42,7 +43,8 @@ public sealed class AutomationHostService : IDisposable
         IMediaSessionService mediaSession,
         SoundChainEngine chainEngine,
         AutoPowerController autoPowerController,
-        INotificationService notifications)
+        INotificationService notifications,
+        DlnaCastService dlnaCast)
     {
         _configService = configService;
         _syncService = syncService;
@@ -51,6 +53,7 @@ public sealed class AutomationHostService : IDisposable
         _chainEngine = chainEngine;
         _autoPowerController = autoPowerController;
         _notifications = notifications;
+        _dlnaCast = dlnaCast;
 
         _chainEngine.ExecutionNotification += (_, n) =>
             _notifications.Show(NotificationCategory.AutomationOrProfile, n.Title, n.Body, n.IsError);
@@ -140,14 +143,19 @@ public sealed class AutomationHostService : IDisposable
             ? _mediaSession.GetActivity()
             : MediaSessionActivity.Empty;
 
+        // DLNA casting plays the radio on another device; the local endpoint is silent on purpose.
+        // Treat it like an exclusive-mode player so Auto Power keeps the S.A.S on while casting.
+        bool dlnaCasting = _dlnaCast.IsCasting;
         bool playing = cfg.AutoPower.IsEnabled &&
-                       AutoPowerController.IsAudioPlaying(meterPlaying, media, cfg.AutoPower);
+                       (AutoPowerController.IsAudioPlaying(meterPlaying, media, cfg.AutoPower) || dlnaCasting);
 
-        var playbackSource = cfg.AutoPower.KeepAliveOnMediaSession && !meterPlaying && media.IsPlaying
-            ? (media.IsRenderingLocally
-                ? AutoPowerPlaybackSource.MediaSessionLocal
-                : AutoPowerPlaybackSource.MediaSession)
-            : AutoPowerPlaybackSource.PeakMeter;
+        var playbackSource = dlnaCasting
+            ? AutoPowerPlaybackSource.MediaSession
+            : (cfg.AutoPower.KeepAliveOnMediaSession && !meterPlaying && media.IsPlaying
+                ? (media.IsRenderingLocally
+                    ? AutoPowerPlaybackSource.MediaSessionLocal
+                    : AutoPowerPlaybackSource.MediaSession)
+                : AutoPowerPlaybackSource.PeakMeter);
 
         var excludedSources = cfg.GetExcludedSasSourceIndices();
         var eval = _autoPowerController.Evaluate(
@@ -158,7 +166,7 @@ public sealed class AutomationHostService : IDisposable
             excludedSources,
             cfg.PortAliases,
             playbackSource,
-            media.SourceLabel);
+            dlnaCasting ? "DLNA" : media.SourceLabel);
 
         LastAutoPowerEvaluation = eval;
         AutoPowerEvaluated?.Invoke(this, eval);
