@@ -724,7 +724,7 @@
                                 Margin="190,0,266,0" Padding="10,0">
                             <TextBlock Text="{Binding RadioDisplayText}" VerticalAlignment="Center" Style="{StaticResource RadioGreenTextStyle}" FontSize="13" />
                         </Border>
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,82,0">
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,95,0">
                             <Border Background="#15171B" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="3"
                                     Width="104" Height="24">
                                 <TextBlock Text="대한민국" Style="{StaticResource RadioGreenTextStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -795,41 +795,41 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Width="182" Margin="0,0,68,0">
-                            <Border Height="24" ClipToBounds="True" Background="#101216"
+                        <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center" Width="208" Margin="0,0,68,0">
+                            <Border Height="27" ClipToBounds="True" Background="#101216"
                                     BorderBrush="#2A2D33" BorderThickness="1"
                                     MouseLeftButtonDown="RadioRoller_MouseLeftButtonDown"
                                     MouseMove="RadioRoller_MouseMove"
                                     MouseLeftButtonUp="RadioRoller_MouseLeftButtonUp"
                                     MouseWheel="RadioRoller_MouseWheel">
                                 <Grid>
-                                    <Canvas Width="900" Height="24" HorizontalAlignment="Left">
+                                    <Canvas Width="900" Height="27" HorizontalAlignment="Left">
                                         <Canvas.RenderTransform>
                                             <TranslateTransform x:Name="RadioRollerShift" />
                                         </Canvas.RenderTransform>
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="105" Height="24" Canvas.Left="0" />
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="105" Height="24" Canvas.Left="105" RenderTransformOrigin="0.5,0.5">
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="120" Height="27" Canvas.Left="0" />
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="120" Height="27" Canvas.Left="120" RenderTransformOrigin="0.5,0.5">
                                             <Image.RenderTransform><ScaleTransform ScaleX="-1" /></Image.RenderTransform>
                                         </Image>
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="105" Height="24" Canvas.Left="210" />
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="105" Height="24" Canvas.Left="315" RenderTransformOrigin="0.5,0.5"><Image.RenderTransform><ScaleTransform ScaleX="-1" /></Image.RenderTransform></Image>
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="105" Height="24" Canvas.Left="420" />
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="105" Height="24" Canvas.Left="525" RenderTransformOrigin="0.5,0.5"><Image.RenderTransform><ScaleTransform ScaleX="-1" /></Image.RenderTransform></Image>
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="120" Height="27" Canvas.Left="240" />
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="120" Height="27" Canvas.Left="360" RenderTransformOrigin="0.5,0.5"><Image.RenderTransform><ScaleTransform ScaleX="-1" /></Image.RenderTransform></Image>
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="120" Height="27" Canvas.Left="480" />
+                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="120" Height="27" Canvas.Left="600" RenderTransformOrigin="0.5,0.5"><Image.RenderTransform><ScaleTransform ScaleX="-1" /></Image.RenderTransform></Image>
                                     </Canvas>
                                     <Rectangle Fill="#55000000" HorizontalAlignment="Left" Width="26" />
                                     <Rectangle Fill="#55000000" HorizontalAlignment="Right" Width="26" />
                                 </Grid>
                             </Border>
                             <Grid Margin="0,4,0,0">
-                                <Button HorizontalAlignment="Left" Width="45" Height="18" Style="{StaticResource RadioFlatButtonStyle}"
+                                <Button HorizontalAlignment="Left" Width="51" Height="21" Style="{StaticResource RadioFlatButtonStyle}"
                                         Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}" ToolTip="아래로 튜닝"
                                         Command="{Binding RadioTuneStepCommand}" CommandParameter="-0.1">
                                     <Image Source="{DynamicResource SkinRadioArrowLeft}" Stretch="Uniform" />
                                 </Button>
                                 <TextBlock Text="TUNE" Style="{StaticResource RadioGreenTextStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           FontSize="8" FontWeight="SemiBold"
+                                           FontSize="9" FontWeight="SemiBold"
                                            Foreground="{StaticResource RackMutedBrush}" />
-                                <Button HorizontalAlignment="Right" Width="45" Height="18" Style="{StaticResource RadioFlatButtonStyle}"
+                                <Button HorizontalAlignment="Right" Width="51" Height="21" Style="{StaticResource RadioFlatButtonStyle}"
                                         Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}" ToolTip="위로 튜닝"
                                         Command="{Binding RadioTuneStepCommand}" CommandParameter="0.1">
                                     <Image Source="{DynamicResource SkinRadioArrowRight}" Stretch="Uniform" />
