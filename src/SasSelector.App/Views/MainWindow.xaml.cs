@@ -458,7 +458,7 @@ public partial class MainWindow : Window
         ApplyNeedleX();
     }
 
-    private double _tuningAngle = -55;
+    private double _tuningAngle = 55;
 
     private void ApplyNeedleX()
     {
@@ -470,8 +470,8 @@ public partial class MainWindow : Window
             double cy = RadioDialCanvas.ActualHeight * RadioTuningPivotY;
             double len = RadioDialCanvas.ActualHeight * RadioTuningNeedleLength;
             double detune = vm2.RadioNearestFrequency is double nf ? vm2.RadioFrequency - nf : 0;
-            double target = vm2.RadioLocked ? 0 : Math.Abs(detune) > 3 ? -55 : Math.Clamp(detune / 3.0 * 55, -55, 55);
-            _tuningAngle += (target - _tuningAngle) * 0.08;
+            double target = vm2.RadioLocked ? 0 : Math.Abs(detune) > 3 ? 55 : Math.Clamp(-Math.Sign(detune) * Math.Pow(Math.Abs(detune) / 3.0, 0.6) * 55, -55, 55);
+            _tuningAngle = vm2.RadioLocked ? 0 : _tuningAngle + (target - _tuningAngle) * 0.12;
             double angle = _tuningAngle;
             RadioTuningNeedle.X1 = cx;
             RadioTuningNeedle.Y1 = cy;
