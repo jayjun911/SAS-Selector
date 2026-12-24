@@ -472,7 +472,7 @@ public partial class MainWindow : Window
             double len = RadioDialCanvas.ActualHeight * RadioTuningNeedleLength;
             double detune = vm2.RadioNearestFrequency is double nf ? vm2.RadioFrequency - nf : 0;
             _tuningTarget = vm2.RadioLocked ? 0 : Math.Abs(detune) > 0.3 ? 60 : -detune / 0.3 * 60;
-            _tuningAngle = vm2.RadioLocked ? 0 : _tuningAngle + (_tuningTarget - _tuningAngle) * 0.12;
+            _tuningAngle = vm2.RadioLocked ? 0 : _tuningAngle + (_tuningTarget - _tuningAngle) * 0.05;
             double angle = _tuningAngle;
             RadioTuningNeedle.X1 = cx;
             RadioTuningNeedle.Y1 = cy;
