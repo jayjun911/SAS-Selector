@@ -836,7 +836,7 @@
                             </Popup>
                             <Button Width="44" Height="24" Margin="6,0,0,0" Style="{StaticResource RadioFlatButtonStyle}"
                                     ToolTip="라디오 설정" Click="RadioSettings_Click">
-                                <Border Background="#15171B" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="3" Width="44" Height="24" Margin="6,0,0,0">
+                                <Border Background="#15171B" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="3" Width="44" Height="24">
                                     <TextBlock Text="⚙" HorizontalAlignment="Center" VerticalAlignment="Center"
                                                FontSize="13" Foreground="{StaticResource RackTextBrush}" />
                                 </Border>
