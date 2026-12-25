@@ -19,7 +19,14 @@
 
     <Window.ContextMenu>
         <ContextMenu>
+            <MenuItem Header="항상 위" IsCheckable="True" IsChecked="{Binding AlwaysOnTop, Mode=OneWay}" Click="ToggleAlwaysOnTop_Click" />
+            <MenuItem Header="메인 설정" Click="MainSettings_Click" />
+            <MenuItem Header="라디오 설정" Click="RadioSettings_Click" />
+            <Separator />
             <MenuItem Header="최소화" Click="Minimize_Click" />
+            <MenuItem Header="트레이로 최소화" Click="MinimizeToTray_Click" />
+            <MenuItem Header="업데이트 확인" Click="UpdateCheck_Click" />
+            <Separator />
             <MenuItem Header="종료" Click="Exit_Click" />
         </ContextMenu>
     </Window.ContextMenu>
@@ -688,14 +695,14 @@
                     </Grid>
 
                     <!-- Status row -->
-                    <Grid Grid.Row="1" Margin="0,4,0,0" Opacity="{Binding RadioPowerOpacity}">
+                    <Grid Grid.Row="1" Margin="0,4,0,0" Opacity="{Binding RadioPowerOpacity}" IsEnabled="{Binding RadioControlsEnabled}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="22,0,0,0">
                             <Ellipse x:Name="RadioTuningLamp" Width="9" Height="9" Margin="2,0,5,0" VerticalAlignment="Center">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
                                         <Setter Property="Fill" Value="#33373D" />
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding RadioLocked}" Value="True">
+                                            <DataTrigger Binding="{Binding RadioLampLit}" Value="True">
                                                 <Setter Property="Fill" Value="#2E9BFF" />
                                                 <Setter Property="Effect">
                                                     <Setter.Value>
@@ -714,7 +721,7 @@
                                     <Style TargetType="Ellipse">
                                         <Setter Property="Fill" Value="#33373D" />
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding RadioLocked}" Value="True">
+                                            <DataTrigger Binding="{Binding RadioLampLit}" Value="True">
                                                 <Setter Property="Fill" Value="#E83A1E" />
                                                 <Setter Property="Effect">
                                                     <Setter.Value>
@@ -743,9 +750,13 @@
                                 <Border.Style>
                                     <Style TargetType="Border">
                                         <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsDlnaCasting}" Value="True">
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsDlnaCasting}" Value="True" />
+                                                    <Condition Binding="{Binding RadioPowerOn}" Value="True" />
+                                                </MultiDataTrigger.Conditions>
                                                 <Setter Property="BorderBrush" Value="#2E9BFF" />
-                                                <DataTrigger.EnterActions>
+                                                <MultiDataTrigger.EnterActions>
                                                     <BeginStoryboard x:Name="RadioDlnaGlowStoryboard">
                                                         <Storyboard>
                                                             <DoubleAnimation Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)"
@@ -753,11 +764,11 @@
                                                                              AutoReverse="True" RepeatBehavior="Forever" />
                                                         </Storyboard>
                                                     </BeginStoryboard>
-                                                </DataTrigger.EnterActions>
-                                                <DataTrigger.ExitActions>
+                                                </MultiDataTrigger.EnterActions>
+                                                <MultiDataTrigger.ExitActions>
                                                     <RemoveStoryboard BeginStoryboardName="RadioDlnaGlowStoryboard" />
-                                                </DataTrigger.ExitActions>
-                                            </DataTrigger>
+                                                </MultiDataTrigger.ExitActions>
+                                            </MultiDataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Border.Style>
@@ -834,7 +845,7 @@
                     </Grid>
 
                     <!-- Bottom row: VU, presets, roller -->
-                    <Grid Grid.Row="2" Margin="0,4,0,0" Opacity="{Binding RadioPowerOpacity}">
+                    <Grid Grid.Row="2" Margin="0,4,0,0" Opacity="{Binding RadioPowerOpacity}" IsEnabled="{Binding RadioControlsEnabled}">
                         <Grid x:Name="RadioVuHost" Width="232" Height="78" Margin="16,0,0,8" HorizontalAlignment="Left" VerticalAlignment="Center">
                             <Image Source="{DynamicResource SkinRadioVu}" Stretch="Fill" />
                             <Canvas Background="Transparent">
@@ -860,14 +871,9 @@
                                 <DataTemplate>
                                     <StackPanel Margin="5,0">
                                         <Button Width="48" Height="48" Style="{StaticResource RadioFlatButtonStyle}" Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}"
-                                                ToolTip="{Binding TooltipText}"
-                                                Command="{Binding DataContext.RadioPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                CommandParameter="{Binding Slot}">
-                                            <Button.InputBindings>
-                                                <MouseBinding MouseAction="RightClick"
-                                                              Command="{Binding DataContext.SaveRadioPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                              CommandParameter="{Binding Slot}" />
-                                            </Button.InputBindings>
+                                                ToolTip="{Binding TooltipText}" Tag="{Binding Slot}"
+                                                PreviewMouseLeftButtonDown="RadioPreset_PreviewMouseLeftButtonDown"
+                                                PreviewMouseLeftButtonUp="RadioPreset_PreviewMouseLeftButtonUp">
                                             <Image Width="44" Height="44">
                                                 <Image.Style>
                                                     <Style TargetType="Image">
@@ -876,9 +882,13 @@
                                                             <DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType=Button}}" Value="True">
                                                                 <Setter Property="Source" Value="{DynamicResource SkinRadioPresetDown}" />
                                                             </DataTrigger>
-                                                            <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                            <MultiDataTrigger>
+                                                                <MultiDataTrigger.Conditions>
+                                                                    <Condition Binding="{Binding IsActive}" Value="True" />
+                                                                    <Condition Binding="{Binding DataContext.RadioPowerOn, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                                                                </MultiDataTrigger.Conditions>
                                                                 <Setter Property="Source" Value="{DynamicResource SkinRadioPresetDown}" />
-                                                            </DataTrigger>
+                                                            </MultiDataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
                                                 </Image.Style>
@@ -916,16 +926,18 @@
                             </Border>
                             <Grid Margin="0,4,0,0">
                                 <Button HorizontalAlignment="Left" Width="51" Height="21" Style="{StaticResource RadioFlatButtonStyle}"
-                                        Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}" ToolTip="아래로 튜닝"
-                                        Command="{Binding RadioTuneStepCommand}" CommandParameter="-0.1" Click="RadioArrowLeft_Click">
+                                        Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}" ToolTip="아래로 튜닝 (길게: 이전 방송국)" Tag="-1"
+                                        PreviewMouseLeftButtonDown="RadioArrow_PreviewMouseLeftButtonDown"
+                                        PreviewMouseLeftButtonUp="RadioArrow_PreviewMouseLeftButtonUp">
                                     <Image Stretch="Uniform"><Image.Style><Style TargetType="Image"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowLeft}" /><Style.Triggers><DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowLeftPressed}" /></DataTrigger></Style.Triggers></Style></Image.Style></Image>
                                 </Button>
                                 <TextBlock Text="TUNE" Style="{StaticResource RadioGreenTextStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                            FontSize="9" FontWeight="SemiBold"
                                            Foreground="{StaticResource RackMutedBrush}" />
                                 <Button HorizontalAlignment="Right" Width="51" Height="21" Style="{StaticResource RadioFlatButtonStyle}"
-                                        Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}" ToolTip="위로 튜닝"
-                                        Command="{Binding RadioTuneStepCommand}" CommandParameter="0.1" Click="RadioArrowRight_Click">
+                                        Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}" ToolTip="위로 튜닝 (길게: 다음 방송국)" Tag="1"
+                                        PreviewMouseLeftButtonDown="RadioArrow_PreviewMouseLeftButtonDown"
+                                        PreviewMouseLeftButtonUp="RadioArrow_PreviewMouseLeftButtonUp">
                                     <Image Stretch="Uniform"><Image.Style><Style TargetType="Image"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowRight}" /><Style.Triggers><DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowRightPressed}" /></DataTrigger></Style.Triggers></Style></Image.Style></Image>
                                 </Button>
                             </Grid>

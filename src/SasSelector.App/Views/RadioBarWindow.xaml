@@ -12,7 +12,7 @@
         </Grid.RowDefinitions>
         <Grid Grid.Row="0">
             <Image Source="{DynamicResource SkinRadioDial}" Stretch="Fill" />
-            <Canvas x:Name="BarDialCanvas" Background="Transparent"
+            <Canvas x:Name="BarDialCanvas" Background="Transparent" IsEnabled="{Binding RadioControlsEnabled}"
                     MouseLeftButtonDown="Dial_MouseLeftButtonDown"
                     MouseMove="Dial_MouseMove"
                     MouseLeftButtonUp="Dial_MouseLeftButtonUp"
@@ -32,7 +32,7 @@
         <Grid Grid.Row="2" Margin="0,8,0,0">
             <Image x:Name="BarVuImage" Source="{DynamicResource SkinRadioVu}" Width="348" Height="120"
                    HorizontalAlignment="Left" Stretch="Fill" />
-            <ItemsControl ItemsSource="{Binding RadioPresets}" HorizontalAlignment="Center">
+            <ItemsControl ItemsSource="{Binding RadioPresets}" HorizontalAlignment="Center" IsEnabled="{Binding RadioControlsEnabled}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
                         <StackPanel Orientation="Horizontal" />
@@ -44,11 +44,6 @@
                             <Button Width="84" Height="84" Background="Transparent" BorderThickness="0"
                                     Command="{Binding DataContext.RadioPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                     CommandParameter="{Binding Slot}">
-                                <Button.InputBindings>
-                                    <MouseBinding MouseAction="RightClick"
-                                                  Command="{Binding DataContext.SaveRadioPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                  CommandParameter="{Binding Slot}" />
-                                </Button.InputBindings>
                                 <Image Source="{DynamicResource SkinRadioPreset}" Width="80" Height="80" />
                             </Button>
                             <TextBlock Text="{Binding Label}" HorizontalAlignment="Center" FontSize="15" />
@@ -57,11 +52,11 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
-                <Button Content="◀" Width="52" Height="44" FontSize="18"
+                <Button Content="◀" Width="52" Height="44" FontSize="18" IsEnabled="{Binding RadioControlsEnabled}"
                         Command="{Binding RadioTuneStepCommand}" CommandParameter="-0.1" />
-                <Button Content="{Binding RadioFrequencyText}" Width="140" Height="44" Margin="8,0" FontSize="18"
+                <Button Content="{Binding RadioFrequencyText}" Width="140" Height="44" Margin="8,0" FontSize="18" IsEnabled="{Binding RadioControlsEnabled}"
                         Command="{Binding ToggleRadioPlayCommand}" />
-                <Button Content="▶" Width="52" Height="44" FontSize="18"
+                <Button Content="▶" Width="52" Height="44" FontSize="18" IsEnabled="{Binding RadioControlsEnabled}"
                         Command="{Binding RadioTuneStepCommand}" CommandParameter="0.1" />
                 <Button Content="OFF" Width="70" Height="44" Margin="12,0,0,0"
                         Command="{Binding ToggleRadioPowerCommand}" />

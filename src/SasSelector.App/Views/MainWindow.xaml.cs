@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using SasSelector.App.Services;
 using SasSelector.Core.Models;
 using SasSelector.App.ViewModels;
@@ -35,6 +36,8 @@ public partial class MainWindow : Window
         InitializeComponent();
         PreviewMouseLeftButtonDown += OnWindowPreviewMouseLeftButtonDown;
         DataContext = viewModel;
+        if (ContextMenu is not null)
+            ContextMenu.DataContext = viewModel;
         _syncService = syncService;
         _configService = configService;
 
@@ -86,16 +89,35 @@ public partial class MainWindow : Window
 
     private void OnWindowContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
-        // Controls with their own right-click behaviour (e.g. radio FAV presets: right-click saves
-        // the current station) keep it; the window menu only opens on the plain rack surface.
+        // The window menu only opens on the plain rack surface, not over controls.
         if (IsInteractiveElement(Mouse.DirectlyOver as DependencyObject))
             e.Handled = true;
+    }
+
+    private void ToggleAlwaysOnTop_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.ToggleAlwaysOnTopCommand.Execute(null);
+    }
+
+    private void MainSettings_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm)
+            vm.OpenSettingsCommand.Execute(null);
+    }
+
+    private async void UpdateCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (Application.Current is App app)
+            await app.CheckForUpdatesAsync(interactive: true, owner: this);
     }
 
     private void Minimize_Click(object sender, RoutedEventArgs e)
     {
         WindowState = WindowState.Minimized;
     }
+
+    private void MinimizeToTray_Click(object sender, RoutedEventArgs e) => HideToTray();
 
     private void Exit_Click(object sender, RoutedEventArgs e)
     {
@@ -418,8 +440,95 @@ public partial class MainWindow : Window
     private double _needleTargetX = -1;
     private bool _needleAnimating;
 
-    private void RadioArrowLeft_Click(object sender, RoutedEventArgs e) => RadioArrowEffect(-1);
-    private void RadioArrowRight_Click(object sender, RoutedEventArgs e) => RadioArrowEffect(1);
+    // ----- Press-and-hold (arrow seek / preset save), ported from Lily Radio -----
+    // Short press keeps the original click action; holding past the threshold
+    // fires the hold action once and suppresses the click on release.
+    private DispatcherTimer? _holdTimer;
+    private bool _holdFired;
+    private Button? _holdButton;
+
+    private void StartHold(Button button, int thresholdMs, Action holdAction)
+    {
+        CancelHold();
+        _holdFired = false;
+        _holdButton = button;
+        _holdTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(thresholdMs) };
+        _holdTimer.Tick += (_, _) =>
+        {
+            CancelHold();
+            if (_holdButton is { IsMouseOver: true } && Mouse.LeftButton == MouseButtonState.Pressed)
+            {
+                _holdFired = true;
+                holdAction();
+            }
+        };
+        _holdTimer.Start();
+    }
+
+    private bool EndHold()
+    {
+        CancelHold();
+        _holdButton = null;
+        return _holdFired;
+    }
+
+    private void CancelHold()
+    {
+        _holdTimer?.Stop();
+        _holdTimer = null;
+    }
+
+    private void RadioArrow_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not Button button || DataContext is not MainViewModel vm || !vm.RadioPowerOn)
+            return;
+        int direction = int.Parse((string)button.Tag);
+        StartHold(button, 450, () =>
+        {
+            if (vm.SeekRadio(direction))
+                RadioArrowEffect(direction);
+        });
+    }
+
+    private void RadioArrow_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (EndHold())
+            return;
+        if (sender is not Button button || DataContext is not MainViewModel vm || !vm.RadioPowerOn)
+            return;
+        int direction = int.Parse((string)button.Tag);
+        vm.RadioTuneStepCommand.Execute(direction < 0 ? "-0.1" : "0.1");
+        RadioArrowEffect(direction);
+    }
+
+    private void RadioPreset_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not Button button || DataContext is not MainViewModel vm || !vm.RadioPowerOn)
+            return;
+        int slot = (int)button.Tag;
+        PlayRadioSound("dim-up.wav");
+        StartHold(button, 600, () => vm.AssignFavoriteFromPanel(slot, this));
+    }
+
+    private void RadioPreset_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (EndHold())
+            return;
+        if (sender is not Button button || DataContext is not MainViewModel vm || !vm.RadioPowerOn)
+            return;
+        vm.RadioPresetCommand.Execute((int)button.Tag);
+    }
+
+    private static void PlayRadioSound(string fileName)
+    {
+        try
+        {
+            var path = System.IO.Path.Combine(AppContext.BaseDirectory, "radio-noise", fileName);
+            if (System.IO.File.Exists(path))
+                new System.Media.SoundPlayer(path).Play();
+        }
+        catch { }
+    }
 
     private void RadioArrowEffect(int direction)
     {

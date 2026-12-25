@@ -223,3 +223,110 @@ public sealed class RadioStationCatalogTests
         }
     }
 }
+
+
+public sealed class RadioSeekTests
+{
+    private static List<RadioStation> Stations() =>
+    [
+        new() { Id = "89.1", Frequency = 89.1, Name = "Cool FM", Url = "https://example.com/891" },
+        new() { Id = "91.9", Frequency = 91.9, Name = "FM4U", Url = "https://example.com/919" },
+        new() { Id = "93.1", Frequency = 93.1, Name = "Classic FM", Url = "https://example.com/931" },
+        new() { Id = "93.9", Frequency = 93.9, Name = "CBS", Url = "https://example.com/939" },
+    ];
+
+    [Fact]
+    public void SeekFromLockedStation_MovesToNeighbour()
+    {
+        Assert.Equal("93.9", RadioSeek.Next(Stations(), 93.1, +1)?.Id);
+        Assert.Equal("91.9", RadioSeek.Next(Stations(), 93.1, -1)?.Id);
+    }
+
+    [Fact]
+    public void SeekBetweenStations_FindsNearestInDirection()
+    {
+        Assert.Equal("93.9", RadioSeek.Next(Stations(), 93.5, +1)?.Id);
+        Assert.Equal("93.1", RadioSeek.Next(Stations(), 93.5, -1)?.Id);
+    }
+
+    [Fact]
+    public void SeekAtBandEdge_ReturnsNullNoWrap()
+    {
+        Assert.Null(RadioSeek.Next(Stations(), 93.9, +1));
+        Assert.Null(RadioSeek.Next(Stations(), 89.1, -1));
+    }
+
+    [Fact]
+    public void SeekIgnoresInternetOnlyStations()
+    {
+        var webOnly = new List<RadioStation>
+        {
+            new() { Id = "i101", Frequency = 0, Name = "Web", Url = "https://example.com/web" },
+        };
+        Assert.Null(RadioSeek.Next(webOnly, 93.1, +1));
+        Assert.Null(RadioSeek.Next(webOnly, 93.1, -1));
+    }
+
+    [Fact]
+    public void AssignCandidate_WithinOneStepOnly()
+    {
+        Assert.Equal("93.1", RadioSeek.AssignCandidate(Stations(), 93.2)?.Id);
+        Assert.Equal("93.1", RadioSeek.AssignCandidate(Stations(), 93.0)?.Id);
+        Assert.Null(RadioSeek.AssignCandidate(Stations(), 93.5));
+    }
+}
+
+public sealed class FavoriteAssignTests
+{
+    private static List<string> Presets() => ["89.1", "", "93.1", "", "", "", "", "", "", ""];
+
+    [Fact]
+    public void NoStation_WhenCandidateMissing()
+    {
+        var d = FavoriteAssign.Decide(Presets(), 2, null);
+        Assert.Equal(FavoriteAssignKind.NoStation, d.Kind);
+    }
+
+    [Fact]
+    public void AlreadyInSlot_WhenSameStation()
+    {
+        var d = FavoriteAssign.Decide(Presets(), 1, "89.1");
+        Assert.Equal(FavoriteAssignKind.AlreadyInSlot, d.Kind);
+    }
+
+    [Fact]
+    public void Move_WhenStationInAnotherSlotAndTargetEmpty()
+    {
+        var d = FavoriteAssign.Decide(Presets(), 2, "89.1");
+        Assert.Equal(FavoriteAssignKind.Move, d.Kind);
+        Assert.Equal(1, d.ExistingSlot);
+        var applied = FavoriteAssign.Apply(Presets(), 2, "89.1", d);
+        Assert.Equal("", applied[0]);
+        Assert.Equal("89.1", applied[1]);
+    }
+
+    [Fact]
+    public void Overwrite_WhenTargetOccupied()
+    {
+        var d = FavoriteAssign.Decide(Presets(), 3, "91.9");
+        Assert.Equal(FavoriteAssignKind.Overwrite, d.Kind);
+        Assert.Equal("93.1", d.OccupantId);
+    }
+
+    [Fact]
+    public void MoveAndOverwrite_WhenBoth()
+    {
+        var d = FavoriteAssign.Decide(Presets(), 3, "89.1");
+        Assert.Equal(FavoriteAssignKind.MoveAndOverwrite, d.Kind);
+        var applied = FavoriteAssign.Apply(Presets(), 3, "89.1", d);
+        Assert.Equal("", applied[0]);
+        Assert.Equal("89.1", applied[2]);
+    }
+
+    [Fact]
+    public void Save_WhenEmptySlot()
+    {
+        var d = FavoriteAssign.Decide(Presets(), 2, "91.9");
+        Assert.Equal(FavoriteAssignKind.Save, d.Kind);
+    }
+}

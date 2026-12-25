@@ -81,6 +81,21 @@ public sealed partial class MainViewModel
 
     public string RadioFrequencyText => $"{RadioFrequency:0.0} MHz";
 
+    /// <summary>OFF disables every radio control except the OFF switch itself.</summary>
+    public bool RadioControlsEnabled => RadioPowerOn;
+
+    /// <summary>TUNING/STEREO lamps light only while powered on and locked.</summary>
+    public bool RadioLampLit => RadioLocked && RadioPowerOn;
+
+    partial void OnRadioPowerOnChanged(bool value)
+    {
+        OnPropertyChanged(nameof(RadioControlsEnabled));
+        OnPropertyChanged(nameof(RadioLampLit));
+    }
+
+    partial void OnRadioLockedChanged(bool value) =>
+        OnPropertyChanged(nameof(RadioLampLit));
+
     partial void OnRadioFrequencyChanged(double value) =>
         OnPropertyChanged(nameof(RadioFrequencyText));
 
@@ -244,13 +259,11 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private async Task RadioPresetAsync(int slot)
     {
+        if (!RadioPowerOn)
+            return;
         var station = PresetStation(slot);
         if (station is null)
             return;
-
-        // A preset press is a power-on action; the station start below follows it.
-        if (!RadioPowerOn)
-            await SetRadioPowerAsync(true, keepAlbumFace: false, startPlayback: false);
 
         if (!station.HasFrequency)
         {
@@ -296,21 +309,95 @@ public sealed partial class MainViewModel
         UpdateRadioTexts();
     }
 
-    /// <summary>Right-click a preset to store the current station (duplicates allowed).</summary>
-    [RelayCommand]
-    private void SaveRadioPreset(int slot)
+    /// <summary>
+    /// Arrow hold-seek to the previous/next real-frequency station. Returns
+    /// false when there is no station in that direction (band edge or
+    /// internet-only country). A DLNA cast switches station and keeps casting.
+    /// </summary>
+    public bool SeekRadio(int direction)
     {
-        var station = _webStation ?? _radioTuning?.Nearest;
-        if (station is null || slot < 1 || slot > 10)
-            return;
-        _configService.Update(c =>
+        if (!RadioPowerOn)
+            return false;
+        var station = RadioSeek.Next(_radioStations, RadioFrequency, direction);
+        if (station is null)
+            return false;
+        _ = PlayStationAsync(station);
+        return true;
+    }
+
+    private async Task PlayStationAsync(RadioStation station)
+    {
+        if (!station.HasFrequency)
         {
-            var presets = c.GetRadioPresets(_radioCountry).ToList();
-            presets[slot - 1] = station.EffectiveId;
-            c.SetRadioPresets(_radioCountry, presets);
-        });
+            await PlayWebStationAsync(station);
+            return;
+        }
+        if (_radioTuning is null)
+            return;
+        _webStation = null;
+        RadioDialNeedleVisible = true;
+        _radioTuning.SnapTo(station);
+        RadioFrequency = _radioTuning.Frequency;
+        if (IsDlnaCasting)
+        {
+            await SwitchDlnaStationAsync(station);
+            UpdateRadioTexts();
+            return;
+        }
+        await StartRadioAsync();
+    }
+
+    /// <summary>
+    /// Long-press on a preset slot: save the current station there, following
+    /// update.txt cases a-d (error / move / overwrite / silent save). The
+    /// candidate is the playing internet/DLNA station, else the nearest dial
+    /// station within one tuning step.
+    /// </summary>
+    public void AssignFavoriteFromPanel(int slot, Window owner)
+    {
+        if (!RadioPowerOn)
+            return;
+        var station = _webStation
+                      ?? (IsDlnaCasting ? _dlnaCast.Station : null)
+                      ?? RadioSeek.AssignCandidate(_radioStations, RadioFrequency);
+        var presets = _configService.Current.GetRadioPresets(_radioCountry);
+        var decision = FavoriteAssign.Decide(presets, slot, station?.EffectiveId);
+
+        switch (decision.Kind)
+        {
+            case FavoriteAssignKind.NoStation:
+                MessageBox.Show(owner, "지정 가능한 방송국이 없습니다.", "프리셋 저장",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            case FavoriteAssignKind.AlreadyInSlot:
+                MessageBox.Show(owner, $"'{station!.Name}'은(는) 이미 {slot}번 버튼에 지정되어 있습니다.",
+                    "프리셋 저장", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            case FavoriteAssignKind.Move:
+                if (MessageBox.Show(owner,
+                        $"해당 방송국은 {decision.ExistingSlot}번 버튼에 할당되어 있습니다. 옮길까요?",
+                        "프리셋 저장", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                    return;
+                break;
+            case FavoriteAssignKind.Overwrite:
+                if (MessageBox.Show(owner,
+                        $"{slot}번 버튼에 '{PresetStation(slot)?.Name ?? decision.OccupantId}'이(가) 있습니다. 덮어쓸까요?",
+                        "프리셋 저장", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                    return;
+                break;
+            case FavoriteAssignKind.MoveAndOverwrite:
+                if (MessageBox.Show(owner,
+                        $"해당 방송국은 {decision.ExistingSlot}번 버튼에 할당되어 있고, {slot}번 버튼에는 '{PresetStation(slot)?.Name ?? decision.OccupantId}'이(가) 있습니다. {slot}번으로 옮기고 덮어쓸까요?",
+                        "프리셋 저장", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+                    return;
+                break;
+            case FavoriteAssignKind.Save:
+                break;
+        }
+
+        var updated = FavoriteAssign.Apply(presets, slot, station!.EffectiveId, decision);
+        _configService.Update(c => c.SetRadioPresets(_radioCountry, updated));
         RefreshRadioPresets();
-        NotifyIfUiEnabled("라디오 프리셋 저장", $"{slot}번 · {station.Name}");
     }
 
     [RelayCommand]
@@ -333,10 +420,12 @@ public sealed partial class MainViewModel
                     await ToggleRadioPanelAsync();
                     break;
                 case ShortcutAction.RadioPlayToggle:
-                    await ToggleRadioPlayAsync();
+                    if (RadioPowerOn)
+                        await ToggleRadioPlayAsync();
                     break;
                 case >= ShortcutAction.RadioPreset1 and <= ShortcutAction.RadioPreset6:
-                    await RadioPresetAsync(action - ShortcutAction.RadioPreset1 + 1);
+                    if (RadioPowerOn)
+                        await RadioPresetAsync(action - ShortcutAction.RadioPreset1 + 1);
                     break;
             }
         });
@@ -345,7 +434,7 @@ public sealed partial class MainViewModel
     /// <summary>Dial drag/wheel entry point from the view (frequency in MHz).</summary>
     public void TuneRadioTo(double frequencyMHz)
     {
-        if (_radioTuning is null)
+        if (_radioTuning is null || !RadioPowerOn)
             return;
         _radioPausedInAlbum = false;
         _pausedWebStation = null;

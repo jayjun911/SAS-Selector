@@ -1,0 +1,13 @@
+- 양쪽 화살표: press and hold -> seek 기능으로 동작 prev / next 주파수 방송국까지 이동
+- 양쪽 화살표: 누를때 click 볼륨 up
+- McIntosh Skin: ON Light 살짝 더 밝고 크게 조절
+    이를 위한 asset은 C:\Code\lily-radio\assets\skins\McIntosh 에 최신으로 update해 두었음. 
+- Favorite Button: Long Press로 현재 주파수 저장
+    a) 현 주파수에 근접한 방송이 없다면 -> 지정 가능한 방송국이 없습니다. (에러 다이얼로그 출력)
+    b) 지정하려는 방송국이 다른 slot에 위치한다면. 해당 방송국은 N번 버튼에 할당 되어 있습니다 옮길까요 (Yes/No)
+        Yes선택하면 지정하고, 원래 버튼 Slot은 empty로 해제.  
+    c) 원래 assigned 되어 있다면 - 덮어쓸까요? 확인
+    d) 빈 곳이고, 방송이 맞다면 확인 없이 저장
+     
+- Off Button: 끄면 모든 control을 해제하고 DIM하게 / Text Color도 DIM하게
+- Context Menu: '항상 위', '설정', 최소화, 트레이로 최소화, '업데이트 확인' 메뉴
