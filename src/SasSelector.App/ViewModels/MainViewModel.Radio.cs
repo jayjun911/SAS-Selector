@@ -524,18 +524,22 @@ public sealed partial class MainViewModel
 
     private void RefreshRadioPresets()
     {
-        var activeStation = IsDlnaCasting ? _dlnaCast.Station : _radioEngine.Station;
-        var playing = RadioPlaying || IsDlnaCasting;
+        // The preset LED follows the dial lock immediately: tuning away from a
+        // favorite extinguishes it at once, tuning onto one lights it, without
+        // waiting for the dwell-filtered stream switch.
+        var activeStation = IsDlnaCasting
+            ? _dlnaCast.Station
+            : _webStation ?? (_radioTuning is { Locked: true } ? _radioTuning.Nearest : null);
         foreach (var item in RadioPresets)
         {
             var station = PresetStation(item.Slot);
             item.Label = station is null ? "—" : station.HasFrequency ? station.Frequency.ToString("0.0") : "WEB";
             item.TooltipText = station is null
-                ? "빈 프리셋 (우클릭: 현재 방송국 저장)"
+                ? "빈 프리셋 (길게 눌러 현재 방송국 저장)"
                 : station.HasFrequency
                     ? $"{station.Name} · {station.Frequency:0.0} MHz"
                     : $"{station.Name} · 인터넷";
-            item.IsActive = station is not null && playing && activeStation is not null &&
+            item.IsActive = station is not null && activeStation is not null &&
                             string.Equals(station.EffectiveId, activeStation.EffectiveId, StringComparison.OrdinalIgnoreCase);
         }
     }
