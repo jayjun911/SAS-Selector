@@ -59,7 +59,8 @@ public sealed partial class MainViewModel
     [ObservableProperty] private string _radioDisplayText = "FM RADIO";
     [ObservableProperty] private bool _radioLocked;
     [ObservableProperty] private bool _radioPlaying;
-    [ObservableProperty] private double _radioDimOpacity = 1.0;
+    [ObservableProperty] private bool _radioPowerOn;
+    [ObservableProperty] private double _radioPowerOpacity = 0.35;
     [ObservableProperty] private bool _radioDialNeedleVisible = true;
 
     // Country picker (items carry the stable country id + display name)
@@ -96,8 +97,10 @@ public sealed partial class MainViewModel
         RefreshRadioCountries();
         IsRadioOpen = cfg.RadioPanelOpen;
         _radioEngine.Volume = (float)cfg.RadioVolume;
-        RadioDimOpacity = DimOpacity(cfg.RadioDimLevel);
-        RadioDimmed = cfg.RadioDimLevel > 0;
+        // Startup is always OFF, even if the panel was left open. The legacy
+        // RadioDimLevel config value is intentionally ignored from now on.
+        RadioPowerOn = false;
+        RadioPowerOpacity = 0.35;
         _radioEngine.StateChanged += (_, _) =>
             Application.Current?.Dispatcher.BeginInvoke(UpdateRadioState);
         _dlnaCast.CastingChanged += (_, _) =>
@@ -111,10 +114,6 @@ public sealed partial class MainViewModel
                         ?? _radioFile.Countries.FirstOrDefault()?.Id
                         ?? RadioStationCatalog.DefaultCountryId;
         ApplyRadioCountry(countryId, cfg.RadioFrequency);
-
-        // Radio panel left open: resume playback at the saved frequency.
-        if (IsRadioOpen)
-            _ = StartRadioAsync();
     }
 
     /// <summary>First run / new country: seed favorites from the bundled country file defaults.</summary>
@@ -128,10 +127,6 @@ public sealed partial class MainViewModel
             cfg.SetRadioPresets(country.Id, defaults);
         }
     }
-
-    private static double DimOpacity(int level) => level > 0 ? 0.35 : 1.0;
-
-    [ObservableProperty] private bool _radioDimmed;
 
     private void RefreshRadioCountries()
     {
@@ -164,41 +159,86 @@ public sealed partial class MainViewModel
     }
 
     [RelayCommand]
-    private void ToggleRadioPanel()
+    private async Task ToggleRadioPanelAsync()
     {
-        IsRadioOpen = !IsRadioOpen;
-        _configService.Update(c => c.RadioPanelOpen = IsRadioOpen);
         if (IsRadioOpen)
         {
-            if (!_radioStarted && _radioTuning?.StreamCandidate is { } candidate)
-                _radioEngine.Prebuffer(candidate);
+            // Hiding the panel always turns the radio OFF. If it was already OFF
+            // (e.g. panel left open at startup), this only hides the panel.
+            IsRadioOpen = false;
+            _configService.Update(c => c.RadioPanelOpen = IsRadioOpen);
+            await SetRadioPowerAsync(false, keepAlbumFace: false);
             return;
         }
 
-        // RADIO 버튼 OFF: stop radio playback (and any prebuffer / DLNA cast) completely.
-        if (IsDlnaCasting)
-            _ = _dlnaCast.StopAsync();
-        if (RadioPlaying || _radioStarted)
-            StopRadio();
-        else
+        IsRadioOpen = true;
+        _configService.Update(c => c.RadioPanelOpen = IsRadioOpen);
+        await SetRadioPowerAsync(true, keepAlbumFace: false);
+    }
+
+    /// <summary>
+    /// Single radio power state behind the OFF switch, the RADIO panel button and
+    /// Album View Pause/Play. ON lights every radio control and starts playback;
+    /// OFF darkens every radio control and stops local playback, prebuffer and DLNA.
+    /// keepAlbumFace preserves the paused station on the Album face for resume.
+    /// </summary>
+    private async Task SetRadioPowerAsync(bool on, bool keepAlbumFace, bool startPlayback = true)
+    {
+        if (on)
         {
-            _radioPausedInAlbum = false;
-            _pausedWebStation = null;
-            RadioDialNeedleVisible = true;
+            bool changed = !RadioPowerOn;
+            RadioPowerOn = true;
+            RadioPowerOpacity = 1.0;
+            if (changed)
+                PlayRadioSwitchSound();
+            if (startPlayback)
+            {
+                if (_pausedWebStation is { } web)
+                    await PlayWebStationAsync(web);
+                else
+                    await StartRadioAsync();
+            }
+            UpdateRadioTexts();
+            return;
         }
-        _radioEngine.Stop();
+
+        bool wasOn = RadioPowerOn;
+        var pausedWeb = _webStation ?? _pausedWebStation
+            ?? (IsDlnaCasting && _dlnaCast.Station is { HasFrequency: false } castWeb ? castWeb : null);
+        RadioPowerOn = false;
+        RadioPowerOpacity = 0.35;
+        if (wasOn)
+            PlayRadioSwitchSound();
+        if (IsDlnaCasting)
+            await _dlnaCast.StopAsync();
+        StopRadio();
+        _radioEngine.Stop();   // also drops any prebuffer
+        if (keepAlbumFace)
+        {
+            _radioPausedInAlbum = true;
+            _pausedWebStation = pausedWeb;
+        }
         UpdateRadioTexts();
+    }
+
+    private static void PlayRadioSwitchSound()
+    {
+        try
+        {
+            var path = System.IO.Path.Combine(AppContext.BaseDirectory, "radio-noise", "dim-up.wav");
+            if (System.IO.File.Exists(path))
+                new System.Media.SoundPlayer(path).Play();
+        }
+        catch { }
     }
 
     [RelayCommand]
     private async Task ToggleRadioPlayAsync()
     {
-        if (RadioPlaying)
-        {
-            StopRadio();
-            return;
-        }
-        await StartRadioAsync();
+        if (RadioPowerOn)
+            await SetRadioPowerAsync(false, keepAlbumFace: AlbumView);
+        else
+            await SetRadioPowerAsync(true, keepAlbumFace: false);
     }
 
     [RelayCommand]
@@ -207,6 +247,10 @@ public sealed partial class MainViewModel
         var station = PresetStation(slot);
         if (station is null)
             return;
+
+        // A preset press is a power-on action; the station start below follows it.
+        if (!RadioPowerOn)
+            await SetRadioPowerAsync(true, keepAlbumFace: false, startPlayback: false);
 
         if (!station.HasFrequency)
         {
@@ -275,13 +319,8 @@ public sealed partial class MainViewModel
             System.Globalization.CultureInfo.InvariantCulture));
 
     [RelayCommand]
-    private void CycleRadioDim()
-    {
-        int level = _configService.Current.RadioDimLevel > 0 ? 0 : 1;
-        _configService.Update(c => c.RadioDimLevel = level);
-        RadioDimOpacity = DimOpacity(level);
-        RadioDimmed = level > 0;
-    }
+    private async Task ToggleRadioPowerAsync() =>
+        await SetRadioPowerAsync(!RadioPowerOn, keepAlbumFace: AlbumView);
 
     /// <summary>Global shortcut entry point (HotKeyManager event, any thread).</summary>
     public void HandleRadioShortcut(ShortcutAction action)
@@ -291,7 +330,7 @@ public sealed partial class MainViewModel
             switch (action)
             {
                 case ShortcutAction.RadioPanelToggle:
-                    ToggleRadioPanel();
+                    await ToggleRadioPanelAsync();
                     break;
                 case ShortcutAction.RadioPlayToggle:
                     await ToggleRadioPlayAsync();
@@ -335,7 +374,7 @@ public sealed partial class MainViewModel
         {
             if (_radioStarted)
                 _radioEngine.Start(candidate);
-            else if (IsRadioOpen)
+            else if (RadioPowerOn && IsRadioOpen)
                 _radioEngine.Prebuffer(candidate);
         }
     }
@@ -494,6 +533,7 @@ public sealed partial class MainViewModel
         if (country is null || string.IsNullOrWhiteSpace(country.Id) ||
             string.Equals(country.Id, _radioCountry, StringComparison.OrdinalIgnoreCase))
             return;
+        bool wasOn = RadioPowerOn;
         if (_dlnaCast.IsCasting)
             await _dlnaCast.StopAsync();
         if (RadioPlaying || _radioStarted)
@@ -502,6 +542,8 @@ public sealed partial class MainViewModel
         _pausedWebStation = null;
         _configService.Update(c => c.RadioCountry = country.Id);
         ApplyRadioCountry(country.Id, RadioFrequency);
+        if (wasOn)
+            await StartRadioAsync();
     }
 
     // ----- Radio library (settings window) -----
@@ -524,6 +566,7 @@ public sealed partial class MainViewModel
     /// <summary>Persists the edited library/favorites and makes the edited country the active one.</summary>
     public void SaveRadioLibrary(RadioStationsFile file, Dictionary<string, List<string>> favorites, string activeCountry)
     {
+        bool wasOn = RadioPowerOn;
         if (RadioPlaying || _radioStarted)
             StopRadio();
         if (_dlnaCast.IsCasting)
@@ -542,11 +585,14 @@ public sealed partial class MainViewModel
         _radioPausedInAlbum = false;
         _pausedWebStation = null;
         ApplyRadioCountry(activeCountry, RadioFrequency);
+        if (wasOn)
+            _ = StartRadioAsync();
     }
 
     /// <summary>Settings Reset button: drops the country's user overlay and restores bundled stations/favorites.</summary>
     public void ResetRadioCountry(string countryId)
     {
+        bool wasOn = RadioPowerOn;
         if (RadioPlaying || _radioStarted)
             StopRadio();
         if (_dlnaCast.IsCasting)
@@ -572,6 +618,8 @@ public sealed partial class MainViewModel
                       ?? _radioFile.Countries.FirstOrDefault()?.Id
                       ?? RadioStationCatalog.DefaultCountryId;
         ApplyRadioCountry(targetId, RadioFrequency);
+        if (wasOn)
+            _ = StartRadioAsync();
     }
 
     // ----- DLNA casting -----
@@ -621,6 +669,9 @@ public sealed partial class MainViewModel
             return;
         }
 
+        if (!RadioPowerOn)
+            await SetRadioPowerAsync(true, keepAlbumFace: AlbumView, startPlayback: false);
+
         // Local playback stops; the renderer plays the station itself (no noise/detune; VU parks).
         if (RadioPlaying || _radioStarted)
             StopRadio();
@@ -645,8 +696,17 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private async Task StopDlnaCastAsync()
     {
+        var station = _dlnaCast.Station;
         await _dlnaCast.StopAsync();
         OnDlnaCastingChanged();
+        // Power is still ON: fall back to local playback instead of silence.
+        if (RadioPowerOn)
+        {
+            if (station is { HasFrequency: false })
+                await PlayWebStationAsync(station);
+            else
+                await StartRadioAsync();
+        }
     }
 
     private async Task SwitchDlnaStationAsync(RadioStation station)

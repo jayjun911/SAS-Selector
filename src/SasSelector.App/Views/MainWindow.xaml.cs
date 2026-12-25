@@ -443,17 +443,6 @@ public partial class MainWindow : Window
         RadioRollerShift.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, anim);
     }
 
-    private void RadioDim_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            var path = System.IO.Path.Combine(AppContext.BaseDirectory, "radio-noise", "dim-up.wav");
-            if (System.IO.File.Exists(path))
-                new System.Media.SoundPlayer(path).Play();
-        }
-        catch { }
-    }
-
     private void RadioSettings_Click(object sender, RoutedEventArgs e) { if (DataContext is MainViewModel vm) new RadioSettingsWindow(vm){Owner=this}.ShowDialog(); }
 
     private void RadioDialCanvas_SizeChanged(object sender, SizeChangedEventArgs e)

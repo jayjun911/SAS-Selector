@@ -649,13 +649,13 @@
                         <RowDefinition Height="92" />
                     </Grid.RowDefinitions>
 
-                    <!-- FM dial (backlit face, not touchable) + DIM toggle -->
+                    <!-- FM dial (backlit face, not touchable) + OFF power toggle -->
                     <Grid Grid.Row="0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="46" />
                         </Grid.ColumnDefinitions>
-                        <Grid Grid.Column="0" Opacity="{Binding RadioDimOpacity}">
+                        <Grid Grid.Column="0" Opacity="{Binding RadioPowerOpacity}">
                             <Image Source="{DynamicResource SkinRadioDial}" Stretch="Fill" />
                             <Canvas x:Name="RadioDialCanvas" Background="Transparent" SizeChanged="RadioDialCanvas_SizeChanged">
                                 <Line x:Name="RadioTuningNeedle" X1="0" Y1="0" X2="0" Y2="0" Stroke="#14161A" StrokeThickness="1.6" />
@@ -668,27 +668,27 @@
                         </Grid>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
                             <Button Width="34" Height="58" Style="{StaticResource RadioFlatButtonStyle}" Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}"
-                                    ToolTip="DIM: 다이얼/VU 밝기" Command="{Binding CycleRadioDimCommand}" Click="RadioDim_Click">
+                                    ToolTip="OFF: 라디오 전원" Command="{Binding ToggleRadioPowerCommand}">
                                 <Image Stretch="Uniform">
                                     <Image.Style>
                                         <Style TargetType="Image">
-                                            <Setter Property="Source" Value="{DynamicResource SkinRadioDimOn}" />
+                                            <Setter Property="Source" Value="{DynamicResource SkinRadioDimOff}" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding RadioDimmed}" Value="True">
-                                                    <Setter Property="Source" Value="{DynamicResource SkinRadioDimOff}" />
+                                                <DataTrigger Binding="{Binding RadioPowerOn}" Value="True">
+                                                    <Setter Property="Source" Value="{DynamicResource SkinRadioDimOn}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </Image.Style>
                                 </Image>
                             </Button>
-                            <TextBlock Text="DIM" Style="{StaticResource RadioGreenTextStyle}" HorizontalAlignment="Center" FontSize="10" FontWeight="SemiBold"
+                            <TextBlock Text="OFF" Style="{StaticResource RadioGreenTextStyle}" HorizontalAlignment="Center" FontSize="10" FontWeight="SemiBold"
                                        Foreground="{StaticResource RackMutedBrush}" />
                         </StackPanel>
                     </Grid>
 
                     <!-- Status row -->
-                    <Grid Grid.Row="1" Margin="0,4,0,0">
+                    <Grid Grid.Row="1" Margin="0,4,0,0" Opacity="{Binding RadioPowerOpacity}">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="22,0,0,0">
                             <Ellipse x:Name="RadioTuningLamp" Width="9" Height="9" Margin="2,0,5,0" VerticalAlignment="Center">
                                 <Ellipse.Style>
@@ -834,9 +834,8 @@
                     </Grid>
 
                     <!-- Bottom row: VU, presets, roller -->
-                    <Grid Grid.Row="2" Margin="0,4,0,0">
-                        <Grid x:Name="RadioVuHost" Width="232" Height="78" Margin="16,0,0,8" HorizontalAlignment="Left" VerticalAlignment="Center"
-                              Opacity="{Binding RadioDimOpacity}">
+                    <Grid Grid.Row="2" Margin="0,4,0,0" Opacity="{Binding RadioPowerOpacity}">
+                        <Grid x:Name="RadioVuHost" Width="232" Height="78" Margin="16,0,0,8" HorizontalAlignment="Left" VerticalAlignment="Center">
                             <Image Source="{DynamicResource SkinRadioVu}" Stretch="Fill" />
                             <Canvas Background="Transparent">
                                 <Path x:Name="RadioVuHub" Fill="#14161A" Stroke="#3A3F47" StrokeThickness="1" />

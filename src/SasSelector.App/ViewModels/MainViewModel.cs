@@ -659,33 +659,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task ToggleMediaPlayPauseAsync()
     {
-        if (RadioPlaying && _radioStarted)
+        if ((RadioPlaying && _radioStarted) || IsDlnaCasting)
         {
-            var web = _webStation;
-            StopRadio();
-            if (AlbumView)
-            {
-                // Paused from Album View: keep the radio station on the album face and allow resume.
-                _radioPausedInAlbum = true;
-                _pausedWebStation = web;
-                ApplyMediaSnapshot(_mediaSnapshot);
-            }
+            // Album View Pause = radio OFF (switch down, sound, playback stopped),
+            // but the panel and Album face stay as they are for resume.
+            await SetRadioPowerAsync(false, keepAlbumFace: AlbumView);
             return;
         }
         if (_radioPausedInAlbum)
         {
-            var web = _pausedWebStation;
-            _radioPausedInAlbum = false;
-            _pausedWebStation = null;
-            if (web is not null)
-                await PlayWebStationAsync(web);
-            else
-                await StartRadioAsync();
+            await SetRadioPowerAsync(true, keepAlbumFace: false);
             return;
         }
         if (IsRadioOpen && !_mediaSnapshot.HasSession)
         {
-            await StartRadioAsync();
+            await SetRadioPowerAsync(true, keepAlbumFace: false);
             return;
         }
         var snapshot = _mediaSnapshot;

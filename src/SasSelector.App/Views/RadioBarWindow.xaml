@@ -4,7 +4,7 @@
         Title="FM RADIO"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
         Background="#0B0C0E" Foreground="#E8E6E3">
-    <Grid Margin="24,16" Opacity="{Binding RadioDimOpacity}">
+    <Grid Margin="24,16" Opacity="{Binding RadioPowerOpacity}">
         <Grid.RowDefinitions>
             <RowDefinition Height="*" />
             <RowDefinition Height="44" />
@@ -63,8 +63,8 @@
                         Command="{Binding ToggleRadioPlayCommand}" />
                 <Button Content="▶" Width="52" Height="44" FontSize="18"
                         Command="{Binding RadioTuneStepCommand}" CommandParameter="0.1" />
-                <Button Content="DIM" Width="70" Height="44" Margin="12,0,0,0"
-                        Command="{Binding CycleRadioDimCommand}" />
+                <Button Content="OFF" Width="70" Height="44" Margin="12,0,0,0"
+                        Command="{Binding ToggleRadioPowerCommand}" />
             </StackPanel>
         </Grid>
     </Grid>
