@@ -72,6 +72,9 @@ public sealed class RadioNeedleSpec
     public double[] TuningStepAnglesPositive { get; init; } = [20, 20, 20];
     public double TuningParkAngle { get; init; } = 60;
     public double TuningSmoothing { get; init; } = 0.05;
+    public string Layout { get; init; } = "rack";
+    public double PowerButtonWidth { get; init; } = 34;
+    public double PowerButtonHeight { get; init; } = 58;
 }
 
 /// <summary>스캔된 스킨(폴더). 폴더 이름 = Id = 표시명(오버라이드 가능).</summary>
@@ -89,6 +92,13 @@ public sealed class SkinInfo
     public string SelectedBgColor { get; set; } = "#3A2A10";
     public string SelectedGlowColor { get; set; } = "#C9962E";
     public double SelectedGlowOpacity { get; set; }
+    public string TextColor { get; set; } = "#E8E6E3";
+    public string MutedColor { get; set; } = "#9A9EA6";
+    public string LineColor { get; set; } = "#2A2D33";
+    public string SmallBgColor { get; set; } = "#15171B";
+    public string SmallHoverColor { get; set; } = "#23262C";
+    public double DisabledOpacity { get; set; } = 0.28;
+    public bool HasComboColors { get; set; }
     public override string ToString() => DisplayName;
 }
 
@@ -228,6 +238,13 @@ public sealed class SkinService : ISkinService, IDisposable
                     info.SelectedBgColor = Str(sel, "bg") ?? info.SelectedBgColor;
                     info.SelectedGlowColor = Str(sel, "glow") ?? info.SelectedGlowColor;
                     info.SelectedGlowOpacity = Num(sel, "glowOpacity") ?? info.SelectedGlowOpacity;
+                if (r.TryGetProperty("textColor", out var tc) && tc.ValueKind == JsonValueKind.String) info.TextColor = tc.GetString()!;
+                if (r.TryGetProperty("mutedColor", out var mc) && mc.ValueKind == JsonValueKind.String) info.MutedColor = mc.GetString()!;
+                if (r.TryGetProperty("lineColor", out var lc) && lc.ValueKind == JsonValueKind.String) info.LineColor = lc.GetString()!;
+                if (r.TryGetProperty("smallBg", out var sb) && sb.ValueKind == JsonValueKind.String) info.SmallBgColor = sb.GetString()!;
+                if (r.TryGetProperty("smallHover", out var sh) && sh.ValueKind == JsonValueKind.String) info.SmallHoverColor = sh.GetString()!;
+                if (r.TryGetProperty("disabledOpacity", out var dop) && dop.ValueKind == JsonValueKind.Number) info.DisabledOpacity = dop.GetDouble();
+                info.HasComboColors = r.TryGetProperty("textColor", out _);
                 }
             }
             catch { }
@@ -262,7 +279,10 @@ public sealed class SkinService : ISkinService, IDisposable
                     TuningStepAnglesNegative = r.TryGetProperty("tuningStepAnglesNegative", out var tsn) && tsn.ValueKind == System.Text.Json.JsonValueKind.Array ? tsn.EnumerateArray().Select(e => e.GetDouble()).ToArray() : [20, 20, 20],
                     TuningStepAnglesPositive = r.TryGetProperty("tuningStepAnglesPositive", out var tsp) && tsp.ValueKind == System.Text.Json.JsonValueKind.Array ? tsp.EnumerateArray().Select(e => e.GetDouble()).ToArray() : [20, 20, 20],
                     TuningParkAngle = Num(r, "tuningParkAngle") ?? 60,
-                    TuningSmoothing = Num(r, "tuningSmoothing") ?? 0.05
+                    TuningSmoothing = Num(r, "tuningSmoothing") ?? 0.05,
+                    Layout = Str(r, "layout") ?? "rack",
+                    PowerButtonWidth = Num(r, "powerButtonWidth") ?? 34,
+                    PowerButtonHeight = Num(r, "powerButtonHeight") ?? 58
                 };
             }
             catch { }
@@ -381,6 +401,50 @@ public sealed class SkinService : ISkinService, IDisposable
         res["SkinRadioTuningParkAngle"] = skin.Radio.TuningParkAngle;
         res["SkinRadioTuningSmoothing"] = skin.Radio.TuningSmoothing;
         res["SkinMorePanel"] = Load(d, "more-panel");
+        // Panel-layout skins (absolute placement over a full panel image).
+        res["SkinRadioPanel"] = Load(d, "radio-panel");
+        res["SkinVuNeedleImage"] = Load(d, "vu-needle");
+        res["SkinRadioKnob"] = Load(d, "radio-knob");
+        res["SkinRadioVuNeedleImage"] = Load(d, "radio-vu-needle");
+        res["SkinRadioDialNeedleImage"] = Load(d, "radio-dial-needle");
+        res["SkinRadioDisplay"] = Load(d, "radio-display");
+        res["SkinRadioLogo"] = Load(d, "radio-logo");
+        res["SkinRadioDialOff"] = Load(d, "radio-dial-off");
+        res["SkinRadioVuOff"] = Load(d, "radio-vu-off");
+        res["SkinRadioKnobLabel"] = Load(d, "radio-knob-label");
+        res["SkinRadioStepLabel"] = Load(d, "radio-step-label");
+        res["SkinRadioStepLeft"] = Load(d, "radio-step-left");
+        res["SkinRadioStepRight"] = Load(d, "radio-step-right");
+        res["SkinRadioStepDownLeft"] = Load(d, "radio-step-down-left");
+        res["SkinRadioStepDownRight"] = Load(d, "radio-step-down-right");
+        res["SkinLayoutPanel"] = string.Equals(skin.Radio.Layout, "panel", StringComparison.OrdinalIgnoreCase);
+        var lcdFont = Path.Combine(d, "DeltaDotumKR.ttf");
+        var presetFont = Path.Combine(d, "Orbitron.ttf");
+        res["SkinPresetFontFamily"] = File.Exists(presetFont)
+            ? new FontFamily(new Uri(Path.GetDirectoryName(presetFont) + "\\"), "./#Orbitron")
+            : new FontFamily("Segoe UI");
+        res["SkinDisplayFontFamily"] = File.Exists(lcdFont)
+            ? new FontFamily(new Uri(Path.GetDirectoryName(lcdFont) + "\\"), "./#DeltaDotumKR")
+            : new FontFamily("Segoe UI");
+        res["SkinTextBrush"] = Brush(skin.TextColor);
+        res["SkinMutedBrush"] = Brush(skin.MutedColor);
+        res["SkinLineBrush"] = Brush(skin.LineColor);
+        res["SkinSmallBgBrush"] = Brush(skin.SmallBgColor);
+        res["SkinSmallHoverBrush"] = Brush(skin.SmallHoverColor);
+        res["SkinDisabledOpacity"] = skin.DisabledOpacity;
+        {
+            var (surface, popup, line, text, muted) = skin.HasComboColors
+                ? (skin.SmallBgColor, skin.SmallBgColor, skin.LineColor, skin.TextColor, skin.MutedColor)
+                : ("#12151B", "#171A21", "#262B36", "#E8EAF0", "#8B93A5");
+            foreach (var dict in new[] { res }.Concat(res.MergedDictionaries))
+            {
+                dict["SurfaceAltBrush"] = Brush(surface);
+                dict["PopupBgBrush"] = Brush(popup);
+                dict["LineBrush"] = Brush(line);
+                dict["TextBrush"] = Brush(text);
+                dict["MutedBrush"] = Brush(muted);
+            }
+        }
 
         res["SkinLabelFont"] = LoadFont(d, skin.Style);
         res["SkinLabelBrush"] = Brush(skin.Style.Color);

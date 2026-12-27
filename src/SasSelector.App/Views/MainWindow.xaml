@@ -52,7 +52,7 @@
                 <Setter Property="Focusable" Value="False" />
                 <Setter Property="Cursor" Value="Hand" />
                 <Setter Property="Background" Value="#15171B" />
-                <Setter Property="Foreground" Value="{StaticResource RackTextBrush}" />
+                <Setter Property="Foreground" Value="{DynamicResource SkinTextBrush}" />
                 <Setter Property="BorderBrush" Value="{StaticResource RackLineBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Template">
@@ -66,6 +66,11 @@
                 </Setter>
             </Style>
 
+        <Style x:Key="SkinComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource DarkComboBoxStyle}">
+            <Setter Property="Background" Value="{DynamicResource SkinSmallBgBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SkinTextBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource SkinLineBrush}" />
+        </Style>
         <Style x:Key="RadioFlatButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
@@ -96,7 +101,7 @@
          NOTE: do not add MinHeight here. The window height is 180 x UiScale + chrome, so a fixed
          minimum above ~80% scale clamps the window and leaves a strip of background under the
          closed MORE drawer (the drawer looks half-open). -->
-    <Grid>
+    <Grid x:Name="RootGrid">
         <Grid.LayoutTransform>
             <ScaleTransform x:Name="RackScale" ScaleX="1" ScaleY="1" />
         </Grid.LayoutTransform>
@@ -111,21 +116,25 @@
             <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
 
+        <Border x:Name="PanelFrameBgLeft" Grid.Row="0" Grid.Column="0" Background="#C98A64" Visibility="Collapsed" />
+        <Border x:Name="PanelFrameBgRight" Grid.Row="0" Grid.Column="2" Background="#C98A64" Visibility="Collapsed" />
+        <Grid x:Name="MoreFrameOverlay" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="3" IsHitTestVisible="False" />
+        <Grid x:Name="TopFrameOverlay" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" IsHitTestVisible="False" />
         <!-- Optional per-skin left/right frame art (only when the skin ships panel-frame-*/more-frame-*). -->
-        <Image Grid.Row="0" Grid.Column="0" Source="{DynamicResource SkinPanelFrameLeft}" Width="{DynamicResource SkinFrameWidth}"
+        <Image RenderOptions.BitmapScalingMode="HighQuality" x:Name="PanelFrameLeft" Grid.Row="0" Grid.Column="0" Source="{DynamicResource SkinPanelFrameLeft}" Width="{DynamicResource SkinFrameWidth}"
                Stretch="Fill" VerticalAlignment="Stretch"
                Visibility="{Binding HasSkinFrame, Converter={StaticResource BoolToVis}}" />
-        <Image Grid.Row="1" Grid.Column="0" Source="{DynamicResource SkinMoreFrameLeft}" Width="{DynamicResource SkinFrameWidth}"
+        <Image RenderOptions.BitmapScalingMode="HighQuality" x:Name="MoreFrameLeft" Grid.Row="1" Grid.Column="0" Source="{DynamicResource SkinMoreFrameLeft}" Width="{DynamicResource SkinFrameWidth}"
                Stretch="Fill" VerticalAlignment="Stretch"
                Visibility="{Binding ShowMoreFrame, Converter={StaticResource BoolToVis}}" />
-        <Image Grid.Row="0" Grid.Column="2" Source="{DynamicResource SkinPanelFrameRight}" Width="{DynamicResource SkinFrameWidth}"
+        <Image RenderOptions.BitmapScalingMode="HighQuality" x:Name="PanelFrameRight" Grid.Row="0" Grid.Column="2" Source="{DynamicResource SkinPanelFrameRight}" Width="{DynamicResource SkinFrameWidth}"
                Stretch="Fill" VerticalAlignment="Stretch"
                Visibility="{Binding HasSkinFrame, Converter={StaticResource BoolToVis}}" />
-        <Image Grid.Row="1" Grid.Column="2" Source="{DynamicResource SkinMoreFrameRight}" Width="{DynamicResource SkinFrameWidth}"
+        <Image RenderOptions.BitmapScalingMode="HighQuality" x:Name="MoreFrameRight" Grid.Row="1" Grid.Column="2" Source="{DynamicResource SkinMoreFrameRight}" Width="{DynamicResource SkinFrameWidth}"
                Stretch="Fill" VerticalAlignment="Stretch"
                Visibility="{Binding ShowMoreFrame, Converter={StaticResource BoolToVis}}" />
 
-        <Border Grid.Row="0" Grid.Column="1" BorderBrush="#2A2D33" BorderThickness="0,0,0,1">
+        <Border x:Name="TopPanelBorder" Grid.Row="0" Grid.Column="1" BorderBrush="#2A2D33" BorderThickness="0,0,0,1">
             <Border.Background>
                 <ImageBrush ImageSource="{DynamicResource SkinBgPanel}" Stretch="Fill" />
             </Border.Background>
@@ -216,7 +225,7 @@
                      copy of the artwork stretched to fill - no BlurEffect / BitmapCache, which
                      kept the WPF render thread busy on software (RDP) rendering and could stall
                      the whole window. -->
-                <Grid Grid.Column="5" Grid.ColumnSpan="3" Margin="10,6,10,6" ClipToBounds="True"
+                <Grid x:Name="CenterOuter" Grid.Column="5" Grid.ColumnSpan="3" Margin="10,6,10,6" ClipToBounds="True"
                       Visibility="{Binding AlbumView, Converter={StaticResource BoolToVis}}">
                     <Image Source="{Binding AlbumArtBackdropSource}" Opacity="{Binding AlbumDimOpacity}" Stretch="UniformToFill"
                            RenderOptions.BitmapScalingMode="LowQuality" />
@@ -250,45 +259,57 @@
                                 <ColumnDefinition Width="185" />
                             </Grid.ColumnDefinitions>
 
-                            <Grid Grid.Column="0" Width="185" Height="92">
-                        <Image Style="{StaticResource RackVuFaceStyle}" />
+                            <Grid x:Name="VuLeftHost" Grid.Column="0" Width="185" Height="92">
+                        <Image RenderOptions.BitmapScalingMode="HighQuality" Style="{StaticResource RackVuFaceStyle}" />
                         <Canvas Style="{StaticResource RackVuNeedleStyle}">
-                            <Rectangle Width="{DynamicResource SkinNeedleWidth}" Height="{DynamicResource SkinNeedleLength}" Fill="{DynamicResource SkinNeedleBrush}"
+                            <Rectangle x:Name="TopNeedleLeft" Width="{DynamicResource SkinNeedleWidth}" Height="{DynamicResource SkinNeedleLength}" Fill="{DynamicResource SkinNeedleBrush}"
                                        Canvas.Left="{DynamicResource SkinNeedleLeft}" Canvas.Top="{DynamicResource SkinNeedleTop}" RenderTransformOrigin="0.5,1">
                                 <Rectangle.RenderTransform>
                                     <RotateTransform Angle="{Binding VuLeftAngle}" />
                                 </Rectangle.RenderTransform>
                             </Rectangle>
-                            <Ellipse Width="{DynamicResource SkinCapSize}" Height="{DynamicResource SkinCapSize}" Fill="{DynamicResource SkinNeedleBrush}" Canvas.Left="{DynamicResource SkinCapLeft}" Canvas.Top="{DynamicResource SkinCapTop}" />
+                            <Ellipse x:Name="TopCapLeft" Width="{DynamicResource SkinCapSize}" Height="{DynamicResource SkinCapSize}" Fill="{DynamicResource SkinNeedleBrush}" Canvas.Left="{DynamicResource SkinCapLeft}" Canvas.Top="{DynamicResource SkinCapTop}" />
+                        <Image x:Name="TopNeedleImageLeft" Source="{DynamicResource SkinVuNeedleImage}" Stretch="Uniform"
+                               RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed" RenderTransformOrigin="0.4995,0.7798">
+                            <Image.RenderTransform>
+                                <RotateTransform Angle="{Binding VuLeftAngle}" />
+                            </Image.RenderTransform>
+                        </Image>
                         </Canvas>
                     </Grid>
 
                     <!-- Skin logo + "media only" badge (app name) under it. The badge row is always
                          reserved (30 + 14 = 44 < 92 VU height) and the block keeps the logo on the same
                          baseline as before, so nothing shifts when the badge appears. -->
-                    <Grid Grid.Column="2" Width="100" VerticalAlignment="Center" Margin="0,14,0,0">
+                    <Grid x:Name="TopLogoHost" Grid.Column="2" Panel.ZIndex="10" Width="100" VerticalAlignment="Center" Margin="0,14,0,0">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="30" />
                             <RowDefinition Height="14" />
                         </Grid.RowDefinitions>
                         <Image Grid.Row="0" x:Name="RackLogoImage" Source="{Binding RackLogoSource}" Width="90" Height="30"
-                               Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                               Stretch="Uniform" VerticalAlignment="Center" HorizontalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" />
                         <TextBlock x:Name="MediaBadgeText" Grid.Row="1"
                                    Text="{Binding MediaExclusiveLabelText}"
                                    Style="{StaticResource RackMediaBadgeStyle}"
                                    ToolTip="PC 오디오는 이 기기로 나오지 않지만 미디어 세션이 재생 중입니다" />
                     </Grid>
 
-                    <Grid Grid.Column="4" Width="185" Height="92">
-                        <Image Style="{StaticResource RackVuFaceStyle}" />
+                    <Grid x:Name="VuRightHost" Grid.Column="4" Width="185" Height="92">
+                        <Image RenderOptions.BitmapScalingMode="HighQuality" Style="{StaticResource RackVuFaceStyle}" />
                         <Canvas Style="{StaticResource RackVuNeedleStyle}">
-                            <Rectangle Width="{DynamicResource SkinNeedleWidth}" Height="{DynamicResource SkinNeedleLength}" Fill="{DynamicResource SkinNeedleBrush}"
+                            <Rectangle x:Name="TopNeedleRight" Width="{DynamicResource SkinNeedleWidth}" Height="{DynamicResource SkinNeedleLength}" Fill="{DynamicResource SkinNeedleBrush}"
                                        Canvas.Left="{DynamicResource SkinNeedleLeft}" Canvas.Top="{DynamicResource SkinNeedleTop}" RenderTransformOrigin="0.5,1">
                                 <Rectangle.RenderTransform>
                                     <RotateTransform Angle="{Binding VuRightAngle}" />
                                 </Rectangle.RenderTransform>
                             </Rectangle>
-                            <Ellipse Width="{DynamicResource SkinCapSize}" Height="{DynamicResource SkinCapSize}" Fill="{DynamicResource SkinNeedleBrush}" Canvas.Left="{DynamicResource SkinCapLeft}" Canvas.Top="{DynamicResource SkinCapTop}" />
+                            <Ellipse x:Name="TopCapRight" Width="{DynamicResource SkinCapSize}" Height="{DynamicResource SkinCapSize}" Fill="{DynamicResource SkinNeedleBrush}" Canvas.Left="{DynamicResource SkinCapLeft}" Canvas.Top="{DynamicResource SkinCapTop}" />
+                        <Image x:Name="TopNeedleImageRight" Source="{DynamicResource SkinVuNeedleImage}" Stretch="Uniform"
+                               RenderOptions.BitmapScalingMode="HighQuality" Visibility="Collapsed" RenderTransformOrigin="0.4995,0.7798">
+                            <Image.RenderTransform>
+                                <RotateTransform Angle="{Binding VuRightAngle}" />
+                            </Image.RenderTransform>
+                        </Image>
                         </Canvas>
                     </Grid>
                     </Grid>
@@ -304,7 +325,7 @@
                             <!-- album art, placeholder and source-app badge (fills the section height) -->
                             <Grid Grid.Column="0" Width="156" Height="156">
                                 <Border CornerRadius="6" Background="#12151B" BorderBrush="#2A2D33" BorderThickness="1" />
-                                <Image Source="{Binding AlbumArtSource}" Opacity="{Binding AlbumDimOpacity}" Stretch="Uniform">
+                                <Image RenderOptions.BitmapScalingMode="HighQuality" Source="{Binding AlbumArtSource}" Opacity="{Binding AlbumDimOpacity}" Stretch="Uniform">
                                     <Image.Clip>
                                         <RectangleGeometry Rect="0,0,156,156" RadiusX="6" RadiusY="6" />
                                     </Image.Clip>
@@ -313,11 +334,11 @@
                                 <!-- no session / no artwork: skin logo (dims together with POWER OFF) -->
                                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
                                             Visibility="{Binding HasAlbumArt, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
-                                    <Image Source="{Binding RackLogoSource}" Height="28" Stretch="Uniform"
+                                    <Image RenderOptions.BitmapScalingMode="HighQuality" Source="{Binding RackLogoSource}" Height="28" Stretch="Uniform"
                                            HorizontalAlignment="Center" Opacity="0.9" />
                                     <TextBlock Text="재생 정보 없음" FontSize="11" Margin="0,6,0,0"
                                                HorizontalAlignment="Center"
-                                               Foreground="{StaticResource RackMutedBrush}" />
+                                               Foreground="{DynamicResource SkinMutedBrush}" />
                                 </StackPanel>
 
                                 <!-- source app chip: SPOTIFY / TIDAL / CHROME / EDGE ... -->
@@ -343,56 +364,56 @@
 
                                 <controls:MarqueeTextBlock Text="{Binding AlbumTitleText}"
                                                            FontSize="17" FontWeight="Bold" Height="22"
-                                                           Foreground="{StaticResource RackTextBrush}" />
+                                                           Foreground="{DynamicResource SkinTextBrush}" />
 
                                 <TextBlock Grid.Row="1" Text="{Binding AlbumArtistText}" FontSize="12.5" Margin="0,2,0,0"
                                            Foreground="#C6CAD2" TextTrimming="CharacterEllipsis"
                                            Visibility="{Binding AlbumArtistText, Converter={StaticResource StrToVis}}" />
 
                                 <TextBlock Grid.Row="2" Text="{Binding AlbumNameText}" FontSize="11.5" Margin="0,1,0,0"
-                                           Foreground="{StaticResource RackMutedBrush}" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource SkinMutedBrush}" TextTrimming="CharacterEllipsis"
                                            Visibility="{Binding AlbumNameText, Converter={StaticResource StrToVis}}" />
 
                                 <!-- transport sits ABOVE the progress bar -->
                                 <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center"
                                             Margin="0,8,0,2">
-                                    <Button Style="{StaticResource RackTransportButtonStyle}"
+                                    <Button Style="{StaticResource RackTransportButtonStyle}" Margin="14,0"
                                             ToolTip="이전 곡"
                                             IsEnabled="{Binding CanSkipPrevious}"
                                             Command="{Binding PreviousTrackCommand}"
                                             Visibility="{Binding CanSkipPrevious, Converter={StaticResource BoolToVis}}">
                                         <Path Data="M 0,0 H 2.6 V 12 H 0 Z M 11,0 L 3.6,6 L 11,12 Z"
                                               Width="12" Height="12" Stretch="Uniform"
-                                              Fill="{StaticResource RackTextBrush}" />
+                                              Fill="White" />
                                     </Button>
 
-                                    <Button Style="{StaticResource RackTransportButtonStyle}"
+                                    <Button Style="{StaticResource RackTransportButtonStyle}" Margin="14,0"
                                             ToolTip="일시정지"
                                             IsEnabled="{Binding CanTogglePlayPause}"
                                             Command="{Binding ToggleMediaPlayPauseCommand}"
                                             Visibility="{Binding IsMediaPlaying, Converter={StaticResource BoolToVis}}">
                                         <Path Data="M 0,0 H 3.2 V 12 H 0 Z M 6.4,0 H 9.6 V 12 H 6.4 Z"
                                               Width="10" Height="12" Stretch="Uniform"
-                                              Fill="{StaticResource RackTextBrush}" />
+                                              Fill="White" />
                                     </Button>
-                                    <Button Style="{StaticResource RackTransportButtonStyle}"
+                                    <Button Style="{StaticResource RackTransportButtonStyle}" Margin="14,0"
                                             ToolTip="재생"
                                             IsEnabled="{Binding CanTogglePlayPause}"
                                             Command="{Binding ToggleMediaPlayPauseCommand}"
                                             Visibility="{Binding IsMediaPlaying, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}">
                                         <Path Data="M 0,0 L 9,6 L 0,12 Z"
                                               Width="9" Height="12" Stretch="Uniform"
-                                              Fill="{StaticResource RackTextBrush}" />
+                                              Fill="White" />
                                     </Button>
 
-                                    <Button Style="{StaticResource RackTransportButtonStyle}"
+                                    <Button Style="{StaticResource RackTransportButtonStyle}" Margin="14,0"
                                             ToolTip="다음 곡"
                                             IsEnabled="{Binding CanSkipNext}"
                                             Command="{Binding NextTrackCommand}"
                                             Visibility="{Binding CanSkipNext, Converter={StaticResource BoolToVis}}">
                                         <Path Data="M 0,0 L 7.4,6 L 0,12 Z M 8.4,0 H 11 V 12 H 8.4 Z"
                                               Width="12" Height="12" Stretch="Uniform"
-                                              Fill="{StaticResource RackTextBrush}" />
+                                              Fill="White" />
                                     </Button>
                                 </StackPanel>
 
@@ -409,9 +430,9 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding MediaElapsedText}" FontSize="9.5"
-                                               Foreground="{StaticResource RackMutedBrush}" />
+                                               Foreground="{DynamicResource SkinMutedBrush}" />
                                     <TextBlock Grid.Column="1" Text="{Binding MediaDurationText}" FontSize="9.5"
-                                               Foreground="{StaticResource RackMutedBrush}" />
+                                               Foreground="{DynamicResource SkinMutedBrush}" />
                                 </Grid>
                             </Grid>
                         </Grid>
@@ -497,7 +518,7 @@
         </Border>
 
         <!-- ================= SOUND CHAIN DRAWER ================= -->
-        <Border Grid.Row="1" Grid.Column="1"
+        <Border x:Name="MorePanelBorder" Grid.Row="1" Grid.Column="1"
                 BorderBrush="#2A2D33"
                 BorderThickness="0,1,0,0"
                 Visibility="{Binding IsChainDrawerOpen, Converter={StaticResource BoolToVis}}">
@@ -505,7 +526,7 @@
             <Border.Background>
                 <ImageBrush ImageSource="{DynamicResource SkinMorePanel}" Stretch="Fill" />
             </Border.Background>
-            <StackPanel Margin="12,10">
+            <StackPanel x:Name="MoreStack" Margin="12,10">
 
                 <!-- TOP 5 chain profiles: lamp + name -->
                 <ItemsControl ItemsSource="{Binding TopQuickProfiles}">
@@ -522,8 +543,8 @@
                                         Tag="{Binding IsActive, Converter={StaticResource BoolToStr}}"
                                         Command="{Binding DataContext.ApplyQuickProfileCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                         CommandParameter="{Binding Id}" />
-                                <TextBlock Text="{Binding Name}" VerticalAlignment="Center" Margin="6,0,0,0"
-                                           FontSize="11" Foreground="{StaticResource RackTextBrush}" />
+                                <TextBlock Text="{Binding Name}" Tag="moreText" VerticalAlignment="Center" Margin="6,0,0,0"
+                                           FontSize="11" Foreground="{DynamicResource SkinTextBrush}" />
                             </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -533,7 +554,7 @@
                 <Grid Margin="0,10,0,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
                     <TextBlock Text="DISPLAY" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold"
-                               Foreground="{StaticResource RackMutedBrush}" Margin="0,0,6,0" />
+                               Foreground="{DynamicResource SkinMutedBrush}" Margin="0,0,6,0" />
                     <Button Style="{StaticResource RackSmallButtonStyle}" Content="FFT" IsEnabled="{Binding IsDisplayEnabled}"
                             Tag="{Binding CurrentDisplay, Converter={StaticResource EqToBoolStr}, ConverterParameter=Fft}"
                             Command="{Binding SelectDisplayCommand}" CommandParameter="Fft" />
@@ -556,7 +577,7 @@
                     <Border Style="{StaticResource RackSeparatorStyle}" Margin="10,0" />
 
                     <TextBlock Text="SUB" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold"
-                               Foreground="{StaticResource RackMutedBrush}" Margin="0,0,6,0" />
+                               Foreground="{DynamicResource SkinMutedBrush}" Margin="0,0,6,0" />
                     <Button Style="{StaticResource RackSmallButtonStyle}" Content="Subwoofer" IsEnabled="{Binding AreControlsEnabled}"
                             Tag="{Binding IsSubwooferOn, Converter={StaticResource BoolToStr}}"
                             Command="{Binding ToggleSubwooferCommand}" />
@@ -564,8 +585,8 @@
                     <Border Style="{StaticResource RackSeparatorStyle}" Margin="10,0" />
 
                     <TextBlock Text="PLAYBACK" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold"
-                               Foreground="{StaticResource RackMutedBrush}" Margin="0,0,6,0" />
-                    <ComboBox Width="260" Height="24" Style="{StaticResource DarkComboBoxStyle}"
+                               Foreground="{DynamicResource SkinMutedBrush}" Margin="0,0,6,0" />
+                    <ComboBox Width="260" Height="24" ToolTip="{Binding SelectedPlaybackDevice.FriendlyName}" Style="{StaticResource SkinComboBoxStyle}"
                               ItemsSource="{Binding PlaybackDevices}"
                               SelectedItem="{Binding SelectedPlaybackDevice, Mode=TwoWay}"
                               DisplayMemberPath="FriendlyName" />
@@ -573,7 +594,7 @@
 
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                         <TextBlock Text="WINDOW" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold"
-                                   Foreground="{StaticResource RackMutedBrush}" Margin="0,0,6,0" />
+                                   Foreground="{DynamicResource SkinMutedBrush}" Margin="0,0,6,0" />
                         <Button x:Name="AlwaysOnTopButton" Style="{StaticResource RackSmallButtonStyle}" Content="항상 위"
                                 ToolTip="항상 위 (Always on Top) — 랙 창을 다른 창 위에 고정"
                                 Tag="{Binding AlwaysOnTop, Converter={StaticResource BoolToStr}}"
@@ -581,8 +602,8 @@
                                 FontWeight="SemiBold" />
                         <Border Style="{StaticResource RackSeparatorStyle}" Margin="10,0" />
                         <TextBlock Text="SKIN" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold"
-                                   Foreground="{StaticResource RackMutedBrush}" Margin="0,0,6,0" />
-                        <ComboBox Width="130" Height="24" Style="{StaticResource DarkComboBoxStyle}"
+                                   Foreground="{DynamicResource SkinMutedBrush}" Margin="0,0,6,0" />
+                        <ComboBox Width="152" Height="24" Style="{StaticResource SkinComboBoxStyle}"
                                   ItemsSource="{Binding RackSkins}"
                                   SelectedItem="{Binding SelectedRackSkin, Mode=TwoWay}"
                                   DisplayMemberPath="DisplayName" />
@@ -601,7 +622,7 @@
                 <StackPanel Orientation="Horizontal" Margin="0,10,0,0" VerticalAlignment="Center"
                             Visibility="{Binding IsTestMode, Converter={StaticResource BoolToVis}}">
                     <TextBlock Text="TEST VIEW" VerticalAlignment="Center" FontSize="10" FontWeight="SemiBold"
-                               Foreground="{StaticResource RackMutedBrush}" Margin="0,0,6,0" />
+                               Foreground="{DynamicResource SkinMutedBrush}" Margin="0,0,6,0" />
                     <Button Style="{StaticResource RackSmallButtonStyle}" Content="OFF" IsEnabled="{Binding AreControlsEnabled}"
                             Tag="{Binding TestView, Converter={StaticResource EqToBoolStr}, ConverterParameter=Off}"
                             Command="{Binding SelectTestViewCommand}" CommandParameter="Off" />
@@ -626,17 +647,17 @@
 
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
                                 Visibility="{Binding ShowTestLevels, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{Binding LevelLeftTitle}" FontSize="10" Foreground="{StaticResource RackMutedBrush}" Margin="0,0,6,0" />
-                        <TextBlock Text="{Binding LevelLeftLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource RackTextBrush}" Margin="0,0,16,0" />
-                        <TextBlock Text="{Binding LevelRightTitle}" FontSize="10" Foreground="{StaticResource RackMutedBrush}" Margin="0,0,6,0" />
-                        <TextBlock Text="{Binding LevelRightLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{StaticResource RackTextBrush}" />
+                        <TextBlock Text="{Binding LevelLeftTitle}" FontSize="10" Foreground="{DynamicResource SkinMutedBrush}" Margin="0,0,6,0" />
+                        <TextBlock Text="{Binding LevelLeftLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource SkinTextBrush}" Margin="0,0,16,0" />
+                        <TextBlock Text="{Binding LevelRightTitle}" FontSize="10" Foreground="{DynamicResource SkinMutedBrush}" Margin="0,0,6,0" />
+                        <TextBlock Text="{Binding LevelRightLabel}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource SkinTextBrush}" />
                     </StackPanel>
                 </StackPanel>
             </StackPanel>
         </Border>
 
         <!-- ================= FM RADIO DRAWER ================= -->
-        <Border Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
+        <Border x:Name="RadioDrawer" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="3"
                 BorderBrush="#2A2D33" BorderThickness="0,1,0,0"
                 Background="#0B0C0E"
                 Visibility="{Binding IsRadioOpen, Converter={StaticResource BoolToVis}}">
@@ -646,8 +667,8 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Image Grid.Column="0" Source="{DynamicResource SkinRadioPillarLeft}" Width="{DynamicResource SkinFrameWidth}" Stretch="Fill" />
-                <Image Grid.Column="2" Source="{DynamicResource SkinRadioPillarRight}" Width="{DynamicResource SkinFrameWidth}" Stretch="Fill" />
+                <Image RenderOptions.BitmapScalingMode="HighQuality" Grid.Column="0" Source="{DynamicResource SkinRadioPillarLeft}" Width="{DynamicResource SkinFrameWidth}" Stretch="Fill" />
+                <Image RenderOptions.BitmapScalingMode="HighQuality" Grid.Column="2" Source="{DynamicResource SkinRadioPillarRight}" Width="{DynamicResource SkinFrameWidth}" Stretch="Fill" />
 
                 <Grid Grid.Column="1" Margin="10,8">
                     <Grid.RowDefinitions>
@@ -663,7 +684,7 @@
                             <ColumnDefinition Width="46" />
                         </Grid.ColumnDefinitions>
                         <Grid Grid.Column="0" Opacity="{Binding RadioPowerOpacity}">
-                            <Image Source="{DynamicResource SkinRadioDial}" Stretch="Fill" />
+                            <Image RenderOptions.BitmapScalingMode="HighQuality" Source="{DynamicResource SkinRadioDial}" Stretch="Fill" />
                             <Canvas x:Name="RadioDialCanvas" Background="Transparent" SizeChanged="RadioDialCanvas_SizeChanged">
                                 <Line x:Name="RadioTuningNeedle" X1="0" Y1="0" X2="0" Y2="0" Stroke="#14161A" StrokeThickness="1.6" />
                                 <Rectangle x:Name="RadioNeedleShadow1" Width="7" Height="104" Fill="#66000000" Visibility="{Binding RadioDialNeedleVisible, Converter={StaticResource BoolToVis}}" />
@@ -676,7 +697,7 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center">
                             <Button Width="34" Height="58" Style="{StaticResource RadioFlatButtonStyle}" Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}"
                                     ToolTip="OFF: 라디오 전원" Command="{Binding ToggleRadioPowerCommand}">
-                                <Image Stretch="Uniform">
+                                <Image RenderOptions.BitmapScalingMode="HighQuality" Stretch="Uniform">
                                     <Image.Style>
                                         <Style TargetType="Image">
                                             <Setter Property="Source" Value="{DynamicResource SkinRadioDimOff}" />
@@ -690,7 +711,7 @@
                                 </Image>
                             </Button>
                             <TextBlock Text="OFF" Style="{StaticResource RadioGreenTextStyle}" HorizontalAlignment="Center" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{StaticResource RackMutedBrush}" />
+                                       Foreground="{DynamicResource SkinMutedBrush}" />
                         </StackPanel>
                     </Grid>
 
@@ -715,7 +736,7 @@
                                 </Ellipse.Style>
                             </Ellipse>
                             <TextBlock x:Name="RadioTuningLabel" Text="TUNING" Style="{StaticResource RadioGreenTextStyle}" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{StaticResource RackMutedBrush}" Margin="0,0,14,0" VerticalAlignment="Center" />
+                                       Foreground="{DynamicResource SkinMutedBrush}" Margin="0,0,14,0" VerticalAlignment="Center" />
                             <Ellipse x:Name="RadioStereoLamp" Width="9" Height="9" Margin="0,0,5,0" VerticalAlignment="Center">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
@@ -734,7 +755,7 @@
                                 </Ellipse.Style>
                             </Ellipse>
                             <TextBlock x:Name="RadioStereoLabel" Text="STEREO" Style="{StaticResource RadioGreenTextStyle}" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{StaticResource RackMutedBrush}" Margin="0,0,0,0" VerticalAlignment="Center" />
+                                       Foreground="{DynamicResource SkinMutedBrush}" Margin="0,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                         <Border x:Name="RadioDisplayBox" Background="#101216" BorderBrush="#2A2D33" BorderThickness="1"
                                 Margin="190,0,266,0" Padding="10,0">
@@ -773,7 +794,7 @@
                                     </Style>
                                 </Border.Style>
                                 <TextBlock Text="DLNA" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                           FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource RackTextBrush}" />
+                                           FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource SkinTextBrush}" />
                             </Border>
                         </Button>
                         <Popup x:Name="RadioDlnaPopup" PlacementTarget="{Binding ElementName=RadioDlnaButton}" Placement="Bottom"
@@ -782,11 +803,11 @@
                             <Border Background="#101216" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="4" Padding="8" MinWidth="230">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,6">
-                                        <TextBlock Text="DLNA 출력 기기" Foreground="{StaticResource RackTextBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        <TextBlock Text="DLNA 출력 기기" Foreground="{DynamicResource SkinTextBrush}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
                                         <Button HorizontalAlignment="Right" Content="새로고침" Style="{StaticResource RackSmallButtonStyle}"
                                                 Command="{Binding RefreshDlnaDevicesCommand}" />
                                     </Grid>
-                                    <TextBlock Text="{Binding DlnaStatusText}" Foreground="{StaticResource RackMutedBrush}" FontSize="10" Margin="0,0,0,4" />
+                                    <TextBlock Text="{Binding DlnaStatusText}" Foreground="{DynamicResource SkinMutedBrush}" FontSize="10" Margin="0,0,0,4" />
                                     <ItemsControl ItemsSource="{Binding DlnaDevices}">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
@@ -794,8 +815,8 @@
                                                         Command="{Binding DataContext.CastToDlnaCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                         CommandParameter="{Binding}">
                                                     <StackPanel>
-                                                        <TextBlock Text="{Binding Name}" FontSize="11" Foreground="{StaticResource RackTextBrush}" />
-                                                        <TextBlock Text="{Binding Address}" FontSize="9.5" Foreground="{StaticResource RackMutedBrush}" />
+                                                        <TextBlock Text="{Binding Name}" FontSize="11" Foreground="{DynamicResource SkinTextBrush}" />
+                                                        <TextBlock Text="{Binding Address}" FontSize="9.5" Foreground="{DynamicResource SkinMutedBrush}" />
                                                     </StackPanel>
                                                 </Button>
                                             </DataTemplate>
@@ -804,7 +825,7 @@
                                     <Button Margin="0,6,0,0" Content="DLNA 중지" Style="{StaticResource RackSmallButtonStyle}"
                                             Command="{Binding StopDlnaCastCommand}"
                                             Visibility="{Binding IsDlnaCasting, Converter={StaticResource BoolToVis}}" />
-                                    <TextBlock Text="{Binding DlnaDeviceName, StringFormat=DLNA 재생 중: {0}}" Foreground="{StaticResource RackTextBrush}"
+                                    <TextBlock Text="{Binding DlnaDeviceName, StringFormat=DLNA 재생 중: {0}}" Foreground="{DynamicResource SkinTextBrush}"
                                                FontSize="10.5" Margin="0,6,0,0"
                                                Visibility="{Binding IsDlnaCasting, Converter={StaticResource BoolToVis}}" />
                                 </StackPanel>
@@ -815,7 +836,7 @@
                                     ToolTip="국가/지역 선택" Click="RadioCountry_Click">
                                 <Border Background="#15171B" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="3" Width="104" Height="24">
                                     <TextBlock Text="{Binding RadioCountryName}" Style="{StaticResource RadioGreenTextStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               FontSize="12" Foreground="{StaticResource RackTextBrush}" />
+                                               FontSize="12" Foreground="{DynamicResource SkinTextBrush}" />
                                 </Border>
                             </Button>
                             <Popup x:Name="RadioCountryPopup" PlacementTarget="{Binding ElementName=RadioCountryButton}" Placement="Bottom"
@@ -838,7 +859,7 @@
                                     ToolTip="라디오 설정" Click="RadioSettings_Click">
                                 <Border Background="#15171B" BorderBrush="#2A2D33" BorderThickness="1" CornerRadius="3" Width="44" Height="24">
                                     <TextBlock Text="⚙" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                               FontSize="13" Foreground="{StaticResource RackTextBrush}" />
+                                               FontSize="13" Foreground="{DynamicResource SkinTextBrush}" />
                                 </Border>
                             </Button>
                         </StackPanel>
@@ -847,7 +868,7 @@
                     <!-- Bottom row: VU, presets, roller -->
                     <Grid Grid.Row="2" Margin="0,4,0,0" Opacity="{Binding RadioPowerOpacity}" IsEnabled="{Binding RadioControlsEnabled}">
                         <Grid x:Name="RadioVuHost" Width="232" Height="78" Margin="16,0,0,8" HorizontalAlignment="Left" VerticalAlignment="Center">
-                            <Image Source="{DynamicResource SkinRadioVu}" Stretch="Fill" />
+                            <Image RenderOptions.BitmapScalingMode="HighQuality" Source="{DynamicResource SkinRadioVu}" Stretch="Fill" />
                             <Canvas Background="Transparent">
                                 <Path x:Name="RadioVuHub" Fill="#14161A" Stroke="#3A3F47" StrokeThickness="1" />
                                 <Line x:Name="RadioVuNeedle" X1="116" Y1="75" X2="116" Y2="10"
@@ -874,7 +895,7 @@
                                                 ToolTip="{Binding TooltipText}" Tag="{Binding Slot}"
                                                 PreviewMouseLeftButtonDown="RadioPreset_PreviewMouseLeftButtonDown"
                                                 PreviewMouseLeftButtonUp="RadioPreset_PreviewMouseLeftButtonUp">
-                                            <Image Width="44" Height="44">
+                                            <Image RenderOptions.BitmapScalingMode="HighQuality" Width="44" Height="44">
                                                 <Image.Style>
                                                     <Style TargetType="Image">
                                                         <Setter Property="Source" Value="{DynamicResource SkinRadioPreset}" />
@@ -911,14 +932,14 @@
                                         <Canvas.RenderTransform>
                                             <TranslateTransform x:Name="RadioRollerShift" X="-260" />
                                         </Canvas.RenderTransform>
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="130" Height="27" Canvas.Left="0" />
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="130" Height="27" Canvas.Left="130" RenderTransformOrigin="0.5,0.5">
+                                        <Image RenderOptions.BitmapScalingMode="HighQuality" Source="{DynamicResource SkinRadioRoller}" Width="130" Height="27" Canvas.Left="0" />
+                                        <Image RenderOptions.BitmapScalingMode="HighQuality" Source="{DynamicResource SkinRadioRoller}" Width="130" Height="27" Canvas.Left="130" RenderTransformOrigin="0.5,0.5">
                                             <Image.RenderTransform><ScaleTransform ScaleX="-1" /></Image.RenderTransform>
                                         </Image>
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="130" Height="27" Canvas.Left="260" />
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="130" Height="27" Canvas.Left="390" RenderTransformOrigin="0.5,0.5"><Image.RenderTransform><ScaleTransform ScaleX="-1" /></Image.RenderTransform></Image>
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="130" Height="27" Canvas.Left="520" />
-                                        <Image Source="{DynamicResource SkinRadioRoller}" Stretch="Fill" Width="130" Height="27" Canvas.Left="650" RenderTransformOrigin="0.5,0.5"><Image.RenderTransform><ScaleTransform ScaleX="-1" /></Image.RenderTransform></Image>
+                                        <Image RenderOptions.BitmapScalingMode="HighQuality" Source="{DynamicResource SkinRadioRoller}" Width="130" Height="27" Canvas.Left="260" />
+                                        <Image RenderOptions.BitmapScalingMode="HighQuality" Source="{DynamicResource SkinRadioRoller}" Width="130" Height="27" Canvas.Left="390" RenderTransformOrigin="0.5,0.5"><Image.RenderTransform><ScaleTransform ScaleX="-1" /></Image.RenderTransform></Image>
+                                        <Image RenderOptions.BitmapScalingMode="HighQuality" Source="{DynamicResource SkinRadioRoller}" Width="130" Height="27" Canvas.Left="520" />
+                                        <Image RenderOptions.BitmapScalingMode="HighQuality" Source="{DynamicResource SkinRadioRoller}" Width="130" Height="27" Canvas.Left="650" RenderTransformOrigin="0.5,0.5"><Image.RenderTransform><ScaleTransform ScaleX="-1" /></Image.RenderTransform></Image>
                                     </Canvas>
                                     <Rectangle HorizontalAlignment="Left" Width="36"><Rectangle.Fill><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#AA000000" Offset="0" /><GradientStop Color="#00000000" Offset="1" /></LinearGradientBrush></Rectangle.Fill></Rectangle>
                                     <Rectangle HorizontalAlignment="Right" Width="36"><Rectangle.Fill><LinearGradientBrush StartPoint="1,0" EndPoint="0,0"><GradientStop Color="#AA000000" Offset="0" /><GradientStop Color="#00000000" Offset="1" /></LinearGradientBrush></Rectangle.Fill></Rectangle>
@@ -929,16 +950,16 @@
                                         Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}" ToolTip="아래로 튜닝 (길게: 이전 방송국)" Tag="-1"
                                         PreviewMouseLeftButtonDown="RadioArrow_PreviewMouseLeftButtonDown"
                                         PreviewMouseLeftButtonUp="RadioArrow_PreviewMouseLeftButtonUp">
-                                    <Image Stretch="Uniform"><Image.Style><Style TargetType="Image"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowLeft}" /><Style.Triggers><DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowLeftPressed}" /></DataTrigger></Style.Triggers></Style></Image.Style></Image>
+                                    <Image RenderOptions.BitmapScalingMode="HighQuality" Stretch="Uniform"><Image.Style><Style TargetType="Image"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowLeft}" /><Style.Triggers><DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowLeftPressed}" /></DataTrigger></Style.Triggers></Style></Image.Style></Image>
                                 </Button>
                                 <TextBlock Text="TUNE" Style="{StaticResource RadioGreenTextStyle}" HorizontalAlignment="Center" VerticalAlignment="Center"
                                            FontSize="9" FontWeight="SemiBold"
-                                           Foreground="{StaticResource RackMutedBrush}" />
+                                           Foreground="{DynamicResource SkinMutedBrush}" />
                                 <Button HorizontalAlignment="Right" Width="51" Height="21" Style="{StaticResource RadioFlatButtonStyle}"
                                         Background="Transparent" BorderThickness="0" Focusable="False" FocusVisualStyle="{x:Null}" ToolTip="위로 튜닝 (길게: 다음 방송국)" Tag="1"
                                         PreviewMouseLeftButtonDown="RadioArrow_PreviewMouseLeftButtonDown"
                                         PreviewMouseLeftButtonUp="RadioArrow_PreviewMouseLeftButtonUp">
-                                    <Image Stretch="Uniform"><Image.Style><Style TargetType="Image"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowRight}" /><Style.Triggers><DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowRightPressed}" /></DataTrigger></Style.Triggers></Style></Image.Style></Image>
+                                    <Image RenderOptions.BitmapScalingMode="HighQuality" Stretch="Uniform"><Image.Style><Style TargetType="Image"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowRight}" /><Style.Triggers><DataTrigger Binding="{Binding IsPressed, RelativeSource={RelativeSource AncestorType=Button}}" Value="True"><Setter Property="Source" Value="{DynamicResource SkinRadioArrowRightPressed}" /></DataTrigger></Style.Triggers></Style></Image.Style></Image>
                                 </Button>
                             </Grid>
                         </StackPanel>

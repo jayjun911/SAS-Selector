@@ -1,0 +1,14 @@
+{
+  "layout": "panel",
+  "needleColor": "#FF5A1E",
+  "dial88X": 0.1373,
+  "dial108X": 0.8829,
+  "vuPivotX": 0.5,
+  "vuPivotY": 0.7,
+  "vuNeedleLength": 0.49,
+  "vuNeedleColor": "#14161A",
+  "vuNeedleWidth": 1.4,
+  "powerLabelVisible": false,
+  "powerButtonWidth": 46,
+  "powerButtonHeight": 46
+}

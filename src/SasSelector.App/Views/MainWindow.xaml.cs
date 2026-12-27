@@ -67,7 +67,7 @@ public partial class MainWindow : Window
         }
     }
 
-    private static bool IsInteractiveElement(DependencyObject? source)
+    private static bool IsInteractiveElement(DependencyObject? source, bool ignoreCanvas = false)
     {
         for (var current = source; current is not null && current is not Window; current = VisualTreeHelper.GetParent(current))
         {
@@ -82,7 +82,11 @@ public partial class MainWindow : Window
                 or System.Windows.Controls.MenuItem
                 or System.Windows.Controls.TabItem
                 or System.Windows.Controls.Canvas)
+            {
+                if (ignoreCanvas && current is System.Windows.Controls.Canvas)
+                    continue;
                 return true;
+            }
         }
         return false;
     }
@@ -90,7 +94,7 @@ public partial class MainWindow : Window
     private void OnWindowContextMenuOpening(object sender, ContextMenuEventArgs e)
     {
         // The window menu only opens on the plain rack surface, not over controls.
-        if (IsInteractiveElement(Mouse.DirectlyOver as DependencyObject))
+        if (IsInteractiveElement(Mouse.DirectlyOver as DependencyObject, ignoreCanvas: true))
             e.Handled = true;
     }
 
@@ -136,6 +140,7 @@ public partial class MainWindow : Window
         }
 
         ApplyRackScale();
+        ApplySkinLayout();
 
         InitAlbumView((DataContext as MainViewModel)?.AlbumView ?? false);
     }
@@ -150,8 +155,17 @@ public partial class MainWindow : Window
         else if (e.PropertyName == nameof(MainViewModel.AlbumView) && DataContext is MainViewModel vm)
             // Fixed: always crossfade, 1000 ms (selector removed from MORE per request).
             AnimateAlbumView(vm.AlbumView, AlbumTransitionKind.Crossfade, 1000);
-        else if (e.PropertyName is nameof(MainViewModel.RadioFrequency) or nameof(MainViewModel.IsRadioOpen) or nameof(MainViewModel.SelectedRackSkin))
+        else if (e.PropertyName == nameof(MainViewModel.SelectedRackSkin))
+        {
+            ApplySkinLayout();
+            ApplyRackScale();
             Dispatcher.BeginInvoke(PositionRadioNeedle);
+        }
+        else if (e.PropertyName is nameof(MainViewModel.RadioFrequency) or nameof(MainViewModel.IsRadioOpen))
+        {
+            Dispatcher.BeginInvoke(PositionRadioNeedle);
+            if (_panelMode) Dispatcher.BeginInvoke(PositionPanelNeedle);
+        }
     }
 
     private void EnsureAlbumTransforms()
@@ -203,6 +217,7 @@ public partial class MainWindow : Window
         AlbumViewPanel.Visibility = toAlbum ? Visibility.Visible : Visibility.Collapsed;
         VuView.IsHitTestVisible = !toAlbum;
         AlbumViewPanel.IsHitTestVisible = toAlbum;
+        TopLogoHost.Visibility = toAlbum ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void AnimateAlbumView(bool toAlbum, AlbumTransitionKind kind, int ms)
@@ -233,6 +248,7 @@ public partial class MainWindow : Window
 
         incoming.Visibility = Visibility.Visible;
         outgoing.Visibility = Visibility.Visible;
+        TopLogoHost.Visibility = toAlbum ? Visibility.Collapsed : Visibility.Visible;
         incoming.IsHitTestVisible = false;
         outgoing.IsHitTestVisible = false;
         Panel.SetZIndex(incoming, 1);
@@ -320,7 +336,10 @@ public partial class MainWindow : Window
         if (RackScale is null || Content is not FrameworkElement root || DataContext is not MainViewModel vm)
             return;
 
-        double requested = Math.Clamp(vm.UiScale, 0.6, 2.0);
+        // Dan panel natural width (1110) is narrower than rack skins (~1466);
+        // meet in the middle so skins look similar size at the same UiScale.
+        double skinFactor = IsPanelSkin ? 1.16 : 0.88;
+        double requested = Math.Clamp(vm.UiScale * skinFactor, 0.6, 2.0);
 
         // Natural (100%) size: measure untransformed once per change (cheap - two layout passes).
         RackScale.ScaleX = RackScale.ScaleY = 1;

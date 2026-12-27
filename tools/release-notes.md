@@ -1,4 +1,4 @@
-# S.A.S Selector v1.5.2 (Windows)
+# S.A.S Selector v1.6.0 (Windows)
 
 **S.A.S Selector (by HiFiDigi Club)** Windows 데스크톱 릴리스입니다.
 이번 릴리스에는 **Windows 설치본**만 포함됩니다.
@@ -6,6 +6,21 @@
 > 📖 Windows 상세 설명서: **[한글 사용설명서](docs/USER_GUIDE.ko.md)**
 
 ---
+
+## ✨ v1.6.0 변경 사항
+
+### 🎨 Dan Dagostino 스킨 (신규)
+- 전체 창 Dan Dagostino 패널 스킨 추가: 상단 VU 2개 + 로고, MORE 패널, 라디오 패널까지 하나의 실버/구리 패널로 통일
+- 상단 VU 바늘 이미지 적용(추 중심 피벗, ±43° 파킹), 앨범 모드에서는 로고 숨김
+- MORE 패널 컨트롤 하단 정렬, Orbitron 폰트 적용, 프로필 텍스트 정렬/크기/볼드/글로우 조절 가능
+- 스킨별 실시간 레이아웃 파일(`%APPDATA%\SAS-Selector\panel-layout.<스킨>.json`)로 VU/로고/프레임 위치를 저장 즉시 반영
+- Dan 스킨과 타 스킨의 표시 크기 균형 조정(같은 UI 크기에서 비슷한 폭)
+
+### 🖥️ UI
+- 라디오 패널 우클릭 메뉴 정상 동작
+- 앨범 뷰 prev/play/next 아이콘 흰색, 버튼 간격 확대
+- SKIN 콤보 폭 확대(스킨명 전체 표시), PLAYBACK 콤보 전체 장치명 툴팁
+- 패널 이미지 고품질 비트맵 스케일링
 
 ## ✨ v1.5.2 변경 사항
 
@@ -81,7 +96,7 @@
 
 | 플랫폼 | 배포 파일 | 비고 |
 | --- | --- | --- |
-| **Windows 10 / 11 (x64)** | **`SAS-Selector-Setup-1.5.2.exe`** | Inno Setup 6, `.NET 10` 런타임 내장(self-contained), ffmpeg 포함, 시작 시 자동 실행 옵션 |
+| **Windows 10 / 11 (x64)** | **`SAS-Selector-Setup-1.6.0.exe`** | Inno Setup 6, `.NET 10` 런타임 내장(self-contained), ffmpeg 포함, 시작 시 자동 실행 옵션 |
 
 ---
 

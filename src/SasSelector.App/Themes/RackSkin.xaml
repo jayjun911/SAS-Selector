@@ -14,7 +14,8 @@
          IsVuActive=False: PC 오디오가 이 기기로 나오지 않지만 미디어 세션이 재생 중(독점모드/원격재생)
          → 바늘이 움직일 수 없으므로 미등면으로 내리고 로고 아래에 앱 이름을 표시한다. -->
     <Style x:Key="RackVuFaceStyle" TargetType="Image">
-        <Setter Property="Stretch" Value="Fill" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality" />
         <Setter Property="Source" Value="{DynamicResource SkinVuOn}" />
         <Style.Triggers>
             <DataTrigger Binding="{Binding IsPoweredOn}" Value="False">
@@ -98,8 +99,8 @@
                             <Setter TargetName="OnImage" Property="Visibility" Value="Visible" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
-                            <Setter TargetName="OffImage" Property="Opacity" Value="0.28" />
-                            <Setter TargetName="OnImage" Property="Opacity" Value="0.28" />
+                            <Setter TargetName="OffImage" Property="Opacity" Value="{DynamicResource SkinDisabledOpacity}" />
+                            <Setter TargetName="OnImage" Property="Opacity" Value="{DynamicResource SkinDisabledOpacity}" />
                         </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="OffImage" Property="Opacity" Value="0.85" />
@@ -153,7 +154,7 @@
 
     <Style x:Key="RackSeparatorStyle" TargetType="Border">
         <Setter Property="Width" Value="1" />
-        <Setter Property="Background" Value="{StaticResource RackLineBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SkinLineBrush}" />
         <Setter Property="Margin" Value="10,8" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
     </Style>
@@ -212,9 +213,9 @@
 
     <!-- Compact text button used only inside the chain drawer (secondary controls) -->
     <Style x:Key="RackSmallButtonStyle" TargetType="Button">
-        <Setter Property="Foreground" Value="{StaticResource RackTextBrush}" />
-        <Setter Property="Background" Value="#15171B" />
-        <Setter Property="BorderBrush" Value="{StaticResource RackLineBrush}" />
+        <Setter Property="Foreground" Value="{DynamicResource SkinTextBrush}" />
+        <Setter Property="Background" Value="{DynamicResource SkinSmallBgBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource SkinLineBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="8,3" />
         <Setter Property="FontSize" Value="11" />
@@ -233,7 +234,7 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="#23262C" />
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SkinSmallHoverBrush}" />
                         </Trigger>
                         <Trigger Property="Tag" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SkinSmallSelBg}" />
