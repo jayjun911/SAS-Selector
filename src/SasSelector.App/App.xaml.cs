@@ -1,3 +1,4 @@
+using System.IO;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Threading;
@@ -8,6 +9,7 @@ using SasSelector.App.Views;
 using SasSelector.Core.Diagnostics;
 using SasSelector.Core.Network;
 using SasSelector.Core.Services;
+using Sentry;
 
 namespace SasSelector.App;
 
@@ -35,6 +37,7 @@ public partial class App : Application
 
         // Global safety nets. A failed command (network hiccup) used to terminate the process with a WER
         // crash report; keep the rack alive and leave a trace in the diagnostics log instead.
+        InitSentry();
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
         AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
@@ -149,9 +152,61 @@ public partial class App : Application
         }
     }
 
+    private void InitSentry()
+    {
+        try
+        {
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "SAS-Selector");
+            Directory.CreateDirectory(dir);
+            string consentFile = Path.Combine(dir, "telemetry-consent.txt");
+            bool consent;
+            if (File.Exists(consentFile))
+            {
+                consent = File.ReadAllText(consentFile).Trim() == "yes";
+            }
+            else
+            {
+                consent = MessageBox.Show(
+                    "앱 오류·멈춤 진단 정보를 익명으로 보내시겠습니까?\n개인 정보는 포함되지 않으며, 정상 동작 중에는 아무것도 전송되지 않습니다.",
+                    "진단 정보 전송", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+                File.WriteAllText(consentFile, consent ? "yes" : "no");
+            }
+            if (!consent)
+                return;
+            SentrySdk.Init(o =>
+            {
+                o.Dsn = "https://19a50fc60568e394e208783607a602d5@o4512693297741824.ingest.us.sentry.io/4512693309341696";
+                o.Release = $"sas-selector@{typeof(App).Assembly.GetName().Version}";
+                o.SendDefaultPii = false;
+                o.TracesSampleRate = 0;
+            });
+            StartHangWatchdog();
+            if (Environment.GetEnvironmentVariable("SAS_SENTRY_TEST") == "1")
+                SentrySdk.CaptureMessage("Hello Sentry (SAS-Selector test)");
+        }
+        catch (Exception ex)
+        {
+            DiagnosticsLog.WriteException("sentry", ex);
+        }
+    }
+
+    private void StartHangWatchdog()
+    {
+        var timer = new System.Threading.Timer(_ =>
+        {
+            var ping = Dispatcher.BeginInvoke(() => { });
+            if (ping.Wait(TimeSpan.FromSeconds(10)) != DispatcherOperationStatus.Completed)
+            {
+                SentrySdk.CaptureMessage("UI hang detected (dispatcher unresponsive >10s)", SentryLevel.Warning);
+            }
+        }, null, TimeSpan.FromSeconds(30), TimeSpan.FromSeconds(30));
+        Exit += (_, _) => timer.Dispose();
+    }
+
     private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         DiagnosticsLog.WriteException("crash", e.Exception);
+        SentrySdk.CaptureException(e.Exception);
         e.Handled = true;   // a failed command must never close the rack
     }
 
@@ -159,13 +214,17 @@ public partial class App : Application
     {
         var ex = e.Exception.InnerExceptions.Count > 0 ? e.Exception.InnerExceptions[0] : e.Exception;
         DiagnosticsLog.WriteException("task", ex);
+        SentrySdk.CaptureException(ex);
         e.SetObserved();
     }
 
     private void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
     {
         if (e.ExceptionObject is Exception ex)
+        {
             DiagnosticsLog.WriteException("domain", ex);
+            SentrySdk.CaptureException(ex);
+        }
     }
 
     private static ServiceProvider ConfigureServices(string? configFilePath = null)

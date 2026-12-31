@@ -23,6 +23,17 @@ namespace SasSelector.App.Views;
 /// </summary>
 public partial class MainWindow
 {
+    private static void MoveTo(FrameworkElement el, Panel target)
+    {
+        if (el.Parent is Panel parent)
+        {
+            if (ReferenceEquals(parent, target))
+                return;
+            parent.Children.Remove(el);
+        }
+        target.Children.Add(el);
+    }
+
     private Grid? _rackRoot;
     private Grid? _panelRoot;
     private bool _panelMode;
@@ -497,15 +508,11 @@ public partial class MainWindow
             PanelFrameRight.HorizontalAlignment = HorizontalAlignment.Right;
             Panel.SetZIndex(PanelFrameLeft, 100);
             Panel.SetZIndex(PanelFrameRight, 100);
-            RootGrid.Children.Remove(PanelFrameLeft);
-            RootGrid.Children.Remove(PanelFrameRight);
-            TopFrameOverlay.Children.Add(PanelFrameLeft);
-            TopFrameOverlay.Children.Add(PanelFrameRight);
+            MoveTo(PanelFrameLeft, TopFrameOverlay);
+            MoveTo(PanelFrameRight, TopFrameOverlay);
             Panel.SetZIndex(TopFrameOverlay, 100);
-            RootGrid.Children.Remove(MoreFrameLeft);
-            RootGrid.Children.Remove(MoreFrameRight);
-            MoreFrameOverlay.Children.Add(MoreFrameLeft);
-            MoreFrameOverlay.Children.Add(MoreFrameRight);
+            MoveTo(MoreFrameLeft, MoreFrameOverlay);
+            MoveTo(MoreFrameRight, MoreFrameOverlay);
             Panel.SetZIndex(MoreFrameOverlay, 100);
             MoreFrameLeft.HorizontalAlignment = HorizontalAlignment.Left;
             MoreFrameRight.HorizontalAlignment = HorizontalAlignment.Right;
@@ -517,8 +524,7 @@ public partial class MainWindow
             Panel.SetZIndex(VuLeftHost, 0);
             Panel.SetZIndex(VuRightHost, 0);
             Panel.SetZIndex(TopLogoHost, 10);
-            VuView.Children.Remove(TopLogoHost);
-            CenterHost.Children.Add(TopLogoHost);
+            MoveTo(TopLogoHost, CenterHost);
             Panel.SetZIndex(TopLogoHost, 10);
             TopLogoHost.Width = 340;
             TopLogoHost.HorizontalAlignment = HorizontalAlignment.Center;
@@ -560,18 +566,14 @@ public partial class MainWindow
             PanelFrameLeft.RenderTransform = PanelFrameRight.RenderTransform = Transform.Identity;
             Panel.SetZIndex(PanelFrameLeft, 0);
             Panel.SetZIndex(PanelFrameRight, 0);
-            TopFrameOverlay.Children.Remove(PanelFrameLeft);
-            TopFrameOverlay.Children.Remove(PanelFrameRight);
             Grid.SetRow(PanelFrameLeft, 0); Grid.SetColumn(PanelFrameLeft, 0);
             Grid.SetRow(PanelFrameRight, 0); Grid.SetColumn(PanelFrameRight, 2);
-            RootGrid.Children.Add(PanelFrameLeft);
-            RootGrid.Children.Add(PanelFrameRight);
-            MoreFrameOverlay.Children.Remove(MoreFrameLeft);
-            MoreFrameOverlay.Children.Remove(MoreFrameRight);
+            MoveTo(PanelFrameLeft, RootGrid);
+            MoveTo(PanelFrameRight, RootGrid);
             Grid.SetRow(MoreFrameLeft, 1); Grid.SetColumn(MoreFrameLeft, 0);
             Grid.SetRow(MoreFrameRight, 1); Grid.SetColumn(MoreFrameRight, 2);
-            RootGrid.Children.Add(MoreFrameLeft);
-            RootGrid.Children.Add(MoreFrameRight);
+            MoveTo(MoreFrameLeft, RootGrid);
+            MoveTo(MoreFrameRight, RootGrid);
             MoreFrameLeft.HorizontalAlignment = HorizontalAlignment.Stretch;
             MoreFrameRight.HorizontalAlignment = HorizontalAlignment.Stretch;
             MoreFrameLeft.RenderTransform = MoreFrameRight.RenderTransform = Transform.Identity;

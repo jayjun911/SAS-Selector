@@ -1,3 +1,21 @@
+# S.A.S Selector v1.6.2 (Windows)
+
+**S.A.S Selector (by HiFiDigi Club)** Windows 데스크톱 릴리스입니다.
+이번 릴리스에는 **Windows 설치본**만 포함됩니다.
+
+> 📖 Windows 상세 설명서: **[한글 사용설명서](docs/USER_GUIDE.ko.md)**
+
+---
+
+## ✨ v1.6.2 변경 사항
+
+### 📻 라디오 안정성
+- 재생 중 Windows 기본 출력 장치를 바꾸면 앱이 멈추던 문제 수정: 출력 재생성을 별도 스레드에서 수행하고, 사라진 장치의 정지가 막히면 3초 후 포기하고 새 장치로 계속 진행
+- Dan 스킨 적용 시 간헐적으로 발생하던 Visual 부모 항목 예외 수정
+
+### 🩺 진단 정보 (선택)
+- 첫 실행 시 동의하면 예외·UI 멈춤·출력 재생성 실패 같은 익명 진단 정보만 전송됩니다. 개인 정보는 포함되지 않으며, 거부하면 아무것도 전송되지 않습니다
+
 # S.A.S Selector v1.6.0 (Windows)
 
 **S.A.S Selector (by HiFiDigi Club)** Windows 데스크톱 릴리스입니다.
@@ -96,7 +114,7 @@
 
 | 플랫폼 | 배포 파일 | 비고 |
 | --- | --- | --- |
-| **Windows 10 / 11 (x64)** | **`SAS-Selector-Setup-1.6.0.exe`** | Inno Setup 6, `.NET 10` 런타임 내장(self-contained), ffmpeg 포함, 시작 시 자동 실행 옵션 |
+| **Windows 10 / 11 (x64)** | **`SAS-Selector-Setup-1.6.2.exe`** | Inno Setup 6, `.NET 10` 런타임 내장(self-contained), ffmpeg 포함, 시작 시 자동 실행 옵션 |
 
 ---
 

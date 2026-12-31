@@ -7,6 +7,7 @@ using System.Runtime.InteropServices;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
 using SasSelector.Core.Diagnostics;
+using Sentry;
 using SasSelector.Core.Models;
 using SasSelector.Core.Services;
 
@@ -44,6 +45,7 @@ public sealed class RadioEngine : IDisposable
     private int _generation;
     private bool _disposed;
     private bool _prebufferOnly;
+    private int _deviceChangeSeq;
 
     public RadioEngine(IWindowsAudioController audio)
     {
@@ -97,12 +99,14 @@ public sealed class RadioEngine : IDisposable
             _prebufferOnly = false;
             if (wasPrebuffering)
             {
-                EnsureOutput();
                 SetState(_mixer.HasBroadcast ? RadioEngineState.Playing : RadioEngineState.Buffering);
-                return;
             }
-            StartLocked(station);
+            else
+            {
+                StartLocked(station);
+            }
         }
+        EnsureOutput();
     }
 
     private void StartLocked(RadioStation station)
@@ -119,6 +123,7 @@ public sealed class RadioEngine : IDisposable
 
     public void Stop()
     {
+        WasapiOut? old;
         lock (_gate)
         {
             _generation++;
@@ -126,10 +131,12 @@ public sealed class RadioEngine : IDisposable
             _station = null;
             _runCts?.Cancel();
             KillFfmpeg();
-            StopOutput();
+            old = _output;
+            _output = null;
             _mixer.Clear();
             SetState(RadioEngineState.Stopped);
         }
+        StopOutputAsync(old);
     }
 
     private async Task RunAsync(RadioStation station, int generation, CancellationToken ct)
@@ -274,44 +281,85 @@ public sealed class RadioEngine : IDisposable
 
     private void EnsureOutput()
     {
-        lock (_gate)
+        if (_output is not null)
+            return;
+        WasapiOut? created = null;
+        try
         {
-            if (_output is not null)
-                return;
-            try
-            {
-                using var enumerator = new MMDeviceEnumerator();
-                using var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
-                _output = new WasapiOut(device, AudioClientShareMode.Shared, useEventSync: true, latency: 200);
-                _output.Init(_mixer);
-                _output.Play();
-            }
-            catch (Exception ex)
-            {
-                DiagnosticsLog.Write("radio", $"output init failed: {ex.Message}");
-                _output?.Dispose();
-                _output = null;
-            }
+            using var enumerator = new MMDeviceEnumerator();
+            using var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            DiagnosticsLog.Write("radio", $"opening output on '{device.FriendlyName}' state={device.State}");
+            created = new WasapiOut(device, AudioClientShareMode.Shared, useEventSync: true, latency: 200);
+            created.Init(_mixer);
+            created.Play();
+            if (Interlocked.CompareExchange(ref _output, created, null) is not null)
+                StopOutputAsync(created);
+            DiagnosticsLog.Write("radio", $"output playing, broadcastBuffered={_mixer.HasBroadcast}");
+        }
+        catch (Exception ex)
+        {
+            DiagnosticsLog.Write("radio", $"output init failed: {ex.GetType().Name} 0x{ex.HResult:X8} {ex.Message}");
+            created?.Dispose();
         }
     }
 
     private void OnDefaultDeviceChanged(object? sender, string deviceId)
     {
+        // Never recreate on the notification thread or under _gate: WasapiOut
+        // Stop/Dispose can hang when the old device disappears, which used to
+        // freeze the whole app (UI included) until killed.
+        int seq = Interlocked.Increment(ref _deviceChangeSeq);
+        _ = Task.Run(() => RecreateOutput(seq));
+    }
+
+    private void RecreateOutput(int seq)
+    {
+        WasapiOut? old;
         lock (_gate)
         {
-            if (!IsPlaying)
+            if (_disposed || !IsPlaying || seq != _deviceChangeSeq)
                 return;
             DiagnosticsLog.Write("radio", "default device changed, recreating output");
-            StopOutput();
-            EnsureOutput();
+            old = _output;
+            _output = null;
+        }
+
+        StopOutputAsync(old);
+
+        lock (_gate)
+        {
+            if (_disposed || !IsPlaying || seq != _deviceChangeSeq)
+                return;
+        }
+        EnsureOutput();
+        if (_output is not null)
+        {
+            DiagnosticsLog.Write("radio", "output recreated on new device");
+        }
+        else
+        {
+            DiagnosticsLog.Write("radio", "output recreate failed, will retry on next attempt");
+            SentrySdk.CaptureMessage("Radio output recreate failed after device change", SentryLevel.Warning);
         }
     }
 
-    private void StopOutput()
+    private static void StopOutputAsync(WasapiOut? old)
     {
-        try { _output?.Stop(); } catch { /* already stopped */ }
-        _output?.Dispose();
-        _output = null;
+        if (old is null)
+            return;
+        var stopTask = Task.Run(() =>
+        {
+            try { old.Stop(); } catch { /* already stopped */ }
+            try { old.Dispose(); } catch { /* already gone */ }
+        });
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        if (!stopTask.Wait(TimeSpan.FromSeconds(3)))
+        {
+            DiagnosticsLog.Write("radio", $"old output stop timed out after {sw.ElapsedMilliseconds}ms (state={old.PlaybackState}), abandoning it");
+            SentrySdk.CaptureMessage($"Radio old output stop timed out ({sw.ElapsedMilliseconds}ms, state={old.PlaybackState})", SentryLevel.Warning);
+        }
+        else
+            DiagnosticsLog.Write("radio", $"old output stopped in {sw.ElapsedMilliseconds}ms");
     }
 
     private void KillFfmpeg()
@@ -344,8 +392,8 @@ public sealed class RadioEngine : IDisposable
                 return;
             _disposed = true;
             _audio.DefaultPlaybackDeviceChanged -= OnDefaultDeviceChanged;
-            Stop();
         }
+        Stop();
     }
 }
 
